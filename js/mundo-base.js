@@ -25,11 +25,13 @@ function heightRaw(x,z){const e=Math.max(-14-x,x-N*P,-14-z,z-N*P,0),ss=(a,b,v)=>
 const MX=450,MZ=101,MR=130,MH=120,RT=24;
 // distancia tierra adentro (>0 tierra, <0 mar): ciudad con 66 m de margen, montaña con 85 m, más ruido para una costa irregular
 // terreno extra para el aeropuerto (al sur del barrio): una lengua de tierra rectangular con 66 m de orilla alrededor
-const AP={x0:0,x1:330,z0:380,z1:440},ISLDZ=380,ISL={x:165,z:610+380,r:56},ISLC={x:315,z:610+380,r:260}; // ISL: ancla del pueblo pesquero (con su tamaño original) · ISLC: isla redonda grande (pueblo al oeste, aeródromo al este) · ISLDZ: lo que se ha alejado hacia el sur
+const AP={x0:0,x1:330,z0:380,z1:440},ISLDZ=380,ISL={x:165,z:610+380,r:56},ISLC={x:315,z:610+380,r:260},ISLE={x0:560,x1:880,z0:800,z1:1180}; // ISL: ancla del pueblo pesquero (con su tamaño original) · ISLC: isla redonda grande (pueblo al oeste, aeródromo al este) · ISLDZ: lo que se ha alejado hacia el sur
 function islNz(x,z){return Math.sin(x*.023+1.3)*Math.cos(z*.019+.5)*9+Math.sin(x*.057+z*.043+2)*5+Math.cos(z*.071-x*.031)*3}
 // islV: la isla original (el pueblo pesquero se coloca con ella, así que no cambia); isl: isla + península (el ruido de la costa se atenúa para que la pista quede en tierra firme)
-function islV(x,z){const dc=Math.hypot(Math.max(-14-x,x-N*P,0),Math.max(-14-z,z-N*P,0)),dm=Math.hypot(x-MX,z-MZ),da=Math.hypot(Math.max(AP.x0-x,x-AP.x1,0),Math.max(AP.z0-z,z-AP.z1,0)),di=Math.hypot(x-ISLC.x,z-ISLC.z);
- return Math.max(66-dc,MR+85-dm,66-da,ISLC.r-di)+islNz(x,z)}
+function islOld(x,z){const dc=Math.hypot(Math.max(-14-x,x-N*P,0),Math.max(-14-z,z-N*P,0)),dm=Math.hypot(x-MX,z-MZ),da=Math.hypot(Math.max(AP.x0-x,x-AP.x1,0),Math.max(AP.z0-z,z-AP.z1,0)),di=Math.hypot(x-ISLC.x,z-ISLC.z);
+ return Math.max(66-dc,MR+85-dm,66-da,ISLC.r-di)+islNz(x,z)} // forma ANTERIOR a la ampliación (el barrio viejo de la isla grande y sus palmeras la usan, para que no se mueva nada)
+// ISLE: ampliación al este de la isla grande (barrio nuevo): rectángulo con 66 m de orilla alrededor, como el aeropuerto
+function islV(x,z){const de=Math.hypot(Math.max(ISLE.x0-x,x-ISLE.x1,0),Math.max(ISLE.z0-z,z-ISLE.z1,0));return Math.max(islOld(x,z)-islNz(x,z),66-de)+islNz(x,z)}
 function islV0(x,z){return ISL.r-Math.hypot(x-ISL.x,z-ISL.z)+islNz(x,z-ISLDZ)} // contorno de la isla original: el pueblo conserva exactamente su trazado
 function isl(x,z){return islV(x,z)}
 function mtnH(r){return r>=MR?0:r<=RT?MH:MH*ssm(0,1,(MR-r)/(MR-RT))}
