@@ -15,7 +15,7 @@
 // Las calles están alineadas con el camino de arena que baja al muelle. Los comercios no cuentan como destino de taxi (la isla solo se alcanza en barco o avión).
 (function(){const sd0=seed,XS=(ISLDOCK?ISLDOCK.x:ISL.x)+7,ROWS=[748,802,856,910,1021,1075,1129,1183],
  ISEQ=['house','shop:food','house','shop:bar','house','house','shop:shop','house','shop:furn','house','shop:bank','house','shop:estate','house','shop:food','house'];let k=0,q=0;
- const okCell=(x0,z0)=>{if(z0>=1075)return false; for(let a=-7;a<=47;a+=9)for(let b=-7;b<=47;b+=9)if(islV(x0+a,z0+b)<16)return false;return true};
+ const okCell=(x0,z0)=>{if(z0>=1075)return false; for(let a=-7;a<=47;a+=9)for(let b=-7;b<=47;b+=9)if(islOld(x0+a,z0+b)<16)return false;return true};
  for(const z0 of ROWS)for(let i=-8;i<=8;i++){const x0=XS+54*i;if(!okCell(x0,z0))continue;
   box(x0+20,0,z0+20,54,.1,54,0x3d3d40,false);box(x0+20,0,z0+20,40,G,40,0xb9b6ad,false);
   colliders.push({x0:x0+3,x1:x0+37,z0:z0+3,z1:z0+37,y1:9,car:true,on:true});BLD.push([x0-7,z0-7,54,54,'#3d3d40'],[x0,z0,40,40,'#b9b6ad']);
@@ -29,11 +29,19 @@
  seed=sd0})();
 // palmeras repartidas por la isla grande (sin tocar la zona de pista, plataforma, hangar y helipuertos)
 (function(){for(let k=0,n=0;k<2500&&n<60;k++){const a=(k*2.399)%6.283,r=30+(k*53%200),x=ISLC.x+Math.cos(a)*r,z=ISLC.z+Math.sin(a)*r;
- if(Math.abs(z-(610+ISLDZ+130))<70&&x>170&&x<540)continue;if(islV(x,z)<26||!buildOK(x,z,1.6,1.6))continue;
+ if(Math.abs(z-(610+ISLDZ+130))<70&&x>170&&x<540)continue;if(islOld(x,z)<26||!buildOK(x,z,1.6,1.6))continue;
  const t=new THREE.Mesh(new THREE.CylinderGeometry(.18,.28,4.4,6),mat(0x7a5a3a));t.position.set(x,2.2,z);t.rotation.z=(k%3-1)*.07;scene.add(t);t.userData.st=1;
  const l=new THREE.Mesh(new THREE.IcosahedronGeometry(1.9,0),mat(0x4f8a3c));l.scale.set(1.5,.5,1.5);l.position.set(x,4.6,z);scene.add(l);l.userData.st=1;
  colliders.push({x0:x-.3,x1:x+.3,z0:z-.3,z1:z+.3,y0:0,y1:4.4,on:true});BLD.push([x-1.6,z-1.6,3.2,3.2,'#4f8a3c']);n++}})();
 
+
+// ---------- 11.1b Barrio este (ampliación de la isla grande) ----------
+// Paso 1: el terreno nuevo ya existe (ISLE en mundo-base.js: x 560–880, z 800–1180 más 66 m de orilla). Aquí solo hay calles de prueba, con números fijos (sin rnd).
+// Rejilla prevista: manzanas de 40 m con calles de 14 m (paso 54). Calle principal este-oeste en z=990, que sigue el camino de la isla grande.
+(function(){const road=(cx,cz,w,d)=>{box(cx,0,cz,w,.1,d,0x3d3d40,false);BLD.push([cx-w/2,cz-d/2,w,d,'#3d3d40'])};
+ road(727,990,306,14);                       // calle principal (x 574–880)
+ [628,736,844].forEach(x=>road(x,990,14,360)); // tres transversales norte-sur (z 810–1170)
+ for(let x=592;x<=868;x+=36){lampPost(x,984,0,-1);lampPost(x,996,0,1)}})();
 
 // ---------- 11.2 Terrenos (parcelas) de la isla principal ----------
 // Fase 1: solo existen en el mundo (suelo, vallado, cartel con número) y en el minimapa. Todavía no se pueden comprar.
