@@ -1,6 +1,6 @@
 /* ===============================================================================================
    FICHA · ciudad.js
-   Qué hay:          La ciudad (sección 5): calles, manzanas y aceras, señales de tráfico (5.1) y semáforos (5.2), el dibujo de la autopista y sus 12 coches de tráfico (HWR, hwPos).
+   Qué hay:          La ciudad (sección 5): calles, manzanas y aceras, señales de tráfico (5.1) y semáforos (5.2), el dibujo de la autopista y sus 12 coches y 4 camiones de tráfico (HWR, hwPos).
    Tócalo si quieres: cambiar calles, señales o semáforos
    Este fichero se carga en el orden de la lista de <script> de index.html y comparte variables con todos los demás.
    =============================================================================================== */
@@ -193,6 +193,9 @@ function hwPos(s,off,dir){const R=HWR;s=((s%R.L)+R.L)%R.L;let lo=0,hi=R.n-1;whil
  // 12 coches: 4 grupos (sentido × carril) de 3 coches; carril rápido (2,4 m) con deportivos y utilitarios, carril lento (6 m) con furgonetas y utilitarios. Posiciones y colores fijos (no se usa rnd)
  [[1,2.4],[-1,2.4],[1,6],[-1,6]].forEach((g,gi)=>{for(let k=0;k<3;k++){const fast=g[1]<4,t=fast?(k===1?'sport':'hatch'):(k===1?'van':'hatch'),sp=fast?(t==='sport'?34:28):(t==='van'?22:24),s0=L*(k/3+gi*.083+.013),p=hwPos(s0,g[1],g[0]);
   const c=spawnCar(t,COL[gi*3+k],p.x,p.z,p.h,'ai',{y:p.y,hw:1,s:s0,dir:g[0],off:g[1],sp,spd:sp,axis:-1,line:-1});c.m.position.y=p.y}});
+ // 4 camiones en el carril lento (6 m), 2 por sentido, a 18 (su máximo); posiciones y colores fijos, como los coches
+ [[1,.35,0xf2f2ee],[1,.68,0xc0392b],[-1,.42,0x2980b9],[-1,.78,0xe67e22]].forEach(g=>{const s0=L*g[1],p=hwPos(s0,6,g[0]);
+  const c=spawnCar('truck',g[2],p.x,p.z,p.h,'ai',{y:p.y,hw:1,s:s0,dir:g[0],off:6,sp:18,spd:18,axis:-1,line:-1});c.m.position.y=p.y});
  seed=sd0}
 
 // ---------- 5.1 Señales de tráfico (fase 1: sistema base; todavía sin reglas) ----------
