@@ -27,7 +27,7 @@ Estás ayudando a un chaval que no programa a hacer su juego. Usa el plan gratui
    - que no has borrado ni cambiado nada que no tenía que ver con la idea.
 5. **Termina diciendo:** qué ficheros hay que sustituir, y cómo probarlo (a dónde ir en el juego, qué pulsar y qué debería ver).
 6. **Si te pegan un error del cartel rojo**, viene con el fichero y la línea. Arréglalo y devuelve el fichero entero otra vez.
-7. **Si creas un fichero nuevo o cambias de qué se encarga uno, devuelve también este `GUIA.md` actualizado** (y actualiza la FICHA del principio del fichero).
+7. **Al acabar CADA cambio, actualiza siempre este `GUIA.md` y devuélvelo también, sin que te lo pidan** (ficheros nuevos, cambios en lo que hace cada uno, funciones o tipos nuevos, ejemplos reales). **Esta regla es obligatoria: hay que actualizar la guía cada vez.**
 8. Si tras tu cambio un fichero pasa de **45 KB**, avísalo y propón dividirlo en dos. Si no, Claude gratis no podrá devolverlo entero.
 9. Mantén el estilo del fichero (compacto, comentarios en castellano). Todos los textos del juego van en castellano.
 
@@ -55,10 +55,12 @@ Estás ayudando a un chaval que no programa a hacer su juego. Usa el plan gratui
 
 ## Ficheros
 
+> Aviso: `js/mundo-base.js` ya pasa de 45 KB (unos 55 KB). Si crece más, conviene dividirlo (por ejemplo, sacar los coches a `js/coches.js`).
+
 | Fichero | Qué hay | Tócalo si quieres… |
 |---|---|---|
 | `index.html` | CSS (aspecto de HUD, ventanas, chat…), HTML (HUD, pantalla de inicio) y el cartel rojo de errores | cambiar colores o el aspecto de los menús, añadir algo al HUD |
-| `js/mundo-base.js` | configuración, terreno, escena 3D, `box`, `mat`, `rnd`, personajes (incluye aspecto: `outfitOpts`, `lookOpts`, `person`, `refreshLook`) y coches (modelos, tráfico) | cambiar personajes, peinados o coches, añadir un modelo de coche |
+| `js/mundo-base.js` | configuración, terreno, escena 3D, `box`, `mat`, `rnd`, personajes (incluye aspecto: `outfitOpts`, `lookOpts`, `person`, `refreshLook`) y coches (modelos, tráfico) | cambiar personajes, peinados o coches, añadir un modelo de coche (hay: utilitario, deportivo, furgoneta, camión, moto, bici, patinete) |
 | `js/edificios.js` | edificios y comercios del barrio principal, `SHOPS` (datos de cada tienda), `IA`, fábricas, ropa, peluquería y estética (menú con pestañas, 4.3) | añadir un tipo de tienda, cambiar edificios o interiores, la peluquería |
 | `js/ciudad.js` | calles, manzanas, dónde va cada comercio, señales y semáforos | cambiar calles o dónde está cada tienda |
 | `js/afueras.js` | biblioteca, universidad, aeropuerto y hospital (los edificios) | cambiar esos edificios |
@@ -88,7 +90,7 @@ Estás ayudando a un chaval que no programa a hacer su juego. Usa el plan gratui
 | un **tipo** de tienda nuevo (como la hamburguesería) | `edificios.js` + `ciudad.js` + `tiendas-negocios.js` |
 | un trabajo básico nuevo en una tienda | `edificios.js` (`job` en `SHOPS`) + `tiendas-negocios.js` (habilidades que pide) |
 | un trabajo con minijuego (como repartidor o taxista) | `servicios-trabajos-fisica.js` + `tiendas-negocios.js` |
-| un vehículo nuevo | `mundo-base.js` (+ `tiendas-negocios.js` si se vende) |
+| un vehículo nuevo | `mundo-base.js` (+ `tiendas-negocios.js` si se vende, + `transporte.js` si hay unidades aparcadas) |
 | un minijuego nuevo | el fichero del sitio donde se juega |
 | una app nueva en el móvil del juego | `guardado-sonido-movil.js` |
 | algo en el chat o entre jugadores | `multijugador.js` + `server.js` |
@@ -114,6 +116,12 @@ Estás ayudando a un chaval que no programa a hacer su juego. Usa el plan gratui
 | `saveGame()` | guardar la partida ahora | guardado-sonido-movil.js |
 | `$('id')` | coger un elemento del HTML | mundo-base.js |
 | `refreshLook()` | rehacer el modelo 3D del jugador tras cambiar `flags.look` (aspecto: peinado, color de pelo, piel, ojos, nariz, boca, barba, maquillaje; campos en `lookOpts`) | mundo-base.js |
+
+## Ejemplo real: el camión (vehículo nuevo)
+
+- `mundo-base.js`: `SPEC.truck` (9 m de largo, 2,5 de ancho, `max:18`, `acc:4` para que arranque lento, `tank:200`, `k:.0075`, nombre «Camión») y su modelo 3D en `carMesh` (rama `else if(tr)`): cabina alta con parabrisas vertical, escalón, parachoques, faldón, retrovisores de brazo largo, caja blanca con franja del color elegido, puerta trasera doble y 6 ruedas (2 delante y 4 gemelas detrás). El resto de vehículos no cambia.
+- Para un vehículo con medidas muy distintas, `carMesh` lleva su propia rama (`van`, `tr`) y se salta las ruedas, luces y parachoques comunes con `if(!tr){…}`; los faros y brillos usan su altura propia.
+- Para que el jugador pueda tenerlo hay que sacarlo con `spawnCar('truck',color,x,z,giro,modo)`: venderlo en `tiendas-negocios.js` o aparcar uno en `transporte.js` (pendiente; pídelo en otro paso).
 
 ## Ejemplo real: la hamburguesería
 
