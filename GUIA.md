@@ -62,7 +62,7 @@ Estás ayudando a un chaval que no programa a hacer su juego. Usa el plan gratui
 | `index.html` | CSS (aspecto de HUD, ventanas, chat…), HTML (HUD, pantalla de inicio) y el cartel rojo de errores | cambiar colores o el aspecto de los menús, añadir algo al HUD |
 | `js/mundo-base.js` | configuración, terreno, escena 3D, `box`, `mat`, `rnd`, personajes (incluye aspecto: `outfitOpts`, `lookOpts`, `person`, `refreshLook`) y coches (modelos, tráfico) | cambiar personajes, peinados o coches, añadir un modelo de coche (hay: utilitario, deportivo, furgoneta, camión, moto, bici, patinete) |
 | `js/edificios.js` | edificios y comercios del barrio principal, `SHOPS` (datos de cada tienda), `IA`, fábricas, ropa, peluquería y estética (menú con pestañas, 4.3) | añadir un tipo de tienda, cambiar edificios o interiores, la peluquería |
-| `js/ciudad.js` | calles, manzanas, dónde va cada comercio, señales y semáforos | cambiar calles o dónde está cada tienda |
+| `js/ciudad.js` | calles, manzanas, dónde va cada comercio, señales y semáforos, dibujo de la autopista y su tráfico (12 coches y 4 camiones: `hwPos`, bloque `spawnCar(...,{hw:1,…})`; los mueve `hwStep` en `servicios-trabajos-fisica.js`) | cambiar calles o dónde está cada tienda |
 | `js/afueras.js` | biblioteca, universidad, aeropuerto y hospital (los edificios) | cambiar esos edificios |
 | `js/puerto.js` | puerto, barcos, navegar y pesca | barcos, pesca, lonja |
 | `js/transporte.js` | montaña y mirador, coches aparcados, locales en venta, pisos, isla pequeña, autobuses, aviones y avionetas | autobuses, aviones, avionetas, isla pequeña |
@@ -121,6 +121,7 @@ Estás ayudando a un chaval que no programa a hacer su juego. Usa el plan gratui
 
 - `mundo-base.js`: `SPEC.truck` (9 m de largo, 2,5 de ancho, `max:18`, `acc:4` para que arranque lento, `tank:200`, `k:.0075`, nombre «Camión») y su modelo 3D en `carMesh` (rama `else if(tr)`): cabina alta con parabrisas vertical, escalón, parachoques, faldón, retrovisores de brazo largo, caja blanca con franja del color elegido, puerta trasera doble y 6 ruedas (2 delante y 4 gemelas detrás). El resto de vehículos no cambia.
 - Para un vehículo con medidas muy distintas, `carMesh` lleva su propia rama (`van`, `tr`) y se salta las ruedas, luces y parachoques comunes con `if(!tr){…}`; los faros y brillos usan su altura propia.
+- Camiones por la autopista: `ciudad.js`, justo después de los 12 coches del tráfico, crea 4 `spawnCar('truck',…)` en el carril lento (2 por sentido) con los mismos campos que los coches (`hw:1, s, dir, off, sp`) a velocidad 18. Si quieres más o menos, cambia esa lista de 4 (fracción de la vuelta, color).
 - Para que el jugador pueda tenerlo hay que sacarlo con `spawnCar('truck',color,x,z,giro,modo)`: venderlo en `tiendas-negocios.js` o aparcar uno en `transporte.js` (pendiente; pídelo en otro paso).
 
 ## Ejemplo real: la hamburguesería
