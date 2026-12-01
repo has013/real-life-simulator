@@ -392,8 +392,19 @@ function carMesh(t,col){const s=SPEC[t],w=s.w,l=s.l,h=s.h,y0=.32,sp=t==='sport',
  const P=[],G=[],H=[],T=[],K=[],p=(g,c)=>P.push([g,c==null?col:c]),
  A=(sx,sy,sz,x,y,z,c)=>{K.push([new THREE.BoxGeometry(sx,sy,sz).translate(x,y,z),c])},
  Cy=(r,wd,x,y,z,c)=>{const g=new THREE.CylinderGeometry(r,r,wd,18);g.rotateZ(Math.PI/2);g.translate(x,y,z);K.push([g,c])};
- if(van){p(SE(w,h,l*.66,5,0,y0+h/2,-l*.17));p(SE(w,h*.72,l*.36,4.2,0,y0+h*.36,l*.32));
-  G.push([SE(w+.05,h*.22,l*.2,3,0,y0+h*.56,l*.3),0]);G.push([SE(w*.8,h*.32,.18,3,0,y0+h*.58,l*.46,-.9),0])}
+ if(van){ // furgoneta tipo VW California: morro corto, parabrisas inclinado, techo elevable claro, ventanas laterales, barras de techo y retrovisores grandes
+  const Wd=(sx,sy,sz,x,y,z,bk)=>{const g=new THREE.BoxGeometry(sx,sy,sz),ps=g.attributes.position;for(let i=0;i<ps.count;i++)if(ps.getY(i)>0&&ps.getZ(i)>0)ps.setZ(i,ps.getZ(i)-bk);g.computeVertexNormals();g.translate(x,y,z);return g};
+  p(SE(w,.78,l,7,0,.77,0));p(SE(w*.97,.14,.75,5,0,1.2,2.1));p(Wd(w*.94,.68,4.31,0,1.5,-.305,.42));
+  p(SE(w*.92,.1,3.7,5,0,1.86,-.5),0xeceae4);
+  G.push([SE(w*.84,.7,.05,3,0,1.51,1.662,-.553),0]);G.push([SE(w*.72,.45,.05,3,0,1.52,-2.475),0]);
+  K.push([new THREE.BoxGeometry(w+.02,.12,l*.92).translate(0,.44,0),0x26282b]);
+  [-1,1].forEach(s=>{
+   [[1,.95],[-.05,.95],[-1.45,.9]].forEach(a=>G.push([SE(.05,.46,a[1],3,s*.95,1.52,a[0]),0]));
+   [1.6,-1.6].forEach(zz=>K.push([SE(.06,.6,.85,3,s*.995,.64,zz),0x1a1a1a]));
+   [.5,-.55].forEach(zz=>{A(.03,.62,.03,s*1,.8,zz,0x1c1c1c);A(.03,.66,.03,s*.945,1.5,zz,0x1c1c1c)});
+   A(.05,.05,3.4,s*.8,1.94,-.5,0x222222);
+   A(.22,.03,.04,s*1.06,1.38,1.62,0x1a1a1a);A(.1,.26,.16,s*1.18,1.42,1.62,0x1a1a1a)});
+  A(1,.05,.03,0,.9,l/2+.02,0xc4c4c4);A(.18,.18,.03,0,.98,l/2+.015,0xd0d0d0)}
  else{const cb=y0+h*.55,cab=s.cab;
   p(SE(w,h*.7,l,4.4,0,y0+h*.34,0));
   G.push([SE(w*.88,cab,l*.5,3.4,0,cb+cab*.45,-l*.06),0]);
@@ -401,7 +412,7 @@ function carMesh(t,col){const s=SPEC[t],w=s.w,l=s.l,h=s.h,y0=.32,sp=t==='sport',
   [-1,1].forEach(q=>{p(SE(.1,.09,.2,3,q*(w*.5+.05),cb+cab*.2,l*.12));[-1,1].forEach(m=>p(SE(.16,.34,.95,3,q*(w/2-.04),y0+.24,m*l*.32)))});
   if(sp){p(SE(.34,.03,l*.4,3,0,cb+cab*1.04,-l*.07),0xffffff);K.push([SE(w*.9,.06,.4,3,0,y0+h+.3,-l/2+.3),0x111111]);[-1,1].forEach(q=>K.push([SE(.06,.25,.1,3,q*w*.3,y0+h+.15,-l/2+.3),0x111111]))}}
  [-1,1].forEach(q=>{[-1,1].forEach(m=>{Cy(.34,.26,q*(w/2-.05),.34,m*l*.32,0x151515);Cy(.2,.28,q*(w/2-.05),.34,m*l*.32,0xb8bcc2)});
-  H.push([SE(.34,.14,.1,3,q*w*.34,y0+h*.42,l/2-.04),0]);T.push([SE(.46,.1,.08,3,q*w*.32,y0+h*.46,-l/2+.03),0])});
+  H.push([van?SE(.4,.2,.1,3,q*w*.36,y0+h*.46,l/2-.04):SE(.34,.14,.1,3,q*w*.34,y0+h*.42,l/2-.04),0]);T.push([van?SE(.16,.6,.08,3,q*(w/2-.1),y0+h*.5,-l/2+.03):SE(.46,.1,.08,3,q*w*.32,y0+h*.46,-l/2+.03),0])});
  K.push([SE(w,.16,.18,3.5,0,y0+.1,l/2-.04),0x2a2a2a],[SE(w,.16,.18,3.5,0,y0+.1,-l/2+.04),0x2a2a2a]);
  A(w*.4,.14,.06,0,y0+h*.3,l/2,0x111111);A(.5,.12,.04,0,y0+.12,-l/2-.07,0xffffff);
  const g=new THREE.Group();[[P,paintMat],[G,glassMat],[H,headMat],[T,tailMat],[K,carMat]].forEach(a=>{if(a[0].length)g.add(packM(a[0],a[1]))});
