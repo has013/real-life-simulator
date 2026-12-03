@@ -172,7 +172,8 @@ function carGap(c,x,z,h,o){const sa=c.spec,sb=o.spec,ra=sa.w/2,rb=sb.w/2,qa=Math
 function driveCar(c,dt){const s=c.spec,out=c.fuel<=0&&!s.nf,thr0=(MB.l?1:0)-(MB.r?1:0),thr=(out||micro>0)?0:thr0,str=micro>0?microDir:(K.KeyA||K.ArrowLeft?1:0)-(K.KeyD||K.ArrowRight?1:0);
  c.v+=thr*(thr*c.v<0?30:s.acc)*dt;
  if(K.Space&&micro<=0)c.v-=Math.sign(c.v)*Math.min(Math.abs(c.v),30*dt);else if(!thr)c.v-=Math.sign(c.v)*Math.min(Math.abs(c.v),6*dt);
- {const lim=s.max*(!s.nf&&hwOn(c.x,c.z)?1.4:1);c.v=Math.max(-8,c.v>lim?Math.max(lim,c.v-15*dt):c.v)}c.h+=str*dt*(c.t==='moto'?2.2:s.nf?2.6:1.7)*Math.min(1,Math.abs(c.v)/5)*Math.sign(c.v);
+ {const lim=s.max*(!s.nf&&hwOn(c.x,c.z)?1.4:1);c.v=Math.max(-8,c.v>lim?Math.max(lim,c.v-15*dt):c.v)}{const sk=c.t==='truck'?2.4:c.t==='van'?3.4:c.t==='moto'||s.nf?7:4.5;c.st=(c.st||0)+(str-(c.st||0))*Math.min(1,sk*(str?1:1.6)*dt)} // volante suave: el giro va hacia lo que pulsas poco a poco (el camión es el más lento) y vuelve solo al centro
+ c.h+=c.st*dt*(c.t==='moto'?2.2:s.nf?2.6:c.t==='truck'?1.15:1.7)*Math.min(1,Math.abs(c.v)/5)*Math.sign(c.v);
  if(s.nf){}else if(!out){c.fuel=Math.max(0,c.fuel-(.012+Math.abs(c.v)*s.k*(1+Math.abs(thr)))*dt);if(c.fuel<=0)toast('¡Sin gasolina! Busca una gasolinera (G) o compra un bidón');else if(c.fuel<s.tank*.15&&!c.lw){c.lw=1;toast('⛽ Reserva: busca una gasolinera (G en el mapa)')}else if(c.fuel>s.tank*.3)c.lw=0}
  else if(thr0>0&&!(c.tn>tm)){toast('Sin gasolina: el coche no arranca. Compra un bidón en una gasolinera');c.tn=tm+4}
  const ox=c.x,oz=c.z;c.x+=Math.sin(c.h)*c.v*dt;c.z+=Math.cos(c.h)*c.v*dt;
