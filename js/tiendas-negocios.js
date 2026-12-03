@@ -22,7 +22,7 @@ const row=(n,p,f,ic)=>`<div class="r">${ic?`<i class="ic">${ic}</i>`:''}<span>${
 function openDlg(){dlgOpen=true;dlg.classList.remove('wide');dlg.style.display='block';document.exitPointerLock&&document.exitPointerLock();for(const k in K)K[k]=false}
 function closeDlg(){if(SLP)return;dlgOpen=false;dlg.style.display='none';try{ren.domElement.requestPointerLock()}catch(e){}}
 function talk(w){if(w.key==='town')townW=w;if(!isOpen(w.key)){toast('Cerrado: abre a las '+hrsTxt(w.key));return}if(w.key==='gym'){gymDesk();return}openDlg();const S=SHOPS[w.key];let h=`<h2>${S.n}</h2><p>${w.name}: «¡Bienvenido! ¿En qué puedo ayudarte?»</p>`;
- if(w.key==='dealer')S.cars.forEach((c,i)=>h+=row(SPEC[c[0]].name,c[1],`buyCar(${i})`,CARIC[c[0]]||'🚗'));
+ if(w.key==='dealer')dealerCars().forEach((c,i)=>h+=row(SPEC[c[0]].name,c[1],`buyCar(${i})`,CARIC[c[0]]||'🚗'));
  else if(w.key==='estate'){estW=w;h+=estateHtml()}
  else if(w.key==='shop'){dlg.classList.add('wide');h+='<div id="sb"></div>'}
  else if(w.key==='pet'){petW=w;h+=petShopHtml()}else if(w.key==='garage')h+=garageHtml();
@@ -33,6 +33,9 @@ function talk(w){if(w.key==='town')townW=w;if(!isOpen(w.key)){toast('Cerrado: ab
 
 // ---------- 13.2 Taller: mejoras y pintura de vehículos ----------
 const UPM={hatch:1,sport:2,van:1.5,moto:.5},UPB={m:[400,900,1800],t:[200,450,900]};
+// coches de marca (js/coches.js): icono y precio de mejoras; el concesionario vende los de siempre + los de marca
+CARX_ORDER.forEach(k=>{CARIC[k]=CARX[k].ic;UPM[k]=CARX[k].upm});
+function dealerCars(){return SHOPS.dealer.cars.concat(CARX_ORDER.map(k=>[k,CARX[k].pr,CARX[k].col]))}
 function applyUp(c){const b=SPEC[c.t],lm=c.lm||0,lt=c.lt||0;c.spec=Object.assign({},b,{max:b.max*(1+.1*lm),acc:b.acc*(1+.1*lm),k:b.k*(1+.08*lm),tank:Math.round(b.tank*(1+.25*lt))})}
 function upPrice(c,k){const l=k==='m'?c.lm||0:c.lt||0;return l>=3?null:Math.round(UPB[k][l]*(UPM[c.t]||1))}
 function upgradesHtml(c){if(c.spec.nf)return '<p>Este vehículo no tiene motor ni depósito que mejorar.</p>';let h='<h3>Mejoras</h3>';
@@ -56,7 +59,7 @@ function paintCar(i){const c=paintTarget(),a=PALETTE_GARAGE[i];if(!c||!a){toast(
 // ---------- 13.3 Compras en tiendas y concesionario ----------
 function pay(p){if(money<p){toast('No tienes suficiente dinero');return false}money-=p;sfx.cash();return true}
 function buy(k,i){const it=SHOPS[k].items[i];if(PET_CLOTH[it[0]]&&inv[it[0]]&&inv[it[0]].n>0){toast('Ya tienes '+it[0]+' (póntelo a tu mascota)');return}if(!pay(it[1]))return;const cat=it[0]==='Comida para mascotas'?'Mascotas':PET_CLOTH[it[0]]?'Ropa de mascota':it[0]==='Bidón de gasolina'?'Combustible':k==='furn'?'Muebles':k==='shop'?'Ropa':'Comida',o=inv[it[0]]||(inv[it[0]]={n:0,cat,act:cat==='Ropa de mascota'?'Poner / quitar':cat==='Mascotas'?'Dar de comer':cat==='Muebles'?'Colocar en casa':cat==='Ropa'?'Ponerse':cat==='Combustible'?'Echar 8 L al coche':'Consumir'});o.n++;toast('Comprado: '+it[0]+' (guardado en el inventario)');if(k==='shop')shopTab(SHOPTAB);if(k==='pet'&&petW)talk(petW)}
-function buyCar(i){const c=SHOPS.dealer.cars[i],w=WORKERS.find(x=>x.key==='dealer');if(!pay(c[1]))return;
+function buyCar(i){const c=dealerCars()[i],w=WORKERS.find(x=>x.key==='dealer');if(!pay(c[1]))return;
  const k=spawnCar(c[0],c[2],w.sp.x+rr(-8,8),w.sp.z,Math.PI/2,'parked',{owned:true,col:c[2],fuel:SPEC[c[0]].tank*.8});flags.car=1;closeDlg();enterCar(k);toast('¡Nuevo '+SPEC[c[0]].name+'!')}
 
 // ---------- 13.4 Negocios propios (locales): productos, almacén, obrador de pan, caja y mejoras ----------
