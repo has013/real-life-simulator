@@ -55,12 +55,13 @@ Estás ayudando a un chaval que no programa a hacer su juego. Usa el plan gratui
 
 ## Ficheros
 
-> Aviso: `js/mundo-base.js` ya pasa de 45 KB (unos 55 KB). Si crece más, conviene dividirlo (por ejemplo, sacar los coches a `js/coches.js`).
+> Aviso: `js/mundo-base.js` ya pasa de 45 KB (unos 55 KB). No lo amplíes: los coches de marca nuevos van en `js/coches.js`. Si hay que tocar más cosas de coches antiguos, conviene mover también esa parte a `coches.js`.
 
 | Fichero | Qué hay | Tócalo si quieres… |
 |---|---|---|
 | `index.html` | CSS (aspecto de HUD, ventanas, chat…), HTML (HUD, pantalla de inicio) y el cartel rojo de errores | cambiar colores o el aspecto de los menús, añadir algo al HUD |
-| `js/mundo-base.js` | configuración, terreno, escena 3D, `box`, `mat`, `rnd`, personajes (incluye aspecto: `outfitOpts`, `lookOpts`, `person`, `refreshLook`) y coches (modelos, tráfico) | cambiar personajes, peinados o coches, añadir un modelo de coche (hay: utilitario, deportivo, furgoneta, camión, moto, bici, patinete) |
+| `js/mundo-base.js` | configuración, terreno, escena 3D, `box`, `mat`, `rnd`, personajes (incluye aspecto: `outfitOpts`, `lookOpts`, `person`, `refreshLook`) y los coches básicos (`SPEC`, `carMesh`, `spawnCar`) | cambiar personajes, peinados o coches, añadir un modelo de coche (hay: utilitario, deportivo, furgoneta, camión, moto, bici, patinete) |
+| `js/coches.js` | coches de marca (Toiota, Volksvaguen, SIAT): tabla `CARX` (medidas, velocidad, depósito, precio, color, forma), `carMeshX` (modelo 3D) y ajustes de la Califurnia. Se carga justo después de `mundo-base.js` | añadir o cambiar un modelo de marca, sus precios o su aspecto |
 | `js/edificios.js` | edificios y comercios del barrio principal, `SHOPS` (datos de cada tienda), `IA`, fábricas, ropa, peluquería y estética (menú con pestañas, 4.3) | añadir un tipo de tienda, cambiar edificios o interiores, la peluquería |
 | `js/ciudad.js` | calles, manzanas, dónde va cada comercio, señales y semáforos, dibujo de la autopista y su tráfico (12 coches y 4 camiones: `hwPos`, bloque `spawnCar(...,{hw:1,…})`; los mueve `hwStep` en `servicios-trabajos-fisica.js`) | cambiar calles o dónde está cada tienda |
 | `js/afueras.js` | biblioteca, universidad, aeropuerto y hospital (los edificios) | cambiar esos edificios |
@@ -90,7 +91,8 @@ Estás ayudando a un chaval que no programa a hacer su juego. Usa el plan gratui
 | un **tipo** de tienda nuevo (como la hamburguesería) | `edificios.js` + `ciudad.js` + `tiendas-negocios.js` |
 | un trabajo básico nuevo en una tienda | `edificios.js` (`job` en `SHOPS`) + `tiendas-negocios.js` (habilidades que pide) |
 | un trabajo con minijuego (como repartidor o taxista) | `servicios-trabajos-fisica.js` + `tiendas-negocios.js` |
-| un vehículo nuevo | `mundo-base.js` (+ `tiendas-negocios.js` si se vende, + `transporte.js` si hay unidades aparcadas) |
+| un coche de marca nuevo | `coches.js` (una línea en `CARX`; el concesionario lo vende solo) |
+| un vehículo de otro tipo (barco, tractor…) | `mundo-base.js` (+ `tiendas-negocios.js` si se vende, + `transporte.js` si hay unidades aparcadas) |
 | un minijuego nuevo | el fichero del sitio donde se juega |
 | una app nueva en el móvil del juego | `guardado-sonido-movil.js` |
 | algo en el chat o entre jugadores | `multijugador.js` + `server.js` |
@@ -125,6 +127,15 @@ Estás ayudando a un chaval que no programa a hacer su juego. Usa el plan gratui
 - Giro suave (`driveCar`): el volante no salta de golpe; `c.st` sigue poco a poco lo que pulsas (rapidez `sk`: camión 2,4, furgoneta 3,4, coche 4,5, moto 7) y el camión además gira más despacio (1,15 en vez de 1,7). Para cambiar lo brusco que es un vehículo, toca `sk` (más bajo = más suave).
 - Colisiones (`servicios-trabajos-fisica.js`): a pie, la furgoneta y el camión usan una caja del tamaño real (`spec.w` × `spec.l`) girada con el vehículo; el resto de coches siguen con un círculo (`l*.4+.3`). Al conducir, el camión comprueba choques con 3 puntos (delante, centro y detrás) de radio 1,25. `carGap` (coche con coche) ya usa el ancho y largo reales. Para otro vehículo grande, añade su tipo en la condición `c.t==='van'||c.t==='truck'`.
 - Para que el jugador pueda tenerlo hay que sacarlo con `spawnCar('truck',color,x,z,giro,modo)`: venderlo en `tiendas-negocios.js` o aparcar uno en `transporte.js` (pendiente; pídelo en otro paso).
+
+## Ejemplo real: los coches de marca (`js/coches.js`)
+
+- Modelos: Toiota (Yariz, Corolo, Ravo, Hilax, Soupra, Land Cruzer), Volksvaguen (Polou, Golfo, Pasat, Tigüan, Beatle; la furgoneta `van` pasa a llamarse **Volksvaguen Califurnia** y lleva franja lateral) y SIAT (Ibitza, Leyón, Ateka, Alhambro). Camión, moto, bici y patinete no cambian; `hatch` (Utilitario) y `sport` (Deportivo) siguen existiendo.
+- `CARX` tiene una entrada por modelo: `l, w, h, max, acc, tank, k, upm, ic, pr` (precio), `col` y `P` (forma: `wr, yb, bh, bn, cab, cl, cz, cn, cw, ex`). Al cargar, cada entrada se copia a `SPEC` con `fuel:'gasolina'` (también los coches antiguos). Para un híbrido o eléctrico, cambia ese campo y añade la lógica de carga.
+- `ex` lista los detalles de cada carrocería: `suv`, `rails`, `pickup` (caja con paredes), `coupe` (alerón, escapes), `offroad` (rueda de repuesto, defensa, baca), `mpv`, `sedan`, `beetle` (aletas redondas), `roofspoiler`, `redline`, `stripe`, `ledbar`.
+- `coches.js` sustituye `carMesh` (guarda el original en `carMesh0`): los tipos de `CARX` usan `carMeshX`, `van` recibe la franja y el resto va como siempre.
+- `tiendas-negocios.js`: `dealerCars()` junta lo que ya vendía el concesionario (`SHOPS.dealer.cars`) con los de `CARX`; `talk` y `buyCar` la usan. También se rellenan `CARIC` (iconos) y `UPM` (precio de mejoras del taller).
+- Pendiente (paso 2): coches de marca aparcados por el barrio (`transporte.js`).
 
 ## Ejemplo real: la hamburguesería
 
