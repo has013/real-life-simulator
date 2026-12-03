@@ -71,7 +71,7 @@ Estás ayudando a un chaval que no programa a hacer su juego. Usa el plan gratui
 | `js/tiendas-negocios.js` | jugador (`money`, `pl`, `inv`, `flags`), avisos, ventanas, hablar con dependientes (`talk`), taller, comprar, negocios propios, admin, habilidades, horarios (`HRS`), dormir | tiendas, precios, horarios, negocios, habilidades, admin |
 | `js/banco-casas.js` | banco y préstamos, comprar/alquilar/hipotecar casas, inmobiliaria con mapa, hotel, sentarse | banco, casas, inmobiliaria |
 | `js/estudios-gimnasio.js` | minijuegos de biblioteca y gimnasio, universidad, comida basura, lista `IDEF` (objetos con E) | minijuegos, universidad, gimnasio |
-| `js/servicios-trabajos-fisica.js` | gasolina, hotel, ascensores, trabajos (`jobMenu`), teclas, física del jugador | trabajos, teclas, cómo se mueve el jugador |
+| `js/servicios-trabajos-fisica.js` | gasolina, hotel, ascensores, trabajos (`jobMenu`), teclas, física del jugador (incluye choque del jugador a pie con los coches, `carGap` coche-coche, `driveCar`, `hwStep` y `aiStep`) | trabajos, teclas, cómo se mueve el jugador |
 | `js/construccion.js` | construir por módulos en los terrenos | piezas o editor de construcción |
 | `js/interaccion-mapa-clima.js` | tecla E por dentro, cámara, minimapa, rutas, día/noche y clima | cámara, mapa, clima |
 | `js/multijugador.js` | conexión, chat, mensajes privados, transferencias, cuentas, llaves | chat, transferencias, cuentas (casi siempre con `server.js`) |
@@ -122,6 +122,7 @@ Estás ayudando a un chaval que no programa a hacer su juego. Usa el plan gratui
 - `mundo-base.js`: `SPEC.truck` (9 m de largo, 2,5 de ancho, `max:18`, `acc:4` para que arranque lento, `tank:200`, `k:.0075`, nombre «Camión») y su modelo 3D en `carMesh` (rama `else if(tr)`): cabina alta con parabrisas vertical, escalón, parachoques, faldón, retrovisores de brazo largo, caja blanca con franja del color elegido, puerta trasera doble y 6 ruedas (2 delante y 4 gemelas detrás). El resto de vehículos no cambia.
 - Para un vehículo con medidas muy distintas, `carMesh` lleva su propia rama (`van`, `tr`) y se salta las ruedas, luces y parachoques comunes con `if(!tr){…}`; los faros y brillos usan su altura propia.
 - Camiones por la autopista: `ciudad.js`, justo después de los 12 coches del tráfico, crea 4 `spawnCar('truck',…)` en el carril lento (2 por sentido) con los mismos campos que los coches (`hw:1, s, dir, off, sp`) a velocidad 18. Si quieres más o menos, cambia esa lista de 4 (fracción de la vuelta, color).
+- Colisiones (`servicios-trabajos-fisica.js`): a pie, la furgoneta y el camión usan una caja del tamaño real (`spec.w` × `spec.l`) girada con el vehículo; el resto de coches siguen con un círculo (`l*.4+.3`). Al conducir, el camión comprueba choques con 3 puntos (delante, centro y detrás) de radio 1,25. `carGap` (coche con coche) ya usa el ancho y largo reales. Para otro vehículo grande, añade su tipo en la condición `c.t==='van'||c.t==='truck'`.
 - Para que el jugador pueda tenerlo hay que sacarlo con `spawnCar('truck',color,x,z,giro,modo)`: venderlo en `tiendas-negocios.js` o aparcar uno en `transporte.js` (pendiente; pídelo en otro paso).
 
 ## Ejemplo real: la hamburguesería
