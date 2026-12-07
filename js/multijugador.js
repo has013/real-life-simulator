@@ -325,8 +325,8 @@ const keyLabel=(kind,id)=>kind==='plot'?'Casa del terreno nº '+id:'Casa en ('+S
 function hasKey(kind,id){id=String(id);return KEYS.mine.some(k=>k.kind===kind&&k.id===id)}
 // ¿está el jugador dentro de la casa construida en el terreno t? (en una casilla con suelo, o arriba en la planta 2)
 function inPlotHouse(t){const b=t.b;if(!b)return false;const g=bmGrid(t),k=Math.floor((pl.x-g.ox)/BCELL)+','+Math.floor((pl.z-g.oz)/BCELL);if(b.f.has(k))return true;const by=bmBy(t);for(let n=1;n<BMAXL;n++)if(py>by+n*BLH-1.75&&bmL(b,n).r.has(k))return true;return false}
-// puerta de una casa de terreno: cerrada para quien no es el dueño ni tiene copia de la llave (desde dentro se abre siempre)
-function plotLocked(d){const t=TERRENOS.find(q=>q.id===d.plot);return !!(t&&!t.owned&&t.rem&&!hasKey('plot',t.id)&&!inPlotHouse(t))}
+// puerta de una casa de terreno (d.free = puerta sin llave: la abre cualquiera): cerrada para quien no es el dueño ni tiene copia de la llave (desde dentro se abre siempre)
+function plotLocked(d){const t=TERRENOS.find(q=>q.id===d.plot);return !!(t&&!d.free&&!t.owned&&t.rem&&!hasKey('plot',t.id)&&!inPlotHouse(t))}
 // casas y pisos de la ciudad que tengo: se mandan al servidor cuando cambian (los terrenos ya los sabe él)
 function keysSync(force){if(!ACC.ok)return;const hs=HOUSES.filter(h=>h.owned&&!h.local).map(houseKeyId).sort(),sig=hs.join(';');if(!force&&sig===KEYS.sig)return;if(govSend({type:'key_sync',houses:hs}))KEYS.sig=sig}
 setInterval(()=>keysSync(false),3000);
