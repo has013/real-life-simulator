@@ -139,6 +139,7 @@ Estás ayudando a un chaval que no programa a hacer su juego. Usa el plan gratui
 - `carAsm(Pn,G,H,T,K,hx,hy,hz,tx,ty,tz)` monta el grupo 3D con luces y haces; lo usan `carMeshX` y los modelos propios. `Pn` pintura, `G` cristal, `H` faros, `T` pilotos, `K` piezas de color fijo.
 - `coches.js` sustituye `carMesh` (guarda el original en `carMesh0`): los tipos de `CARX` usan `carMeshX`, `van` recibe la franja y el resto va como siempre.
 - `tiendas-negocios.js`: `dealerCars()` junta lo que ya vendía el concesionario (`SHOPS.dealer.cars`) con los de `CARX`; `talk` y `buyCar` la usan. También se rellenan `CARIC` (iconos) y `UPM` (precio de mejoras del taller).
+- **Multijugador:** `server.js` solo deja ver a los demás jugadores los tipos de coche de su lista `CARS4` (junto a `moto`, `bici`, `patinete`…). Si añades un coche a `CARX`, añade también su clave a `CARS4` en `server.js` (si no, los otros jugadores no lo ven). Esa lista se usa en tres sitios: coches aparcados (`cleanParked`), el vehículo que conduce cada jugador (`vType`) y el acompañante (`rid`).
 - Pendiente (paso 2): coches de marca aparcados por el barrio (`transporte.js`).
 
 ## Ejemplo real: la hamburguesería
