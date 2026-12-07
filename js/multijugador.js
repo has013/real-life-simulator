@@ -70,6 +70,8 @@ function mpConnect(){mpHud();if(location.protocol==='file:'){mpStatus('Abre el j
    else if(m.type==='biz_conflict'){bizOnConflict(m)}
    else if(m.type==='house'){houseApply(m)}
    else if(m.type==='house_free'){houseOnFree(m)}
+   else if(m.type==='house_door'){doorRemote(m.id,m.key,m.open,true)}
+   else if(m.type==='house_doors'){doorsSnap(m.list)}
    else if(m.type==='houses_ready'){houseOnReady()}
    else if(m.type==='house_claim_ok'){houseOnClaimOk(m)}
    else if(m.type==='house_claim_deny'){houseOnClaimDeny(m)}
@@ -326,6 +328,16 @@ function hasKey(kind,id){id=String(id);return KEYS.mine.some(k=>k.kind===kind&&k
 // ¿está el jugador dentro de la casa construida en el terreno t? (en una casilla con suelo, o arriba en la planta 2)
 function inPlotHouse(t){const b=t.b;if(!b)return false;const g=bmGrid(t),k=Math.floor((pl.x-g.ox)/BCELL)+','+Math.floor((pl.z-g.oz)/BCELL);if(b.f.has(k))return true;const by=bmBy(t);for(let n=1;n<BMAXL;n++)if(py>by+n*BLH-1.75&&bmL(b,n).r.has(k))return true;return false}
 // puerta de una casa de terreno (d.free = puerta sin llave: la abre cualquiera): cerrada para quien no es el dueño ni tiene copia de la llave (desde dentro se abre siempre)
+// Puertas y garajes de las casas compartidas (DOORS con plot): quien abre o cierra una avisa al servidor (doorSend) y a los demás les llega house_door
+function doorSend(d){if(d&&d.plot!==undefined&&d.key&&typeof govSend==='function')govSend({type:'house_door',id:d.plot,key:d.key,open:!!d.open})}
+function doorRemote(id,key,open,snd){if(!Number.isInteger(id)||typeof key!=='string')return;open=!!open;const t=TERRENOS.find(q=>q.id===id);if(!t)return;t._open=t._open||{};t._open[key]=open; // t._open: así la puerta sale igual si la casa se reconstruye
+ const d=DOORS.find(q=>q.plot===id&&q.key===key);if(!d||!!d.open===open)return;d.open=open;d.auto=false;d.col.on=!open;if(d.col2)d.col2.on=d.col.on;
+ if(snd&&Math.hypot(pl.x-d.x,pl.z-d.z)<20)sfx.door(open)}
+// al entrar (o reconectar) llega la lista de puertas abiertas: se abren esas y se cierran las demás
+function doorsSnap(list){const op=new Set();(Array.isArray(list)?list:[]).forEach(q=>{if(Array.isArray(q)&&Array.isArray(q[1]))q[1].forEach(k=>op.add(q[0]+'|'+k))});
+ DOORS.forEach(d=>{if(d.plot!==undefined&&d.open&&!op.has(d.plot+'|'+d.key))doorRemote(d.plot,d.key,false,false)});
+ TERRENOS.forEach(t=>{if(t._open)for(const k of Object.keys(t._open))if(t._open[k]&&!op.has(t.id+'|'+k))doorRemote(t.id,k,false,false)});
+ op.forEach(s=>{const i=s.indexOf('|');doorRemote(+s.slice(0,i),s.slice(i+1),true,false)})}
 function plotLocked(d){const t=TERRENOS.find(q=>q.id===d.plot);return !!(t&&!d.free&&!t.owned&&t.rem&&!hasKey('plot',t.id)&&!inPlotHouse(t))}
 // casas y pisos de la ciudad que tengo: se mandan al servidor cuando cambian (los terrenos ya los sabe él)
 function keysSync(force){if(!ACC.ok)return;const hs=HOUSES.filter(h=>h.owned&&!h.local).map(houseKeyId).sort(),sig=hs.join(';');if(!force&&sig===KEYS.sig)return;if(govSend({type:'key_sync',houses:hs}))KEYS.sig=sig}
