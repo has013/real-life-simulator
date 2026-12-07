@@ -484,7 +484,8 @@ function cleanBuild(b) { // solo se guarda lo que el cliente sabe dibujar: celda
     const L = { r: cells(q[1].r), e: pairs(q[1].e, EDGE_RE, 1, 4, 800), rt: pairs(q[1].rt, CELL_RE, 1, 2, 600) };
     if (L.r.length || L.e.length || L.rt.length) U.push([q[0], L]); }
   if (U.length) o.U = U;
-  const m = Array.isArray(b.m) ? b.m.slice(0, 800).filter(q => Array.isArray(q) && typeof q[0] === 'string' && MK_RE.test(q[0]) && Array.isArray(q[1]) && typeof q[1][0] === 'string' && q[1][0].length <= 40 && Number.isInteger(q[1][1]) && q[1][1] >= 0 && q[1][1] <= 3).map(q => [q[0], [q[1][0], q[1][1]]]) : []; if (m.length) o.m = m; // muebles: [«planta:i,j», [nombre, giro 0-3]]; el cliente ya descarta los nombres que no existen
+  let ntx = 0; // como mucho 40 muebles con texto por casa (para no pasar el límite de tamaño)
+  const m = Array.isArray(b.m) ? b.m.slice(0, 800).filter(q => Array.isArray(q) && typeof q[0] === 'string' && MK_RE.test(q[0]) && Array.isArray(q[1]) && typeof q[1][0] === 'string' && q[1][0].length <= 40 && Number.isInteger(q[1][1]) && q[1][1] >= 0 && q[1][1] <= 3).map(q => { const r = [q[1][0], q[1][1]], tx = typeof q[1][2] === 'string' ? q[1][2].replace(/[\u0000-\u001f\u007f<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, 48) : ''; if (tx && ntx < 40) { r.push(tx); ntx++; } return [q[0], r]; }) : []; if (m.length) o.m = m; // muebles: [«planta:i,j», [nombre, giro 0-3]]; el cliente ya descarta los nombres que no existen
   return (o.f.length || o.r.length || o.e.length || o.r2 || o.e2 || o.s || o.o || o.m || o.U) ? o : null;
 }
 const plotIdOf = v => { const n = Number(v); return Number.isInteger(n) && n >= 0 && n < 64 ? n : null; };
