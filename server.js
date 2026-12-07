@@ -467,7 +467,7 @@ let plots = {}, plotsDirty = false; // id -> { uid, name, b }
 { const h = readJsonSafe(HOUSES_FILE, 'houses'); if (h && h.plots && typeof h.plots === 'object') plots = h.plots; }
 function saveHouses() { try { writeJsonAtomic(HOUSES_FILE, { plots }); plotsDirty = false; } catch (e) { console.warn('No se pudo guardar houses.json', e.message); } }
 const housesTimer = setInterval(() => { if (plotsDirty) saveHouses(); }, 8000);
-const CELL_RE = /^\d{1,2},\d{1,2}$/, EDGE_RE = /^[hv],\d{1,2},\d{1,2}$/, NK_RE = /^(?:(?:[2-9]|10):)?[hv],\d{1,2},\d{1,2}$/, MK_RE = /^(?:(?:[2-9]|10):)?\d{1,2},\d{1,2}$/, MAX_BUILD_JSON = 60000;
+const CELL_RE = /^\d{1,2},\d{1,2}$/, EDGE_RE = /^[hv],\d{1,2},\d{1,2}$/, NK_RE = /^(?:(?:[2-9]|10):)?[hv],\d{1,2},\d{1,2}$/, MK_RE = /^(?:(?:[2-9]|10):)?\d{1,2},\d{1,2}$/, SK_RE = /^(?:[2-9]:)?\d{1,2},\d{1,2}$/, MAX_BUILD_JSON = 60000;
 function cleanBuild(b) { // solo se guarda lo que el cliente sabe dibujar: celdas, aristas (paredes, puertas, garaje...), escaleras, tipos de techo y suelo exterior
   if (!b || typeof b !== 'object') return null;
   const cells = a => Array.isArray(a) ? [...new Set(a.slice(0, 600).filter(k => typeof k === 'string' && CELL_RE.test(k)))] : [];
@@ -475,12 +475,17 @@ function cleanBuild(b) { // solo se guarda lo que el cliente sabe dibujar: celda
   const o = { f: cells(b.f), r: cells(b.r), e: pairs(b.e, EDGE_RE, 1, 6, 800) };
   const r2 = cells(b.r2); if (r2.length) o.r2 = r2;
   const e2 = pairs(b.e2, EDGE_RE, 1, 4, 800); if (e2.length) o.e2 = e2;
-  const s = pairs(b.s, CELL_RE, 0, 3, 100); if (s.length) o.s = s;
+  const s = pairs(b.s, SK_RE, 0, 3, 100); if (s.length) o.s = s;
   const rt = pairs(b.rt, CELL_RE, 1, 2, 600); if (rt.length) o.rt = rt;
   const ob = pairs(b.o, CELL_RE, 0, 2, 600); if (ob.length) o.o = ob;
   const nk = Array.isArray(b.nk) ? [...new Set(b.nk.slice(0, 800).filter(k => typeof k === 'string' && NK_RE.test(k)))] : []; if (nk.length) o.nk = nk; // puertas sin llave
+  const U = []; // plantas 3 a 10: [n, {r: casillas con suelo/techo plano, e: aristas (1-4), rt: tipo de techo (1-2)}]
+  if (Array.isArray(b.U)) for (const q of b.U.slice(0, 8)) { if (!Array.isArray(q) || !Number.isInteger(q[0]) || q[0] < 3 || q[0] > 10 || !q[1] || typeof q[1] !== 'object') continue;
+    const L = { r: cells(q[1].r), e: pairs(q[1].e, EDGE_RE, 1, 4, 800), rt: pairs(q[1].rt, CELL_RE, 1, 2, 600) };
+    if (L.r.length || L.e.length || L.rt.length) U.push([q[0], L]); }
+  if (U.length) o.U = U;
   const m = Array.isArray(b.m) ? b.m.slice(0, 800).filter(q => Array.isArray(q) && typeof q[0] === 'string' && MK_RE.test(q[0]) && Array.isArray(q[1]) && typeof q[1][0] === 'string' && q[1][0].length <= 40 && Number.isInteger(q[1][1]) && q[1][1] >= 0 && q[1][1] <= 3).map(q => [q[0], [q[1][0], q[1][1]]]) : []; if (m.length) o.m = m; // muebles: [«planta:i,j», [nombre, giro 0-3]]; el cliente ya descarta los nombres que no existen
-  return (o.f.length || o.r.length || o.e.length || o.r2 || o.e2 || o.s || o.o || o.m) ? o : null;
+  return (o.f.length || o.r.length || o.e.length || o.r2 || o.e2 || o.s || o.o || o.m || o.U) ? o : null;
 }
 const plotIdOf = v => { const n = Number(v); return Number.isInteger(n) && n >= 0 && n < 64 ? n : null; };
 const plotMsg = (id, e) => ({ type: 'house', id: Number(id), owner: e.name, b: e.b || null });
