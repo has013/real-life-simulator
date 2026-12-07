@@ -12,9 +12,9 @@
    ================================================================================================= */
 const CARX={
  // ---- Toiota ----
- yariz:{nm:'Toiota Yariz',l:3.95,w:1.7,h:.8,max:25,acc:11,tank:38,k:.0027,upm:1,ic:'🚗',pr:9000,col:0xd94a3a,
+ yariz:{nm:'Toiota Yariz',l:3.94,w:1.74,h:.8,max:25,acc:11,tank:38,k:.0027,upm:1,ic:'🚗',pr:9000,col:0xd94a3a,
   P:{wr:.32,yb:.3,bh:.55,bn:4,cab:.62,cl:.56,cz:-.1,cn:3.2,cw:.88,ex:[]}},
- corolo:{nm:'Toiota Corolo',l:4.4,w:1.78,h:.8,max:30,acc:10,tank:48,k:.0033,upm:1.1,ic:'🚗',pr:14000,col:0xe8e8ec,
+ corolo:{nm:'Toiota Corolo',l:4.37,w:1.79,h:.8,max:30,acc:10,tank:48,k:.0033,upm:1.1,ic:'🚗',pr:14000,col:0xe8e8ec,
   P:{wr:.33,yb:.3,bh:.58,bn:4.2,cab:.6,cl:.56,cz:-.08,cn:3.4,cw:.88,ex:['roofspoiler']}},
  ravo:{nm:'Toiota Ravo',l:4.6,w:1.85,h:1,max:31,acc:9,tank:60,k:.0042,upm:1.3,ic:'🚙',pr:24000,col:0x3a5a40,
   P:{wr:.38,yb:.42,bh:.7,bn:4.4,cab:.62,cl:.62,cz:-.08,cn:4.4,cw:.88,ex:['suv','rails']}},
@@ -25,11 +25,11 @@ const CARX={
  landcruzer:{nm:'Toiota Land Cruzer',l:4.9,w:1.95,h:1.2,max:28,acc:7,tank:110,k:.0058,upm:1.8,ic:'🚙',pr:55000,col:0x2f3438,
   P:{wr:.46,yb:.55,bh:.9,bn:7,cab:.7,cl:.62,cz:-.07,cn:7,cw:.88,ex:['offroad']}},
  // ---- Volksvaguen ----
- polou:{nm:'Volksvaguen Polou',l:3.95,w:1.7,h:.8,max:26,acc:10,tank:40,k:.0029,upm:1,ic:'🚗',pr:9500,col:0x2a6fb8,
+ polou:{nm:'Volksvaguen Polou',l:4.07,w:1.75,h:.8,max:26,acc:10,tank:40,k:.0029,upm:1,ic:'🚗',pr:9500,col:0x2a6fb8,
   P:{wr:.32,yb:.3,bh:.56,bn:5,cab:.6,cl:.58,cz:-.12,cn:4,cw:.88,ex:['roofspoiler']}},
- golfo:{nm:'Volksvaguen Golfo',l:4.3,w:1.78,h:.8,max:32,acc:11,tank:50,k:.0034,upm:1.2,ic:'🚗',pr:15500,col:0x9aa0a6,
+ golfo:{nm:'Volksvaguen Golfo',l:4.28,w:1.79,h:.8,max:32,acc:11,tank:50,k:.0034,upm:1.2,ic:'🚗',pr:15500,col:0x9aa0a6,
   P:{wr:.33,yb:.3,bh:.58,bn:5,cab:.62,cl:.6,cz:-.1,cn:4,cw:.88,ex:['roofspoiler','redline']}},
- pasat:{nm:'Volksvaguen Pasat',l:4.8,w:1.82,h:.8,max:34,acc:10,tank:58,k:.0037,upm:1.3,ic:'🚘',pr:21000,col:0x1d2a3d,
+ pasat:{nm:'Volksvaguen Pasat',l:4.77,w:1.83,h:.8,max:34,acc:10,tank:58,k:.0037,upm:1.3,ic:'🚘',pr:21000,col:0x1d2a3d,
   P:{wr:.34,yb:.3,bh:.6,bn:3.8,cab:.56,cl:.46,cz:-.06,cn:3.6,cw:.88,ex:['sedan']}},
  tiguan:{nm:'Volksvaguen Tigüan',l:4.5,w:1.85,h:1,max:32,acc:9.5,tank:60,k:.0042,upm:1.3,ic:'🚙',pr:26000,col:0x6b2430,
   P:{wr:.37,yb:.4,bh:.68,bn:4.4,cab:.6,cl:.6,cz:-.07,cn:4.4,cw:.88,ex:['suv','rails']}},
@@ -37,9 +37,9 @@ const CARX={
   P:{wr:.3,yb:.28,bh:.5,bn:2.6,cab:.62,cl:.52,cz:-.02,cn:2.4,cw:.84,ex:[]}}, // su forma está en carMeshBeetle
  // (la Califurnia es la furgoneta 'van' de mundo-base.js: aquí solo se le cambia el nombre y se le pone la franja)
  // ---- SIAT ----
- ibitza:{nm:'SIAT Ibitza',l:4.05,w:1.72,h:.8,max:27,acc:10.5,tank:40,k:.0029,upm:1,ic:'🚗',pr:9000,col:0xf0a020,
+ ibitza:{nm:'SIAT Ibitza',l:4.06,w:1.78,h:.8,max:27,acc:10.5,tank:40,k:.0029,upm:1,ic:'🚗',pr:9000,col:0xf0a020,
   P:{wr:.32,yb:.3,bh:.56,bn:4,cab:.56,cl:.56,cz:-.1,cn:3,cw:.88,ex:['stripe']}},
- leyon:{nm:'SIAT Leyón',l:4.3,w:1.8,h:.8,max:33,acc:11.5,tank:50,k:.0035,upm:1.2,ic:'🚗',pr:14500,col:0x8a1f2a,
+ leyon:{nm:'SIAT Leyón',l:4.37,w:1.8,h:.8,max:33,acc:11.5,tank:50,k:.0035,upm:1.2,ic:'🚗',pr:14500,col:0x8a1f2a,
   P:{wr:.33,yb:.3,bh:.56,bn:3.6,cab:.56,cl:.55,cz:-.07,cn:3,cw:.88,ex:['ledbar']}},
  ateka:{nm:'SIAT Ateka',l:4.4,w:1.84,h:1,max:30,acc:9,tank:55,k:.004,upm:1.3,ic:'🚙',pr:19000,col:0x4a7a9a,
   P:{wr:.36,yb:.4,bh:.66,bn:4,cab:.62,cl:.6,cz:-.06,cn:4,cw:.88,ex:['suv','ledbar']}},
@@ -161,10 +161,63 @@ function carMeshBeetle(col){
  [-1,1].forEach(m=>{CZ(.135,.04,m*.52,.84,1.83,CH);H.push([SE(.24,.24,.22,2.2,m*.52,.84,1.8),0]);T.push([SE(.2,.1,.12,2.5,m*.6,.76,-1.74),0])});
  return carAsm(Pn,G,H,T,K,.52,.84,1.9,.6,.76,-1.8)}
 
+// ---- Coches de 4 ruedas modernos por secciones (hatchbacks y berlina) ----
+// CARY: perfil real de cada modelo. Todos los z van de atrás (negativo) a delante; L = mitad del largo.
+//  bl línea de cintura (y) · rt cola [distancia desde atrás, y] (opcional, para berlinas con maletero)
+//  hd capó [z, y]: el primer punto es la base del parabrisas · ct techo/cristales [z, y] de atrás a delante
+//  cwf ancho de cabina (fracción) · wb distancia entre ejes · wr radio de rueda · hl/tl tamaño de faro/piloto · ex detalles
+const CARY={
+ yariz:{bl:.96,hd:[[.9,.95],[1.4,.89],[1.8,.82],[1.97,.74]],ct:[[-1.88,.97],[-1.7,1.14],[-1.3,1.42],[-.8,1.5],[-.1,1.51],[.25,1.42],[.6,1.22],[.9,.97]],cwf:.88,wb:2.56,wr:.31,hl:[.5,.1,.22],tl:[.1,.34,.18],ex:['spoiler']},
+ corolo:{bl:.97,hd:[[.95,.96],[1.5,.9],[2,.8],[2.185,.74]],ct:[[-2.05,.98],[-1.85,1.15],[-1.4,1.38],[-.9,1.46],[-.1,1.46],[.35,1.38],[.7,1.2],[.95,.97]],cwf:.88,wb:2.64,wr:.33,hl:[.55,.1,.22],tl:[.5,.1,.1],ex:['spoiler','ledbar']},
+ polou:{bl:.97,hd:[[.85,.95],[1.4,.91],[1.85,.84],[2.035,.76]],ct:[[-1.93,.98],[-1.78,1.12],[-1.35,1.4],[-.8,1.46],[-.05,1.47],[.25,1.38],[.55,1.2],[.85,.97]],cwf:.88,wb:2.55,wr:.31,hl:[.42,.14,.2],tl:[.3,.16,.12],ex:['spoiler']},
+ golfo:{bl:.97,hd:[[.92,.95],[1.5,.91],[1.95,.85],[2.14,.78]],ct:[[-2.02,.98],[-1.82,1.14],[-1.4,1.38],[-.85,1.46],[-.1,1.46],[.3,1.38],[.65,1.2],[.92,.97]],cwf:.88,wb:2.62,wr:.33,hl:[.5,.1,.22],tl:[.3,.14,.1],ex:['spoiler','redline']},
+ pasat:{bl:.98,rt:[[0,.9],[.1,.98],[.5,1],[1.1,1]],hd:[[1.2,.96],[1.8,.92],[2.25,.85],[2.385,.78]],ct:[[-1.4,.99],[-1.2,1.15],[-.9,1.36],[-.4,1.45],[.2,1.46],[.55,1.38],[.9,1.2],[1.2,.98]],cwf:.88,wb:2.79,wr:.34,hl:[.55,.1,.2],tl:[.45,.1,.1],ex:['sedan','chrome']},
+ ibitza:{bl:.96,hd:[[.9,.95],[1.45,.9],[1.85,.83],[2.03,.76]],ct:[[-1.95,.98],[-1.75,1.12],[-1.3,1.36],[-.8,1.43],[-.05,1.43],[.3,1.34],[.62,1.16],[.9,.97]],cwf:.88,wb:2.56,wr:.32,hl:[.5,.09,.2],tl:[.4,.1,.1],ex:['spoiler','ledbar']},
+ leyon:{bl:.97,hd:[[1,.95],[1.55,.91],[2,.84],[2.185,.78]],ct:[[-2.08,.98],[-1.85,1.13],[-1.4,1.36],[-.85,1.44],[-.1,1.45],[.35,1.37],[.72,1.18],[1,.97]],cwf:.88,wb:2.64,wr:.33,hl:[.55,.08,.2],tl:[.5,.08,.1],ex:['spoiler','ledbar']}
+};
+function carMeshY(t,col){
+ const s=SPEC[t],q=CARY[t],w=s.w,L=s.l/2,hw=w/2,bl=q.bl,ex=q.ex,has=e=>ex.indexOf(e)>=0,Pn=[],G=[],H=[],T=[],K=[],
+ ip=(a,z)=>{if(z<=a[0][0])return a[0][1];for(let i=1;i<a.length;i++)if(z<=a[i][0]){const u=(z-a[i-1][0])/(a[i][0]-a[i-1][0]);return a[i-1][1]+(a[i][1]-a[i-1][1])*u}return a[a.length-1][1]},
+ rt=(q.rt||[[0,bl-.08],[.12,bl],[.7,bl]]).map(a=>[-L+a[0],a[1]]),bt=rt.concat(q.hd),
+ bb=[[-L,.42],[-L+.12,.28],[-L+.4,.2],[-L+1.2,.17],[L-1.1,.17],[L-.4,.2],[L-.15,.27],[L,.36]],
+ bw=[[-L,.8],[-L+.15,.94],[-L+.65,1],[L-.65,1],[L-.15,.93],[L,.8]],
+ A=(sx,sy,sz,x,y,z,c)=>{K.push([new THREE.BoxGeometry(sx,sy,sz).translate(x,y,z),c])},
+ Cy=(r,wd,x,y,z,c)=>{const g=new THREE.CylinderGeometry(r,r,wd,22);g.rotateZ(Math.PI/2);g.translate(x,y,z);K.push([g,c])};
+ // cuerpo
+ const zs=[];[bt,bb,bw].forEach(a=>a.forEach(b=>{if(!zs.some(z=>Math.abs(z-b[0])<.06))zs.push(b[0])}));zs.sort((a,b)=>a-b);
+ loft(zs.map(z=>[z,hw*ip(bw,z),ip(bb,z),ip(bt,z),3.6,6]),28,4).forEach(g=>Pn.push([g,col]));
+ // cabina: cristales y techo pintado
+ const c0=q.ct[0][0],c1=q.ct[q.ct.length-1][0],mx=Math.max.apply(null,q.ct.map(a=>a[1])),gw=[];
+ const gl=q.ct.map(a=>{const u=(a[0]-c0)/(c1-c0),tp=Math.min(1,.62+2*Math.min(u,1-u)),h=hw*q.cwf*tp;gw.push(h);return [a[0],h,bl-.08,a[1],3.2,5]});
+ loft(gl,26,4).forEach(g=>G.push([g,0]));
+ const rf=[];q.ct.forEach((a,i)=>{if(a[1]>=mx-.14)rf.push([a[0],gw[i]*.88,a[1]-.13,a[1]+.012,3,3])});
+ if(rf.length>2)loft(rf,24,4).forEach(g=>Pn.push([g,col]));
+ // bajos, ruedas con sombra de paso de rueda, llantas
+ A(w*.8,.04,L*1.8,0,.15,0,0x151515);
+ const wr=q.wr,wz=q.wb/2;
+ [-1,1].forEach(m=>[-1,1].forEach(z=>{Cy(wr+.07,.012,m*(hw*.99+.004),wr+.04,z*wz,0x0a0a0a);Cy(wr,.2,m*(hw-.09),wr,z*wz,0x151515);Cy(wr*.66,.215,m*(hw-.09),wr,z*wz,0xc6cacf);Cy(.05,.23,m*(hw-.09),wr,z*wz,0x6a6e74)}));
+ // frontal: calandra y toma de aire; trasera: matrícula
+ A(.7,.12,.05,0,.62,L+.005,0x111111);A(hw*1.1,.1,.05,0,.42,L+.005,0x111111);A(.52,.12,.03,0,.6,-L-.01,0xffffff);
+ if(has('chrome'))A(.9,.03,.05,0,.7,L+.012,0xcfd2d6);
+ if(has('redline'))A(.7,.02,.05,0,.66,L+.012,0xcc1111);
+ // retrovisores
+ [-1,1].forEach(m=>{Pn.push([SE(.2,.12,.1,3,m*(hw*q.cwf+.1),bl+.1,c1-.12),col]);A(.04,.05,.06,m*(hw*q.cwf+.02),bl+.05,c1-.12,0x1a1a1a)});
+ // alerón del portón / labio del maletero
+ if(has('spoiler')){const a=q.ct[2],zz=a[0]-.1;Pn.push([SE(w*.6,.06,.22,3,0,ip(q.ct,zz)+.025,zz),col])}
+ // pilar central oscuro
+ {const z0=(c0+c1)/2-.1,u=(z0-c0)/(c1-c0),h0=ip(q.ct,z0)-bl+.04,hr=hw*q.cwf*Math.min(1,.62+2*Math.min(u,1-u));[-1,1].forEach(m=>A(.07,h0*.8,.1,m*hr*.985,bl-.04+h0*.4,z0,0x111111))}
+ if(has('sedan'))Pn.push([SE(w*.7,.05,.22,3,0,ip(bt,-L+.45),-L+.45),col]);
+ // faros y pilotos
+ const zh=L-.18,zt=-L+.12,hx=hw*ip(bw,zh)*.62,tx=hw*ip(bw,zt)*.7,hy=ip(bt,zh)-.09,ty=ip(bt,zt)-.1;
+ [-1,1].forEach(m=>{H.push([SE(q.hl[0],q.hl[1],q.hl[2],3,m*hx,hy,zh),0]);if(!has('ledbar'))T.push([SE(q.tl[0],q.tl[1],q.tl[2],3,m*tx,ty,zt),0]);else T.push([SE(q.tl[0],q.tl[1],q.tl[2],3,m*tx,ty,zt),0])});
+ if(has('ledbar'))T.push([SE(w*.5,.04,.05,3,0,ty,zt-.01),0]);
+ return carAsm(Pn,G,H,T,K,hx,hy,zh+.05,tx,ty,zt)}
+
 // carMesh de mundo-base.js pasa por aquí: los modelos nuevos usan carMeshX; la furgoneta recibe aspecto camper (franja lateral)
 const carMesh0=carMesh;
 carMesh=function(t,col){
  if(t==='beatle')return carMeshBeetle(col);
+ if(CARY[t])return carMeshY(t,col);
  if(CARX[t])return carMeshX(t,col);
  const g=carMesh0(t,col);
  if(t==='van'){const w=SPEC.van.w,L=[];[-1,1].forEach(m=>{L.push([new THREE.BoxGeometry(.02,.1,4.1).translate(m*(w/2+.03),.9,-.1),0xeceae4]);L.push([new THREE.BoxGeometry(.02,.05,4.1).translate(m*(w/2+.03),.76,-.1),0xe08a1e])});g.add(packM(L,carMat))}
