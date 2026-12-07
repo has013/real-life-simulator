@@ -151,6 +151,7 @@ Estás ayudando a un chaval que no programa a hacer su juego. Usa el plan gratui
 - `tiendas-negocios.js`: `dealerCars()` junta lo que ya vendía el concesionario (`SHOPS.dealer.cars`) con los de `CARX`; `talk` y `buyCar` la usan. También se rellenan `CARIC` (iconos) y `UPM` (precio de mejoras del taller).
 - **Multijugador:** `server.js` solo deja ver a los demás jugadores los tipos de coche de su lista `CARS4` (junto a `moto`, `bici`, `patinete`…). Si añades un coche a `CARX`, añade también su clave a `CARS4` en `server.js` (si no, los otros jugadores no lo ven). Esa lista se usa en tres sitios: coches aparcados (`cleanParked`), el vehículo que conduce cada jugador (`vType`) y el acompañante (`rid`).
 - Pendiente (paso 2): coches de marca aparcados por el barrio (`transporte.js`).
+- **Acompañante:** `interaccion-mapa-clima.js` tiene `PAX_CARS` (coches en los que se puede subir de acompañante): `hatch`, `sport`, `van` y **todas las claves de `CARX`**, así que un coche de marca nuevo ya vale solo (también hay que añadirlo a `CARS4` en `server.js`). El camión, la moto y la bici no valen. Máx. 3 acompañantes por coche.
 
 ## Ejemplo real: la cámara del coche en casas construidas
 
