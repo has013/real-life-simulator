@@ -44,7 +44,7 @@ function nearest(){if(seat)return{kind:'stand',txt:'E: levantarte'};if(pax)retur
  if(pp)best={kind:'plane',o:pp,txt:'E: subir al avión '+pp.name+' ('+PLANEFARE+' €) · vuelo panorámico'};return best}
 function enterCar(c){inCar=c;c.mode='player';c.v=0;body.visible=false;if(c.m.userData.rider)c.m.userData.rider.visible=true;pl.x=c.x;pl.z=c.z}
 function interact(){if(seat){seat=null;setSit(body,false);return}const n=nearest();if(!n)return;
- if(n.kind==='door'){if(lockedFor(n.o)){toast(n.o.shop?'Cerrado':'🔒 Está cerrada con llave: necesitas la llave (el dueño te puede dar una copia)');return}n.o.open=!n.o.open;n.o.col.on=!n.o.open;if(n.o.col2)n.o.col2.on=n.o.col.on;sfx.door(n.o.open)}
+ if(n.kind==='door'){if(lockedFor(n.o)){toast(n.o.shop?'Cerrado':'🔒 Está cerrada con llave: necesitas la llave (el dueño te puede dar una copia)');return}n.o.open=!n.o.open;n.o.auto=false;n.o.col.on=!n.o.open;if(n.o.col2)n.o.col2.on=n.o.col.on;sfx.door(n.o.open)}
  else if(n.kind==='talk')talk(n.o);else if(n.kind==='obj')IDEF[n.o.type].act(n.o);else if(n.kind==='bterr')bmEnter(n.o);else if(n.kind==='tshop')bsOpen(100000+n.o.id);else if(n.kind==='car')enterCar(n.o);else if(n.kind==='pax')paxBoard(n.o);else if(n.kind==='paxoff')paxLeave();
  else if(n.kind==='boat')boardBoat(n.o);else if(n.kind==='boatoff'){if(riding&&riding.net){toast('Recoge la red antes de bajar (G)');return}leaveBoat()}else if(n.kind==='avion')boardAvion(n.o);else if(n.kind==='avioff')leaveAvion();else if(n.kind==='heli')boardHeli(n.o);else if(n.kind==='helioff')leaveHeli();else if(n.kind==='plane')boardPlane(n.o);else if(n.kind==='planeoff')leavePlane();else if(n.kind==='planein'){toast('Abróchate el cinturón: solo puedes bajar en la terminal')}
  else if(n.kind==='mticket')metroMachine(n.o);else if(n.kind==='mboard')metroBoard(n.o);else if(n.kind==='metrooff')metroLeave();else if(n.kind==='metroin')toast('Espera a que el tren pare en la próxima estación');else if(n.kind==='minfo'){}
@@ -62,8 +62,13 @@ function slabAt(x,y,z,y0){for(const f of FLOORS){const lo=slabLo(f);if(lo>y0+.5&
 function ceilAt(x,z,y0){let c=99;for(const f of FLOORS){const lo=slabLo(f);if(lo>y0+.5&&lo<c&&x>f.x0&&x<f.x1&&z>f.z0&&z<f.z1)c=lo}return c}
 // Paredes, puertas y techos de las casas CONSTRUIDAS cerca de (x,z): la cámara del coche no debe atravesarlos (los colliders con car:true son solo para las físicas del coche)
 function bCamCols(x,z,r){const a=[];for(const t of TERRENOS)if(t._cols&&t._cols.length&&Math.abs(x-t.x)<t.w/2+r&&Math.abs(z-t.z)<t.d/2+r)for(const o of t._cols)if(o.on&&!o.car)a.push(o);return a}
+// Mando del garaje: las puertas de garaje (DOORS con gar) se abren solas cuando te acercas de frente EN COCHE (sin bajar) y se cierran solas al alejarte.
+// Respeta las llaves (lockedFor) y no se cierran con alguien o un coche en la puerta. Si usas la E a mano, el mando deja esa puerta en paz.
+function garageAuto(){for(const d of DOORS){if(!d.gar||(d.bmy!==undefined&&Math.abs(d.bmy-py)>2.2))continue;const dx=d.x-pl.x,dz=d.z-pl.z,dd=Math.hypot(dx,dz);
+ if(!d.open){if(inCar&&dd<6+Math.min(6,Math.abs(inCar.v||0)*.5)&&dd>.5&&(Math.sin(inCar.h)*dx+Math.cos(inCar.h)*dz)/dd>.6&&!lockedFor(d)){d.open=true;d.auto=true;d.col.on=false;if(d.col2)d.col2.on=false;sfx.door(true)}}
+ else if(d.auto&&dd>9&&!cars.some(c=>Math.hypot(c.x-d.x,c.z-d.z)<3.6)){d.open=false;d.auto=false;d.col.on=true;if(d.col2)d.col2.on=true;sfx.door(false)}}}
 let camD=0;
-function updCam(dt){if(riding&&riding.metro&&MT.cab){metroCam();return} // en el metro: vista desde dentro del vagón (10.5)
+function updCam(dt){garageAuto();if(riding&&riding.metro&&MT.cab){metroCam();return} // en el metro: vista desde dentro del vagón (10.5)
 
  const rc=inCar||riding||(pax&&{h:pax.mesh.rotation.y});if(rc)yaw+=Math.atan2(Math.sin(rc.h-yaw),Math.cos(rc.h-yaw))*Math.min(1,(riding&&riding.avion?7:riding&&riding.heli?4.5:riding&&riding.boat?3.5:2.5)*dt);
  if(riding&&riding.avion){const a=riding;pitch+=((.2-a.pt*.7)-pitch)*Math.min(1,4*dt)} // cámara automática tras la avioneta (el ratón no la mueve)
