@@ -55,6 +55,8 @@ Estás ayudando a un chaval que no programa a hacer su juego. Usa el plan gratui
 
 ## Ficheros
 
+> Aviso: `js/construccion.js` (unos 54 KB), `js/multijugador.js` (unos 47 KB) y `server.js` (unos 80 KB) también pasan ya de 45 KB: conviene dividirlos antes de ampliarlos mucho.
+>
 > Aviso: `js/mundo-base.js` ya pasa de 45 KB (unos 55 KB). No lo amplíes: los coches de marca nuevos van en `js/coches.js`. Si hay que tocar más cosas de coches antiguos, conviene mover también esa parte a `coches.js`.
 
 | Fichero | Qué hay | Tócalo si quieres… |
@@ -73,7 +75,7 @@ Estás ayudando a un chaval que no programa a hacer su juego. Usa el plan gratui
 | `js/banco-casas.js` | banco y préstamos, comprar/alquilar/hipotecar casas, inmobiliaria con mapa, hotel, sentarse | banco, casas, inmobiliaria |
 | `js/estudios-gimnasio.js` | minijuegos de biblioteca y gimnasio, universidad, comida basura, lista `IDEF` (objetos con E) | minijuegos, universidad, gimnasio |
 | `js/servicios-trabajos-fisica.js` | gasolina, hotel, ascensores, trabajos (`jobMenu`), teclas, física del jugador (incluye choque del jugador a pie con los coches, `carGap` coche-coche, `driveCar`, `hwStep` y `aiStep`) | trabajos, teclas, cómo se mueve el jugador |
-| `js/construccion.js` | construir por módulos en los terrenos | piezas o editor de construcción |
+| `js/construccion.js` | construir por módulos en los terrenos (paredes, puertas con y sin llave, ventanas, garaje, techos, escaleras, muebles) | piezas o editor de construcción |
 | `js/interaccion-mapa-clima.js` | tecla E por dentro, cámara (también esquiva las casas construidas cuando vas en coche), mando automático de las puertas de garaje, minimapa, rutas, día/noche y clima | cámara, mapa, clima |
 | `js/multijugador.js` | conexión, chat, mensajes privados, transferencias, cuentas, llaves | chat, transferencias, cuentas (casi siempre con `server.js`) |
 | `js/bucle-mascotas-gobierno.js` | bucle principal (cada fotograma), mascotas, gobierno y elecciones, propiedades de otros jugadores | mascotas, gobierno, algo que pase en cada fotograma |
@@ -118,6 +120,14 @@ Estás ayudando a un chaval que no programa a hacer su juego. Usa el plan gratui
 | `saveGame()` | guardar la partida ahora | guardado-sonido-movil.js |
 | `$('id')` | coger un elemento del HTML | mundo-base.js |
 | `refreshLook()` | rehacer el modelo 3D del jugador tras cambiar `flags.look` (aspecto: peinado, color de pelo, piel, ojos, nariz, boca, barba, maquillaje; campos en `lookOpts`) | mundo-base.js |
+
+## Ejemplo real: puertas con llave y sin llave
+
+- Al construir, hay dos herramientas: **🚪 Puerta con llave** (la de siempre) y **🔓 Puerta sin llave** (`doorf`, mismo precio, hoja de madera más clara). Cambiar una puerta de un tipo a otro es gratis. Los garajes siempre llevan llave. Las puertas ya construidas siguen con llave.
+- `construccion.js`: la herramienta `doorf` usa el mismo tipo de arista que la puerta (`EDGET.doorf=2`). Qué puertas no llevan llave se guarda en `b.nk` (`Set` de claves de puerta: `h,3,4` en la planta 1 y `2:h,3,4` en las de arriba; ayuda `bmNK(b)`). `bmSer` lo guarda como `o.nk` (solo las que siguen siendo puerta) y `bmDes` lo lee. `bmRebuild` marca cada puerta con `d.free=true` y le pone el material `BMAT.doorf`. Si cambias o borras una puerta en `bmApply`, también se actualiza `b.nk`.
+- `multijugador.js`: `plotLocked(d)` devuelve `false` si `d.free`, así que cualquiera abre esa puerta con la E (sin necesitar la llave). El resto de puertas siguen como antes (dueño, copia de la llave, o estar dentro de la casa).
+- `server.js`: `cleanBuild` acepta y valida `b.nk` (regex `NK_RE`, máximo 800) para que los demás jugadores reciban qué puertas están libres. Si añades otro dato nuevo a las casas de terrenos, hay que añadirlo también en `cleanBuild`.
+- Las teclas numéricas del editor: «Puerta sin llave» se coloca justo después de «Puerta con llave», así que las herramientas de después (ventana, valla, techo…) suben un número.
 
 ## Ejemplo real: el camión (vehículo nuevo)
 
