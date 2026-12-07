@@ -160,7 +160,7 @@ function bmRebuild(t){
    for(let a=0;a<w;a++)for(let c=0;c<hh;c++)used.add((i+a)+','+(j+c));
    bmPitch(AU[n],g.ox+i*C-OV,g.oz+j*C-OV,g.ox+(i+w)*C+OV,g.oz+(j+hh)*C+OV,yL(n)+BWH+.25,ty)}}}
  // aristas (paredes, puertas, ventanas) de una planta: yb = altura del suelo de esa planta, AA = mallas donde se dibujan, pfx = prefijo de la clave de las puertas
- const edge=(k,ty,yb,AA,pfx)=>{const p=k.split(','),hz=p[0]==='h',i=+p[1],j=+p[2],cx=hz?g.ox+(i+.5)*C:g.ox+i*C,cz=hz?g.oz+j*C:g.oz+(j+.5)*C,
+ const edge=(k,ty,yb,AA,pfx,ex)=>{ex=ex||0;const p=k.split(','),hz=p[0]==='h',i=+p[1],j=+p[2],cx=hz?g.ox+(i+.5)*C:g.ox+i*C,cz=hz?g.oz+j*C:g.oz+(j+.5)*C,
    cl=(x0,x1,z0,z1)=>col(x0,x1,z0,z1,yb-.3,yb+BWH);
   // tramo de la arista entre a y bb (medidos desde su centro), con su altura y material; solid → colisión
   const seg=(a,bb,y0,h,m,solid,th)=>{const ea=a<=-C/2+.01?T/2:0,eb=bb>=C/2-.01?T/2:0,len=bb-a+ea+eb,mid=(a+bb)/2+(eb-ea)/2,w=th||T;
@@ -169,14 +169,14 @@ function bmRebuild(t){
   if(ty===6){}
   else if(ty===5){const L=2*C,gx=hz?cx+C/2:cx,gz=hz?cz:cz+C/2,
    gs=(a,bb,y0,h,m,solid)=>{const len=bb-a,mid=(a+bb)/2;if(hz){bmBox(AA[m],gx+mid,yb+y0,gz,len,h,T);if(solid)cl(gx+mid-len/2,gx+mid+len/2,gz-T/2,gz+T/2)}else{bmBox(AA[m],gx,yb+y0,gz+mid,T,h,len);if(solid)cl(gx-T/2,gx+T/2,gz+mid-len/2,gz+mid+len/2)}};
-   gs(-L/2-T/2,-L/2+.25,0,BWH,'wall',true);gs(L/2-.25,L/2+T/2,0,BWH,'wall',true);gs(-L/2+.25,L/2-.25,2.6,BWH-2.6,'wall',false);
+   gs(-L/2-T/2,-L/2+.25,0,BWH+ex,'wall',true);gs(L/2-.25,L/2+T/2,0,BWH+ex,'wall',true);gs(-L/2+.25,L/2-.25,2.6,BWH-2.6+ex,'wall',false);
    // persiana: cuelga del dintel y al abrir se recoge hacia arriba (E para abrir/cerrar); bloquea a personas y coches mientras está cerrada
    const open=!!(t._open&&t._open[pfx+k]),pv=new THREE.Group(),lw=L-.54,lg=new THREE.Mesh(hz?new THREE.BoxGeometry(lw,2.6,.08):new THREE.BoxGeometry(.08,2.6,lw),BMAT.garage);lg.castShadow=true;lg.position.y=-1.3;pv.position.set(gx,yb+2.6,gz);pv.add(lg);scene.add(pv);
    const hw=lw/2,dc=hz?{x0:gx-hw,x1:gx+hw,z0:gz-T/2,z1:gz+T/2}:{x0:gx-T/2,x1:gx+T/2,z0:gz-hw,z1:gz+hw};dc.y0=yb-.3;dc.y1=yb+2.6;dc.on=!open;colliders.push(dc);t._cols.push(dc);
    const dq=Object.assign({},dc,{car:true});colliders.push(dq);t._cols.push(dq);
    const dr={plot:t.id,key:pfx+k,pv,col:dc,col2:dq,x:gx,z:gz,fz:1,leaf:lg,open,ang:open?1:0,bmy:yb,up:pfx?parseInt(pfx):0,gar:1};lg.scale.y=Math.max(.03,1-dr.ang*.97);DOORS.push(dr);t._doors.push(dr)}
-  else if(ty===1)seg(-C/2,C/2,0,BWH,'wall',true);
-  else if(ty===2){const dw=1.4;seg(-C/2,-dw/2,0,BWH,'wall',true);seg(dw/2,C/2,0,BWH,'wall',true);seg(-dw/2,dw/2,2.3,BWH-2.3,'door',false);
+  else if(ty===1)seg(-C/2,C/2,0,BWH+ex,'wall',true);
+  else if(ty===2){const dw=1.4;seg(-C/2,-dw/2,0,BWH+ex,'wall',true);seg(dw/2,C/2,0,BWH+ex,'wall',true);seg(-dw/2,dw/2,2.3,BWH-2.3+ex,'door',false);
    // hoja de la puerta (articulada en un lateral; E para abrir/cerrar, como las demás puertas del juego)
    const open=!!(t._open&&t._open[pfx+k]),pv=new THREE.Group(),lw=dw-.04,lg=new THREE.Mesh(hz?new THREE.BoxGeometry(lw,2.3,.08):new THREE.BoxGeometry(.08,2.3,lw),b.nk&&b.nk.has(pfx+k)?BMAT.doorf:BMAT.door);lg.castShadow=true;
    if(hz){pv.position.set(cx-dw/2,yb,cz);lg.position.set(dw/2,1.15,0)}else{pv.position.set(cx,yb,cz-dw/2);lg.position.set(0,1.15,dw/2)}
@@ -186,9 +186,11 @@ function bmRebuild(t){
   else if(ty===4){if(AA===A)bmBox(A.y0,cx,by-.1,cz,hz?C+.5:.5,.24,hz?.5:C+.5);seg(-C/2,-C/2+.14,0,1.25,'fence',false,.14);seg(C/2-.14,C/2,0,1.25,'fence',false,.14);seg(-C/2,C/2,.8,.09,'fence',false,.07);seg(-C/2,C/2,.35,.09,'fence',false,.07);
    for(let q=1;q<=4;q++){const m=-C/2+q*C/5;seg(m-.035,m+.035,0,1.05,'fence',false,.06)}
    if(hz)col(cx-C/2,cx+C/2,cz-.1,cz+.1,yb-.3,yb+1.5);else col(cx-.1,cx+.1,cz-C/2,cz+C/2,yb-.3,yb+1.5)} // más alta de lo que se ve: no se salta
-  else{seg(-C/2,C/2,0,.9,'wall',true);seg(-C/2,C/2,2.1,BWH-2.1,'wall',false);seg(-C/2,-.9,.9,1.2,'wall',false);seg(.9,C/2,.9,1.2,'wall',false);seg(-.9,.9,.9,1.2,'glass',false,.06)}};
- for(const[k,ty]of b.e)edge(k,ty,by,A,'');
- for(let n=2;n<=BMAXL;n++){const Ln=bmL(b,n),sb=smL(n-1);for(const[k,ty]of Ln.e)if(!bmStMid(sb,k))edge(k,ty,yL(n),AU[n],n+':')}
+  else{seg(-C/2,C/2,0,.9,'wall',true);seg(-C/2,C/2,2.1,BWH-2.1+ex,'wall',false);seg(-C/2,-.9,.9,1.2,'wall',false);seg(.9,C/2,.9,1.2,'wall',false);seg(-.9,.9,.9,1.2,'glass',false,.06)}};
+ // fachada continua: si en la planta de arriba hay pared, puerta, ventana o garaje en la misma arista, la pared de abajo sube el grosor del suelo (BLH-BWH) y no queda hueco ni franja
+ const xe=(n,k,ty)=>{if(n>=BMAXL||!(ty>=1&&ty<=3||ty===5))return 0;const U=bmL(b,n+1).e,sm=smL(n),ok=q=>{const u=U.get(q);return(u>=1&&u<=3||u===5)&&!bmStMid(sm,q)};let r=ok(k);if(!r&&ty===5){const p=k.split(',');r=ok(p[0]+','+(p[0]==='h'?+p[1]+1:p[1])+','+(p[0]==='h'?p[2]:+p[2]+1))}return r?BLH-BWH:0};
+ for(const[k,ty]of b.e)edge(k,ty,by,A,'',xe(1,k,ty));
+ for(let n=2;n<=BMAXL;n++){const Ln=bmL(b,n),sb=smL(n-1);for(const[k,ty]of Ln.e)if(!bmStMid(sb,k))edge(k,ty,yL(n),AU[n],n+':',xe(n,k,ty))}
  // escaleras: peldaños sólidos (visual + colisión por debajo) y una rampa invisible por la que sube el jugador. Cada una sube desde su planta (clave «n:i,j»; la planta 1 no lleva prefijo).
  for(const[k,d]of b.s){const sq=/^(\d+):(.*)$/.exec(k),n=sq?+sq[1]:1,kc=sq?sq[2]:k;if(n>=BMAXL||smL(n).get(kc)!==k)continue;const p=kc.split(','),i=+p[0],j=+p[1],v=BDIR[d],i2=i+v[0],j2=j+v[1],
    xa=g.ox+Math.min(i,i2)*C,xb=g.ox+(Math.max(i,i2)+1)*C,za=g.oz+Math.min(j,j2)*C,zb=g.oz+(Math.max(j,j2)+1)*C,ax=v[0]!==0,sg=ax?v[0]:v[1],
