@@ -14,7 +14,7 @@
 // ---------- 21.1 Interacción ----------
 // ---------- Acompañante en el coche de otro jugador ----------
 // pax = jugador remoto (de MP.players) cuyo coche compartes; null si no vas de acompañante. Máx. 3 acompañantes por coche; las motos y bicis no valen.
-let pax=null;const PAX_CARS=['hatch','sport','van'];
+let pax=null;const PAX_CARS=['hatch','sport','van'].concat(typeof CARX!=='undefined'?Object.keys(CARX):[]); // los coches de marca (CARX, coches.js) también valen
 const paxCar=p=>!!(p&&p.vehicleType&&PAX_CARS.includes(p.vehicleType)&&p.vehicleMesh&&p.vehicleMesh.visible);
 const paxFull=p=>{let n=0;for(const q of MP.players.values())if(q!==p&&q.rid!=null&&String(q.rid)===String(p.id))n++;return n>=3};
 function paxBoard(p){if(!paxCar(p)){toast('Ese coche ya no está disponible');return}if(paxFull(p)){toast('El coche va lleno');return}if((p.spd||0)>4){toast('Espera a que el coche pare para subir');return}
