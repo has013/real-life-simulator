@@ -60,6 +60,8 @@ function hits(x,y,z){for(const o of colliders)if(o.on&&!o.car&&y<o.y1&&y>=(o.y0|
 const slabLo=f=>f.y===G?-.3:f.y-.3,slabHi=f=>f.y===G?G:f.y;
 function slabAt(x,y,z,y0){for(const f of FLOORS){const lo=slabLo(f);if(lo>y0+.5&&y>lo-.05&&y<slabHi(f)+.05&&x>f.x0&&x<f.x1&&z>f.z0&&z<f.z1)return true}return false}
 function ceilAt(x,z,y0){let c=99;for(const f of FLOORS){const lo=slabLo(f);if(lo>y0+.5&&lo<c&&x>f.x0&&x<f.x1&&z>f.z0&&z<f.z1)c=lo}return c}
+// Paredes, puertas y techos de las casas CONSTRUIDAS cerca de (x,z): la cámara del coche no debe atravesarlos (los colliders con car:true son solo para las físicas del coche)
+function bCamCols(x,z,r){const a=[];for(const t of TERRENOS)if(t._cols&&t._cols.length&&Math.abs(x-t.x)<t.w/2+r&&Math.abs(z-t.z)<t.d/2+r)for(const o of t._cols)if(o.on&&!o.car)a.push(o);return a}
 let camD=0;
 function updCam(dt){if(riding&&riding.metro&&MT.cab){metroCam();return} // en el metro: vista desde dentro del vagón (10.5)
 
@@ -70,6 +72,9 @@ function updCam(dt){if(riding&&riding.metro&&MT.cab){metroCam();return} // en el
  const dep=(py<-.3&&inPit(tx,tz,py))?clamp(-py/2,0,1):0;let d=dist+((inCar?6.5:3.8)-dist)*dep;
  if((!inCar&&!pax&&!(riding&&riding.avion)&&!(riding&&riding.plane&&riding.alt>12))||dep>0)for(let s=.5;s<=d;s+=.25){const sx=tx+dx*s,sy=ty+dy*s,sz=tz+dz*s;
   if(hits(sx,sy,sz)||(dep>0&&(slabAt(sx,sy,sz,py)||(sy<-.2&&!inPit(sx,sz,sy))))){d=Math.max(riding?(riding.plane?18:7):.9,s-.6);break}}
+ // en coche (o de acompañante) dentro o junto a una casa construida: la cámara se acerca para no pasar por las paredes ni el techo (mínimo 2,6 m: justo detrás del coche)
+ if(!riding&&(inCar||pax)&&!(dep>0)){const cs=bCamCols(tx,tz,d+2);if(cs.length)for(let s=.5;s<=d;s+=.25){const sx=tx+dx*s,sy=ty+dy*s,sz=tz+dz*s;
+  if(cs.some(o=>sy<o.y1&&sy>=(o.y0||0)-.3&&sx>o.x0-.3&&sx<o.x1+.3&&sz>o.z0-.3&&sz<o.z1+.3)){d=Math.max(2.6,s-.6);break}}}
  // la distancia se acorta al instante pero vuelve despacio (sin tirones)
  camD=(camD<=0||d<camD)?d:camD+(d-camD)*Math.min(1,4*dt);d=camD;
  let y=ty+dy*d;const air=riding&&(riding.avion||riding.plane||riding.heli),rm=air?null:inRoom(tx,tz);
