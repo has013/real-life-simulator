@@ -74,7 +74,7 @@ Estás ayudando a un chaval que no programa a hacer su juego. Usa el plan gratui
 | `js/estudios-gimnasio.js` | minijuegos de biblioteca y gimnasio, universidad, comida basura, lista `IDEF` (objetos con E) | minijuegos, universidad, gimnasio |
 | `js/servicios-trabajos-fisica.js` | gasolina, hotel, ascensores, trabajos (`jobMenu`), teclas, física del jugador (incluye choque del jugador a pie con los coches, `carGap` coche-coche, `driveCar`, `hwStep` y `aiStep`) | trabajos, teclas, cómo se mueve el jugador |
 | `js/construccion.js` | construir por módulos en los terrenos | piezas o editor de construcción |
-| `js/interaccion-mapa-clima.js` | tecla E por dentro, cámara (también esquiva las casas construidas cuando vas en coche), minimapa, rutas, día/noche y clima | cámara, mapa, clima |
+| `js/interaccion-mapa-clima.js` | tecla E por dentro, cámara (también esquiva las casas construidas cuando vas en coche), mando automático de las puertas de garaje, minimapa, rutas, día/noche y clima | cámara, mapa, clima |
 | `js/multijugador.js` | conexión, chat, mensajes privados, transferencias, cuentas, llaves | chat, transferencias, cuentas (casi siempre con `server.js`) |
 | `js/bucle-mascotas-gobierno.js` | bucle principal (cada fotograma), mascotas, gobierno y elecciones, propiedades de otros jugadores | mascotas, gobierno, algo que pase en cada fotograma |
 | `js/guardado-sonido-movil.js` | guardar y cargar partida, sonidos y radio, móvil del jugador dentro del juego, arranque | sonidos, apps del móvil del juego, guardado |
@@ -145,6 +145,11 @@ Estás ayudando a un chaval que no programa a hacer su juego. Usa el plan gratui
 ## Ejemplo real: la cámara del coche en casas construidas
 
 - `interaccion-mapa-clima.js`, `updCam`: a pie la cámara ya esquivaba paredes con `hits()`; en coche (`inCar`) o de acompañante (`pax`) no comprobaba nada. Ahora, si hay una casa construida cerca, `bCamCols(x,z,r)` junta los colliders de `t._cols` de los `TERRENOS` cercanos (paredes, puertas cerradas y techos; los `car:true` son solo para las físicas del coche y se ignoran) y la cámara se acerca hasta quedar delante de la pared, con un mínimo de 2,6 m (justo detrás del coche). Para cambiar ese mínimo, toca el `2.6` de esa línea. No afecta a lo que no es casa construida.
+
+## Ejemplo real: el mando del garaje
+
+- `interaccion-mapa-clima.js`, `garageAuto()` (se llama al principio de `updCam`, o sea cada fotograma): las puertas de garaje de las casas construidas (`DOORS` con `gar:1`, creadas en `construccion.js`) se abren solas cuando vas **en coche**, mirando hacia ellas y a menos de unos 6-12 m (más lejos cuanto más rápido vas). Se cierran solas cuando el jugador se aleja más de 9 m y no hay ningún coche (`cars`) en la puerta (3,6 m). Respeta las llaves con `lockedFor(d)`. Las puertas abiertas por el mando llevan `d.auto=true`; si abres o cierras a mano con la E, `d.auto` pasa a `false` y el mando ya no toca esa puerta.
+- Para cambiar el alcance, toca el `6` y el `.5` de la condición de apertura; para cambiar cuándo se cierra, el `9` y el `3.6`.
 
 ## Ejemplo real: la hamburguesería
 
