@@ -467,7 +467,7 @@ let plots = {}, plotsDirty = false; // id -> { uid, name, b }
 { const h = readJsonSafe(HOUSES_FILE, 'houses'); if (h && h.plots && typeof h.plots === 'object') plots = h.plots; }
 function saveHouses() { try { writeJsonAtomic(HOUSES_FILE, { plots }); plotsDirty = false; } catch (e) { console.warn('No se pudo guardar houses.json', e.message); } }
 const housesTimer = setInterval(() => { if (plotsDirty) saveHouses(); }, 8000);
-const CELL_RE = /^\d{1,2},\d{1,2}$/, EDGE_RE = /^[hv],\d{1,2},\d{1,2}$/, MAX_BUILD_JSON = 60000;
+const CELL_RE = /^\d{1,2},\d{1,2}$/, EDGE_RE = /^[hv],\d{1,2},\d{1,2}$/, NK_RE = /^(?:(?:[2-9]|10):)?[hv],\d{1,2},\d{1,2}$/, MAX_BUILD_JSON = 60000;
 function cleanBuild(b) { // solo se guarda lo que el cliente sabe dibujar: celdas, aristas (paredes, puertas, garaje...), escaleras, tipos de techo y suelo exterior
   if (!b || typeof b !== 'object') return null;
   const cells = a => Array.isArray(a) ? [...new Set(a.slice(0, 600).filter(k => typeof k === 'string' && CELL_RE.test(k)))] : [];
@@ -478,6 +478,7 @@ function cleanBuild(b) { // solo se guarda lo que el cliente sabe dibujar: celda
   const s = pairs(b.s, CELL_RE, 0, 3, 100); if (s.length) o.s = s;
   const rt = pairs(b.rt, CELL_RE, 1, 2, 600); if (rt.length) o.rt = rt;
   const ob = pairs(b.o, CELL_RE, 0, 2, 600); if (ob.length) o.o = ob;
+  const nk = Array.isArray(b.nk) ? [...new Set(b.nk.slice(0, 800).filter(k => typeof k === 'string' && NK_RE.test(k)))] : []; if (nk.length) o.nk = nk; // puertas sin llave
   return (o.f.length || o.r.length || o.e.length || o.r2 || o.e2 || o.s || o.o) ? o : null;
 }
 const plotIdOf = v => { const n = Number(v); return Number.isInteger(n) && n >= 0 && n < 64 ? n : null; };
