@@ -77,7 +77,7 @@ Estás ayudando a un chaval que no programa a hacer su juego. Usa el plan gratui
 | `js/servicios-trabajos-fisica.js` | gasolina, hotel, ascensores, trabajos (`jobMenu`), teclas, física del jugador (incluye choque del jugador a pie con los coches, `carGap` coche-coche, `driveCar`, `hwStep` y `aiStep`) | trabajos, teclas, cómo se mueve el jugador |
 | `js/construccion.js` | construir por módulos en los terrenos (paredes, puertas y garajes con y sin llave, ventanas, techos, escaleras, muebles) | piezas o editor de construcción |
 | `js/interaccion-mapa-clima.js` | tecla E por dentro, cámara (también esquiva las casas construidas cuando vas en coche), mando automático de las puertas de garaje, minimapa, rutas, día/noche y clima | cámara, mapa, clima |
-| `js/multijugador.js` | conexión, chat, mensajes privados, transferencias, cuentas, llaves | chat, transferencias, cuentas (casi siempre con `server.js`) |
+| `js/multijugador.js` | conexión, chat, mensajes privados, transferencias, cuentas, llaves, puertas compartidas (`doorSend`, `doorRemote`, `doorsSnap`) | chat, transferencias, cuentas (casi siempre con `server.js`) |
 | `js/bucle-mascotas-gobierno.js` | bucle principal (cada fotograma), mascotas, gobierno y elecciones, propiedades de otros jugadores | mascotas, gobierno, algo que pase en cada fotograma |
 | `js/guardado-sonido-movil.js` | guardar y cargar partida, sonidos y radio, móvil del jugador dentro del juego, arranque | sonidos, apps del móvil del juego, guardado |
 | `js/pantalla-tactil.js` | joystick y botones para móvil, ajustes de pantalla | controles de móvil |
@@ -185,3 +185,11 @@ Se hizo así (sirve de modelo para cualquier tipo de tienda nueva):
 - Las casas que ya estaban en `houses.json` perdieron sus muebles al guardarse. Para recuperarlos, el dueño tiene que reconectarse (su casa se reenvía entera al entrar).
 - Plantas altas: `bmSer` envía `U` (plantas 3 a 10: `[n, {r, e, rt}]`) y las escaleras de las plantas 2 a 9 (`s`, con clave `n:i,j`). `cleanBuild` descartaba ambas, así que los demás no veían de la planta 3 hacia arriba ni las escaleras de arriba. Ahora acepta `U` (planta 3-10, máx. 8 plantas; `r` casillas, `e` aristas 1-4, `rt` techo 1-2) y las escaleras con prefijo de planta (`SK_RE`). La planta 1 y la 2 siguen en `f/r/e` y `r2/e2/rt`.
 - Límite: el servidor y el cliente (`bucle-mascotas-gobierno.js`) descartan casas de más de 60000 caracteres; con muchos muebles una casa muy grande podría pasarse.
+
+## Ejemplo real: puertas abiertas para todos
+
+- Si un jugador abre o cierra una puerta o un garaje de una casa construida (`DOORS` con `plot`), todos los demás la ven igual.
+- Cliente: `doorSend(d)` (`multijugador.js`) envía `{type:'house_door', id, key, open}` y se llama al final de la E sobre una puerta y del mando del garaje (`garageAuto`, tanto al abrir como al cerrar), ambos en `interaccion-mapa-clima.js`. Al recibir `house_door` se llama a `doorRemote(id,key,open,sonido)`, que pone `d.open`, el collider (`d.col`, `d.col2`) y `d.auto=false`, y apunta el estado en `t._open[key]` para que la puerta salga igual si la casa se reconstruye (`bmRebuild`). Las puertas de tiendas (`d.shop`) no tienen `plot` y no se envían.
+- Servidor: `handleHouses` acepta `house_door` solo si la puerta existe en la casa (`NK_RE`) y quien la manda es el dueño, tiene una copia de la llave (`keyGrants`, `kind:'plot'`) o la puerta es sin llave (`b.nk`). Reenvía el mensaje a todos menos al que lo envió. El estado vive en `plotDoors` (en memoria, máx. 60 abiertas por terreno; si el terreno cambia de dueño empieza cerrado; si se reinicia el servidor todo vuelve a cerrado).
+- Al entrar o reconectar, `sendHouses` envía siempre `house_doors` (lista `[[id,[claves]]]`) justo después de `houses_ready`; `doorsSnap` abre esas y cierra las demás.
+- Límites: alguien que está dentro de una casa ajena sin llave puede abrir una puerta con llave en su pantalla (lo permite `plotLocked`), pero eso no se sincroniza porque el servidor no lo autoriza. Las puertas de los edificios del barrio no se comparten.
