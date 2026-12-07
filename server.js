@@ -493,8 +493,22 @@ function broadcastPlot(id, exceptUid) { const e = plots[id]; for (const [w, q] o
 function sendHouses(ws, p) { // al entrar: todos los terrenos con dueño (los míos solo marcados como míos) y una señal de fin
   for (const [id, e] of Object.entries(plots)) send(ws, e.uid === p.uid ? { type: 'house', id: Number(id), own: true, owner: e.name } : plotMsg(id, e));
   send(ws, { type: 'houses_ready' });
+  const open = []; for (const [id, d] of Object.entries(plotDoors)) if (plots[id] && plots[id].uid === d.uid && d.keys.size) open.push([Number(id), [...d.keys]]);
+  send(ws, { type: 'house_doors', list: open }); // puertas abiertas ahora mismo (siempre se envía, aunque esté vacía, para cerrar las que quedaron abiertas en tu pantalla)
 }
+const plotDoors = {}; // puertas abiertas de las casas: id del terreno -> { uid del dueño, keys: Set de puertas abiertas }. Solo en memoria: si se reinicia el servidor vuelven a estar cerradas
+const doorsOf = id => { const e = plots[id]; if (!e) return null; let d = plotDoors[id]; if (!d || d.uid !== e.uid) d = plotDoors[id] = { uid: e.uid, keys: new Set() }; return d; }; // si la casa cambia de dueño, empieza con todo cerrado
 function handleHouses(ws, p, msg) {
+  if (msg.type === 'house_door') { // abrir o cerrar una puerta o garaje: lo ven todos los jugadores
+    const id = plotIdOf(msg.id), key = msg.key, e = id === null ? null : plots[id];
+    if (!e || !e.b || typeof key !== 'string' || !NK_RE.test(key)) return;
+    const free = Array.isArray(e.b.nk) && e.b.nk.includes(key); // puerta sin llave: la abre cualquiera
+    if (!free && e.uid !== p.uid && !keyGrants.some(g => g.kind === 'plot' && g.id === String(id) && g.holder === p.uid)) return; // con llave: solo el dueño o quien tiene copia
+    const d = doorsOf(id), open = !!msg.open;
+    if (open) { if (!d.keys.has(key) && d.keys.size >= 60) return; d.keys.add(key); } else d.keys.delete(key);
+    for (const [w] of players) if (w !== ws) send(w, { type: 'house_door', id, key, open });
+    return;
+  }
   if (msg.type === 'house_claim') { // reservar el terreno ANTES de pagarlo: el primero en llegar se lo queda
     const id = plotIdOf(msg.id); if (id === null) return;
     const cur = plots[id];
