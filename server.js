@@ -243,10 +243,12 @@ function cleanLook(l) {
     mo: pk(l.mo, ['normal','smile','lips']), ns: pk(l.ns, ['m','s','l']), bd: pk(l.bd, ['none','stubble','mustache','goatee','full']),
     mk: Number(l.mk) < 0 ? -1 : col(l.mk, -1), fr: Number(l.fr) ? 1 : 0 };
 }
+// Coches de 4 ruedas que se ven en multijugador. Los de marca son las claves de CARX en js/coches.js: si añades un coche nuevo allí, añádelo aquí también.
+const CARS4 = ['hatch','sport','van','truck','yariz','corolo','ravo','hilax','soupra','landcruzer','polou','golfo','pasat','tiguan','beatle','ibitza','leyon','ateka','alhambro'];
 function cleanParked(a) { // coches propios aparcados de un jugador (se ven aunque no los conduzca): máx. 6, solo modelos conocidos
   if (!Array.isArray(a)) return [];
   const n = (x, lo, hi) => Number.isFinite(Number(x)) ? Math.max(lo, Math.min(hi, Number(x))) : 0, r1 = x => Math.round(x * 10) / 10;
-  return a.slice(0, 6).filter(q => q && typeof q === 'object' && ['hatch','sport','van','moto','bici','patinete'].includes(q.t))
+  return a.slice(0, 6).filter(q => q && typeof q === 'object' && CARS4.concat(['moto','bici','patinete']).includes(q.t))
     .map(q => ({ t: q.t, col: Number.isFinite(Number(q.col)) ? Math.floor(n(q.col, 0, 0xffffff)) : 0x4477aa, x: r1(n(q.x, -1000, 2000)), y: r1(Math.max(-30, Math.min(300, n(q.y, -30, 300)))), z: r1(n(q.z, -1000, 2000)), h: Math.round(n(q.h, -100, 100) * 100) / 100 }));
 }
 function pub(p) { // versión pública del jugador: sin uid y con rango 9 si es el Alcalde
@@ -944,7 +946,7 @@ wss.on('connection', ws => {
     if (wantBoat && wantBoat.pilot !== p.id) { wantBoat.pilot = p.id; p.boatId = wantBoat.id; boatChanged = true; }
     p.x=n(msg.x); p.y=Math.max(-30,Math.min(300,n(msg.y))); p.z=n(msg.z); p.yaw=n(msg.yaw);
     p.vehicle=!!msg.vehicle;
-    p.vType=['hatch','sport','van','moto','bici','patinete','bus','avion','plane','heli','boat'].includes(msg.vType)?msg.vType:null;
+    p.vType=CARS4.concat(['moto','bici','patinete','bus','avion','plane','heli','boat']).includes(msg.vType)?msg.vType:null;
     if (p.vType==='boat') { if (wantBoat) { p.vId=wantBoat.id; wantBoat.x=p.x; wantBoat.z=p.z; wantBoat.h=p.yaw; wantBoat.has=true; } else { p.vType=null; p.vehicle=false; p.vId=null; } } else p.vId=null;
     p.vCol=Number.isFinite(Number(msg.vCol))?Math.max(0,Math.min(0xffffff,Number(msg.vCol))):0x4477aa;
     p.vPt=Math.max(-1.5,Math.min(1.5,Number(msg.vPt)||0)); p.vBk=Math.max(-1.5,Math.min(1.5,Number(msg.vBk)||0)); p.vThr=Math.max(0,Math.min(1.2,Number(msg.vThr)||0)); // el helicóptero envía hasta 1.2 (régimen de rotor)
@@ -953,7 +955,7 @@ wss.on('connection', ws => {
     p.pk=cleanParked(msg.pk); // coches aparcados del jugador
     { // acompañante: solo vale si ese jugador existe, es otro y va en un coche de 4 ruedas
       const dr = msg.rid == null ? null : [...players.values()].find(q => q !== p && String(q.id) === String(msg.rid));
-      p.rid = (dr && dr.vehicle && ['hatch','sport','van'].includes(dr.vType)) ? dr.id : null;
+      p.rid = (dr && dr.vehicle && CARS4.includes(dr.vType)) ? dr.id : null;
     }
     p.pets=Array.isArray(msg.pets)?msg.pets.slice(0,3).map(q=>({
       t:['dog','cat','rabbit'].includes(q.t)?q.t:'dog',
