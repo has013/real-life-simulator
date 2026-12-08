@@ -108,6 +108,12 @@ const bmWV=(e,i)=>e===i?e:5+e*5+i,bmWD=v=>v<5?[v,v]:[((v-5)/5)|0,(v-5)%5];
 function bmBX(AA,m,wk,hz,cx,y0,cz,w,h,d){if(m==='W')bmBoxW(AA,wk,cx,y0,cz,w,h,d,hz);else bmBox(AA[m],cx,y0,cz,w,h,d)}
 // caja de pared con material distinto en cada cara grande: las 2 caras perpendiculares al grosor van a wk[0] (oeste/norte) y wk[1] (este/sur); el resto (cantos, arriba, abajo) a wk[2]
 function bmBoxW(AA,wk,cx,y0,cz,w,h,d,hz){const U=BUNIT;for(let i=0;i<U.length;i+=9){let key=wk[2];if(hz){if(U[i+2]===U[i+5]&&U[i+2]===U[i+8])key=U[i+2]<0?wk[0]:wk[1]}else if(U[i]===U[i+3]&&U[i]===U[i+6])key=U[i]<0?wk[0]:wk[1];const o=AA[key];for(let q=0;q<9;q+=3)o.push(U[i+q]*w+cx,U[i+q+1]*h+y0+h/2,U[i+q+2]*d+cz)}}
+// esquina o unión de paredes (cuadrado de T×T). n.a: pared que sale hacia 0 norte, 1 este, 2 sur, 3 oeste. Cada cara toma el estilo de la pared que continúa en ese plano
+function bmNudo(n,T){const U=BUNIT,A=n.a,H=Math.max(...A.filter(Boolean).map(a=>a.h)),any=A.find(Boolean);
+ for(let i=0;i<U.length;i+=9){const same=c=>U[i+c]===U[i+c+3]&&U[i+c]===U[i+c+6],f=same(0)?(U[i]<0?3:1):same(2)?(U[i+2]<0?0:2):-1;let key=any.wk[2],y0=0;
+  if(f>=0){if(A[f]){y0=A[f].h;if(y0>=H-.01)continue} // cara tapada por la pared que sale hacia ese lado
+   const p=f%2?[A[0],A[2]]:[A[3],A[1]],a=p[0]||p[1];key=a?a.wk[f===0||f===3?0:1]:(A[(f+2)%4]||any).wk[2]}
+  const o=n.AA[key],h=H-y0;for(let q=0;q<9;q+=3)o.push(U[i+q]*T+n.x,U[i+q+1]*h+n.yb+y0+h/2,U[i+q+2]*T+n.z)}}
 function bmWallMats(){let sd=7;const rnd=()=>(sd=sd*16807%2147483647)/2147483647,
  mk=(w,h,f,tr)=>{const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');f(x,w,h);const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=4;return new THREE.MeshLambertMaterial(tr?{map:t,transparent:true}:{map:t})},
  spk=(x,w,h,n,a)=>{for(let i=0;i<n;i++){x.fillStyle=rnd()<.5?'rgba(0,0,0,'+a+')':'rgba(255,255,255,'+a*.7+')';x.fillRect(rnd()*w,rnd()*h,1+rnd()*2,1+rnd()*2)}};
@@ -218,17 +224,22 @@ function bmRebuild(t){
    for(let a=0;a<w;a++)for(let c=0;c<hh;c++)used.add((i+a)+','+(j+c));
    bmPitch(AU[n],g.ox+i*C-OV,g.oz+j*C-OV,g.ox+(i+w)*C+OV,g.oz+(j+hh)*C+OV,yL(n)+BWH+.25,ty)}}}
  // aristas (paredes, puertas, ventanas) de una planta: yb = altura del suelo de esa planta, AA = mallas donde se dibujan, pfx = prefijo de la clave de las puertas
+ // nudos (puntos donde acaban las paredes): cada tramo se queda corto T/2 y la esquina se dibuja una sola vez (bmNudo), así no hay caras montadas que se vean como franjas
+ const ND=new Map(),nd=(i,j,yb,AA,pfx)=>{const q=pfx+i+','+j;let n=ND.get(q);if(!n)ND.set(q,n={x:g.ox+i*C,z:g.oz+j*C,yb,AA,a:[],mid:false});return n};
  const edge=(k,ty,yb,AA,pfx,ex)=>{ex=ex||0;const wm='W',wn_=pfx?parseInt(pfx):1,wins=c=>(wn_===1?b.f.has(c):bmL(b,wn_-1).r.has(c))||bmL(b,wn_).r.has(c),wcs=bmEC(k),wdd=bmWD((b.wt&&b.wt.get(pfx+k))||0),wsn=c=>WTN[wins(c)?wdd[1]:wdd[0]],wk=[wsn(wcs[0]),wsn(wcs[1]),WTN[wdd[0]]];
    // wk: estilo de la cara oeste/norte, de la este/sur y de los cantos; cada cara usa el estilo interior si su casilla tiene suelo o techo, y el exterior si no
   const p=k.split(','),hz=p[0]==='h',i=+p[1],j=+p[2],cx=hz?g.ox+(i+.5)*C:g.ox+i*C,cz=hz?g.oz+j*C:g.oz+(j+.5)*C,
    cl=(x0,x1,z0,z1)=>col(x0,x1,z0,z1,yb-.3,yb+BWH);
+  if(ty===1||ty===2||ty===3||ty===5){const l=ty===5?2:1,arm={h:BWH+ex,wk};nd(i,j,yb,AA,pfx).a[hz?1:2]=arm;nd(hz?i+l:i,hz?j:j+l,yb,AA,pfx).a[hz?3:0]=arm;if(l===2)nd(hz?i+1:i,hz?j:j+1,yb,AA,pfx).mid=true}
   // tramo de la arista entre a y bb (medidos desde su centro), con su altura y material; solid → colisión
   const seg=(a,bb,y0,h,m,solid,th)=>{const ea=a<=-C/2+.01?T/2:0,eb=bb>=C/2-.01?T/2:0,len=bb-a+ea+eb,mid=(a+bb)/2+(eb-ea)/2,w=th||T;
-   if(hz){bmBX(AA,m,wk,hz,cx+mid,yb+y0,cz,len,h,w);if(solid)cl(cx+mid-len/2,cx+mid+len/2,cz-T/2,cz+T/2)}
-   else{bmBX(AA,m,wk,hz,cx,yb+y0,cz+mid,w,h,len);if(solid)cl(cx-T/2,cx+T/2,cz+mid-len/2,cz+mid+len/2)}};
+   // lo que se dibuja: las paredes se quedan cortas en los extremos (la esquina la pone bmNudo); la colisión no cambia
+   const va=m===wm&&ea?a+T/2:a-ea,vb=m===wm&&eb?bb-T/2:bb+eb,vl=vb-va,vm=(va+vb)/2;
+   if(hz){bmBX(AA,m,wk,hz,cx+vm,yb+y0,cz,vl,h,w);if(solid)cl(cx+mid-len/2,cx+mid+len/2,cz-T/2,cz+T/2)}
+   else{bmBX(AA,m,wk,hz,cx,yb+y0,cz+vm,w,h,vl);if(solid)cl(cx-T/2,cx+T/2,cz+mid-len/2,cz+mid+len/2)}};
   if(ty===6){}
   else if(ty===5){const L=2*C,gx=hz?cx+C/2:cx,gz=hz?cz:cz+C/2,
-   gs=(a,bb,y0,h,m,solid)=>{const len=bb-a,mid=(a+bb)/2;if(hz){bmBX(AA,m,wk,hz,gx+mid,yb+y0,gz,len,h,T);if(solid)cl(gx+mid-len/2,gx+mid+len/2,gz-T/2,gz+T/2)}else{bmBX(AA,m,wk,hz,gx,yb+y0,gz+mid,T,h,len);if(solid)cl(gx-T/2,gx+T/2,gz+mid-len/2,gz+mid+len/2)}};
+   gs=(a,bb,y0,h,m,solid)=>{const len=bb-a,mid=(a+bb)/2,va=Math.max(a,-L/2+T/2),vb=Math.min(bb,L/2-T/2),vl=vb-va,vm=(va+vb)/2;if(hz){bmBX(AA,m,wk,hz,gx+vm,yb+y0,gz,vl,h,T);if(solid)cl(gx+mid-len/2,gx+mid+len/2,gz-T/2,gz+T/2)}else{bmBX(AA,m,wk,hz,gx,yb+y0,gz+vm,T,h,vl);if(solid)cl(gx-T/2,gx+T/2,gz+mid-len/2,gz+mid+len/2)}};
    gs(-L/2-T/2,-L/2+.25,0,BWH+ex,wm,true);gs(L/2-.25,L/2+T/2,0,BWH+ex,wm,true);gs(-L/2+.25,L/2-.25,2.6,BWH-2.6+ex,wm,false);
    // persiana: cuelga del dintel y al abrir se recoge hacia arriba (E para abrir/cerrar); bloquea a personas y coches mientras está cerrada
    const open=!!(t._open&&t._open[pfx+k]),pv=new THREE.Group(),lw=L-.54,lg=new THREE.Mesh(hz?new THREE.BoxGeometry(lw,2.6,.08):new THREE.BoxGeometry(.08,2.6,lw),b.nk&&b.nk.has(pfx+k)?BMAT.garagef:BMAT.garage);lg.castShadow=true;lg.position.y=-1.3;pv.position.set(gx,yb+2.6,gz);pv.add(lg);scene.add(pv);
@@ -251,6 +262,7 @@ function bmRebuild(t){
  const xe=(n,k,ty)=>{if(n>=BMAXL||!(ty>=1&&ty<=3||ty===5))return 0;const U=bmL(b,n+1).e,sm=smL(n),ok=q=>{const u=U.get(q);return(u>=1&&u<=3||u===5)&&!bmStMid(sm,q)};let r=ok(k);if(!r&&ty===5){const p=k.split(',');r=ok(p[0]+','+(p[0]==='h'?+p[1]+1:p[1])+','+(p[0]==='h'?p[2]:+p[2]+1))}return r?BLH-BWH:0};
  for(const[k,ty]of b.e)edge(k,ty,by,A,'',xe(1,k,ty));
  for(let n=2;n<=BMAXL;n++){const Ln=bmL(b,n),sb=smL(n-1);for(const[k,ty]of Ln.e)if(!bmStMid(sb,k))edge(k,ty,yL(n),AU[n],n+':',xe(n,k,ty))}
+ for(const n of ND.values())if(!n.mid)bmNudo(n,T);
  // escaleras: peldaños sólidos (visual + colisión por debajo) y una rampa invisible por la que sube el jugador. Cada una sube desde su planta (clave «n:i,j»; la planta 1 no lleva prefijo).
  for(const[k,d]of b.s){const sq=/^(\d+):(.*)$/.exec(k),n=sq?+sq[1]:1,kc=sq?sq[2]:k;if(n>=BMAXL||smL(n).get(kc)!==k)continue;const p=kc.split(','),i=+p[0],j=+p[1],v=BDIR[d],i2=i+v[0],j2=j+v[1],
    xa=g.ox+Math.min(i,i2)*C,xb=g.ox+(Math.max(i,i2)+1)*C,za=g.oz+Math.min(j,j2)*C,zb=g.oz+(Math.max(j,j2)+1)*C,ax=v[0]!==0,sg=ax?v[0]:v[1],
