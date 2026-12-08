@@ -191,3 +191,4 @@ Se hizo así (sirve de modelo para cualquier tipo de tienda nueva):
 - Se guarda en `b.ft` (suelo) y `b.cs` (techo), clave `i,j` o `n:i,j`. Dibujos en `bmSTex`, materiales en `bmSMat`. Para otro tipo: añade el nombre en `FSN`/`CSN`, su dibujo en `bmSTex` y cambia los `%5`, el límite de `bmDes`.
 - Pendiente: `cleanBuild` de `server.js` aún no acepta `ft` ni `cs`.
 - La cara de abajo de techos y pisos de arriba (lo que se ve desde la habitación) es siempre lisa y clara, como la pared lisa: la dibuja `bmCeil`.
+- Los lados (piñones) del techo a 2 aguas toman el estilo de pared **Por fuera** elegido al ponerlo; volver a pulsar el techo con otro estilo lo cambia gratis en todo el tejado unido. Se guarda en `b.gs` (pendiente en `cleanBuild` de `server.js`).
