@@ -1,3 +1,4 @@
+
 /* ===============================================================================================
    FICHA · afueras.js
    Qué hay:          Edificios de las afueras (sección 6): biblioteca, universidad, aeropuerto (el edificio) y hospital.
@@ -10,6 +11,58 @@
 // 6. EDIFICIOS DE LAS AFUERAS
 //     Biblioteca, universidad y aeropuerto (solo los edificios; los aviones están en la sección 10).
 // =================================================================================================
+
+// Crea una pared con huecos acristalados. axis=0: pared paralela al eje X (centros sobre X);
+// axis=1: pared paralela al eje Z (centros sobre Z). Los huecos se miden desde windowY.
+// Se define aquí porque biblioteca, universidad y hospital comparten el mismo sistema de ventanas.
+function glazedWall(x0,x1,z0,z1,y,h,wallColor,axis,centers,windowY,windowWidth,windowHeight){
+ const alongX=axis===0,start=alongX?x0:z0,end=alongX?x1:z1;
+ const thick=alongX?z1-z0:x1-x0,midX=(x0+x1)/2,midZ=(z0+z1)/2;
+ const wy=Math.max(y,windowY),wy2=Math.min(y+h,windowY+windowHeight),wh=wy2-wy;
+ const wins=(Array.isArray(centers)?centers:[])
+  .map(c=>[Math.max(start,c-windowWidth/2),Math.min(end,c+windowWidth/2),c])
+  .filter(q=>q[1]-q[0]>.05).sort((a,b)=>a[0]-b[0]);
+ const wallPart=(a,b,yy,hh)=>{
+  if(b-a<.025||hh<.025)return;
+  if(alongX)box((a+b)/2,yy,midZ,b-a,hh,thick,wallColor,true);
+  else box(midX,yy,(a+b)/2,thick,hh,b-a,wallColor,true);
+ };
+ // Franja inferior y superior continuas.
+ wallPart(start,end,y,wy-y);
+ wallPart(start,end,wy2,y+h-wy2);
+ // Machones entre ventanas.
+ let cursor=start;
+ for(const q of wins){wallPart(cursor,q[0],wy,wh);cursor=Math.max(cursor,q[1]);}
+ wallPart(cursor,end,wy,wh);
+ if(wh<=.05)return;
+ if(!glazedWall._glass)glazedWall._glass=new THREE.MeshStandardMaterial({
+  color:0x79a9c2,metalness:.18,roughness:.2,transparent:true,opacity:.48,
+  side:THREE.DoubleSide,depthWrite:false
+ });
+ const frame=0x46545d,frameSize=.075,paneDepth=Math.max(.045,Math.min(.12,thick*.45));
+ for(const q of wins){
+  const c=q[2],ww=q[1]-q[0];if(ww<.12)continue;
+  // Cristal y su colisión: visualmente transparente, pero no permite atravesar la fachada.
+  const geo=alongX?new THREE.BoxGeometry(Math.max(.05,ww-.12),Math.max(.05,wh-.12),paneDepth)
+                   :new THREE.BoxGeometry(paneDepth,Math.max(.05,wh-.12),Math.max(.05,ww-.12));
+  const pane=new THREE.Mesh(geo,glazedWall._glass);
+  pane.position.set(alongX?c:midX,(wy+wy2)/2,alongX?midZ:c);pane.userData.st=1;scene.add(pane);
+  colliders.push({x0:alongX?q[0]:midX-paneDepth/2,x1:alongX?q[1]:midX+paneDepth/2,
+   z0:alongX?midZ-paneDepth/2:q[0],z1:alongX?midZ+paneDepth/2:q[1],y0:wy,y1:wy2,on:true});
+  // Marcos finos alrededor del vidrio.
+  if(alongX){
+   box(c-ww/2+frameSize/2,wy,midZ,frameSize,wh,Math.min(.12,thick*.7),frame,false);
+   box(c+ww/2-frameSize/2,wy,midZ,frameSize,wh,Math.min(.12,thick*.7),frame,false);
+   box(c,(wy+wy2)/2,midZ,ww,frameSize,Math.min(.12,thick*.7),frame,false);
+   box(c,wy2-frameSize/2,midZ,ww,frameSize,Math.min(.12,thick*.7),frame,false);
+  }else{
+   box(midX,wy,c-ww/2+frameSize/2,Math.min(.12,thick*.7),wh,frameSize,frame,false);
+   box(midX,wy,c+ww/2-frameSize/2,Math.min(.12,thick*.7),wh,frameSize,frame,false);
+   box(midX,(wy+wy2)/2,c,Math.min(.12,thick*.7),frameSize,ww,frame,false);
+   box(midX,wy2-frameSize/2,c,Math.min(.12,thick*.7),frameSize,ww,frame,false);
+  }
+ }
+}
 
 // ---------- 6.1 Biblioteca (oeste, tras la autopista; solo el edificio, sin mecánicas) ----------
 // Cuerpo 8x32 m (sala central + dos alas) + pórtico + escalinata, de cara al oeste (la ciudad), junto a las fábricas del este (x≈277..290, z≈60..92). Al sur (z>92) queda libre el solar para ampliarla con la universidad.
