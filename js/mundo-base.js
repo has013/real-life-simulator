@@ -105,10 +105,43 @@ function skyUpd(d,tw,night,a){if(cam.far<1400){cam.far=1400;cam.updateProjection
  skyU.top.value.setHex(0x02040c).lerp(C2.set(0x4a86c8),d).lerp(C3.set(0x56527a),tw*.5).lerp(C4.set(0x6c7682).multiplyScalar(.15+.85*d),cur.gr*.85);
  skyU.sunDir.value.set(Math.cos(a),Math.sin(a),.33).normalize();skyU.sunCol.value.copy(sun.color);skyU.night.value=night;skyU.gr.value=cur.gr}
 const WINDT={value:0};
+// texturas por código del suelo, según la posición en el mundo: TX 1 = asfalto, TX 2 = acera (se activan con txMat)
+const TXGL=`
+#ifdef TX
+{vec2 p=vWP.xz;float fd=clamp(1.-(1./gl_FragCoord.w)/60.,0.,1.),k=1.;
+#if TX==1
+ // grano
+ k+=fd*(.22*(nz(vec3(p*14.,1.))-.5)+.16*step(.82,h31(vec3(floor(p*22.),2.)))-.03);
+ // parches de reparación, con el borde sellado
+ vec2 cs=vec2(4.7,3.9),ci=floor(p/cs),cf=fract(p/cs)*cs;
+ if(h31(vec3(ci,5.))>.91){vec2 e=min(cf-.5,cs-.6-cf);float d=min(e.x,e.y);if(d>0.)k*=d<.07?.68:.84;}
+ // grietas
+ float cr=abs(nz(vec3(p*.55,7.))+.25*nz(vec3(p*2.3,8.))-.62);
+ k*=1.-.4*fd*(1.-smoothstep(.004,.014,cr))*smoothstep(.5,.7,nz(vec3(p*.13,9.)));
+ // rodadas: solo en tramos rectos, no en los cruces
+ vec2 s=mod(p+14.,54.);bool ax=s.x<14.,az=s.y<14.;
+ if(ax!=az){float l=abs((ax?s.x:s.y)-7.),w=abs(abs(l-3.5)-.85);k*=1.-.13*(1.-smoothstep(.15,.65,w));k*=1.-.08*(1.-smoothstep(.1,.5,abs(l-3.5)))*nz(vec3(p*.8,3.));}
+#else
+ vec2 q=mod(p,54.);float d=min(min(q.x,40.-q.x),min(q.y,40.-q.y)),j=0.;
+ if(d<.3){ // bordillo: piezas de 1 m
+  vec2 f=fract(p);float al=min(q.x,40.-q.x)<min(q.y,40.-q.y)?f.y:f.x;
+  k=1.13;if(al<.025||d>.27)j=1.;
+ }else{ // baldosas de 50 cm en la acera, losas de 1,5 m dentro de la manzana
+  float t=d<3.?.5:1.5;vec2 g=p/t,f=fract(g)*t;
+  k=.92+.16*h31(vec3(floor(g),4.));if(min(f.x,f.y)<.022)j=1.;
+ }
+ k*=1.-j*(.12+.22*fd);
+ k+=fd*.12*(nz(vec3(p*18.,6.))-.5);
+ k*=1.-.12*smoothstep(.55,.85,nz(vec3(p*.45,11.)));
+#endif
+ diffuseColor.rgb*=k;}
+#endif
+`;
+const txM={},txMat=(c,t)=>txM[c+'_'+t]||(txM[c+'_'+t]=Object.assign(new THREE.MeshLambertMaterial({color:c}),{defines:{TX:t}}));
 {const hv='float h31(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}float nz(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(h31(i),h31(i+vec3(1,0,0)),f.x),mix(h31(i+vec3(0,1,0)),h31(i+vec3(1,1,0)),f.x),f.y),mix(mix(h31(i+vec3(0,0,1)),h31(i+vec3(1,0,1)),f.x),mix(h31(i+vec3(0,1,1)),h31(i+vec3(1,1,1)),f.x),f.y),f.z);}';
 THREE.MeshLambertMaterial.prototype.onBeforeCompile=function(sh){if(this.userData.nd)return;sh.uniforms.uT=WINDT;sh.uniforms.uWA={value:this.userData.wind||0};
  sh.vertexShader='varying vec3 vWP;uniform float uT,uWA;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvec2 wo=(modelMatrix*vec4(0.,0.,0.,1.)).xy;wo=(modelMatrix*vec4(0.,0.,0.,1.)).xz;\n#ifdef USE_INSTANCING\nwo=(modelMatrix*instanceMatrix*vec4(0.,0.,0.,1.)).xz;\n#endif\ntransformed.xz+=vec2(sin(uT*1.6+wo.x*.31),cos(uT*1.2+wo.y*.27))*uWA*max(transformed.y,0.)*(.6+.4*sin(uT*.4+wo.x*.05));\nvec4 wpD=vec4(transformed,1.0);\n#ifdef USE_INSTANCING\nwpD=instanceMatrix*wpD;\n#endif\nvWP=(modelMatrix*wpD).xyz;');
- sh.fragmentShader='varying vec3 vWP;\n'+hv+'\n'+sh.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\nfloat fa=clamp(1.-(1./gl_FragCoord.w)/110.,0.,1.);diffuseColor.rgb*=.95+.1*nz(vWP*.4)+fa*(.08*(nz(vWP*3.2)-.5)+.06*(nz(vWP*9.)-.5));')}}
+ sh.fragmentShader='varying vec3 vWP;\n'+hv+'\n'+sh.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\nfloat fa=clamp(1.-(1./gl_FragCoord.w)/110.,0.,1.);diffuseColor.rgb*=.95+.1*nz(vWP*.4)+fa*(.08*(nz(vWP*3.2)-.5)+.06*(nz(vWP*9.)-.5));'+TXGL)}}
 const matC={};const mat=c=>matC[c]||(matC[c]=new THREE.MeshLambertMaterial({color:c}));
 const colliders=[],ROOMS=[],DOORS=[],WORKERS=[],HOUSES=[],PLACES=[],BLD=[],cars=[],HB=[];
 function box(x,y,z,w,h,d,c,solid,parent){
@@ -298,9 +331,7 @@ function person(shirt,o){o=o||{};const R=Math.random,pk=a=>a[R()*a.length|0],
  if(hds==='tophat'){const hc=HD.c;H.push(pCyl(.09,.095,.2,hc,0,.37,0),pCyl(.1,.1,.035,0x8a1f2b,0,.29,0),pCyl(.16,.16,.012,hc,0,.272,0,1,1,1.04))}
  if(hds==='crown'){const gc=HD.c;H.push(pCyl(.1,.088,.06,gc,0,.32,0,1,1,1.02));for(let k=0;k<6;k++){const an=k*Math.PI/3;H.push(pCyl(0,.026,.07,gc,Math.sin(an)*.094,.385,Math.cos(an)*.094*1.02),pSph(.011,k%2?0x3a9ad9:0xd62828,Math.sin(an)*.095,.325,Math.cos(an)*.097))}}
  if(o.eyes){const lc=o.eyes.c,fr=0x0a0a0a;[-1,1].forEach(s=>{H.push(pBx(.056,.042,.01,fr,s*.04,.205,.1155),pBx(.05,.036,.012,lc,s*.04,.205,.119),pBx(.008,.008,.12,fr,s*.095,.208,.05))});H.push(pBx(.02,.008,.012,fr,0,.212,.1165))}
- const headG=new THREE.Group();headG.position.y=.58;headG.add(mergeMesh(H));
- // párpados: dos tapas del color de la piel, ocultas; animPerson las muestra un instante para parpadear
- const lids=mergeMesh([pBx(.05,.036,.012,skin,.04,.205,.105),pBx(.05,.036,.012,skin,-.04,.205,.105)]);lids.visible=false;headG.add(lids);up.add(headG);
+ const headG=new THREE.Group();headG.position.y=.58;headG.add(mergeMesh(H));up.add(headG);
  // brazos
  const mkArm=s=>{const a=new THREE.Group();a.position.set(s*(sh+.025),.52,0);a.rotation.z=s*.07;
   a.add(mergeMesh(lng?[pCyl(.052+jj,.044+jj,.28,tc,0,-.14,0),pSph(.045+jj,tc,0,-.28,0)]:[pCyl(.052,.046,.17,tc,0,-.085,0),pCyl(.046,.041,.115,skin,0,-.2275,0),pSph(.043,skin,0,-.28,0)]));
@@ -314,17 +345,12 @@ function person(shirt,o){o=o||{};const R=Math.random,pk=a=>a[R()*a.length|0],
  const mkLeg=s=>{const l=new THREE.Group();l.position.set(s*.09,-.02,0);
   l.add(mergeMesh(shorts?[pCyl(.09,.084,.22,pants,0,-.11,0),pCyl(.085,.085,.02,shade(pants,.88),0,-.22,0),pCyl(.0775,.066,.24,skin,0,-.34,0),pSph(.066,skin,0,-.46,0)]:[pCyl(.088,.066,.46,pants,0,-.23,0),pSph(.066,pants,0,-.46,0)]));
   const k=new THREE.Group();k.position.y=-.46;
-  const K=[pCyl(.064,.05,.41,shorts?skin:pants,0,-.205,0)];
+  const K=[pCyl(.064,.05,.41,shorts?skin:pants,0,-.205,0),pBx(.1,.06,.26,shoe,0,-.43,.05),pSph(.052,shoe,0,-.425,.16,.95,.75,1.1),pBx(.104,.014,.27,sole,0,-.453,.05)];
+  if(acc)K.push(pBx(.104,.04,.06,acc,0,-.43,-.045));
   if(o.feet&&o.feet.boot){const bh=o.feet.boot;K.push(pCyl(.07,.062,bh,shoe,0,-.41+bh/2,0),pCyl(.073,.073,.02,shade(shoe,.8),0,-.41+bh,0))}
-  k.add(mergeMesh(K));
-  // pie: grupo aparte con el eje en el tobillo (y=-.41 respecto a la rodilla) para poder flexionarlo al andar
-  const ft=new THREE.Group();ft.position.y=-.41;
-  const FT=[pBx(.1,.06,.26,shoe,0,-.02,.05),pSph(.052,shoe,0,-.015,.16,.95,.75,1.1),pBx(.104,.014,.27,sole,0,-.043,.05)];
-  if(acc)FT.push(pBx(.104,.04,.06,acc,0,-.02,-.045));
-  ft.add(mergeMesh(FT));k.add(ft);
-  l.add(k);hips.add(l);return[l,k,ft]};
- const[lP,kP,fP]=mkLeg(1),[lM,kM,fM]=mkLeg(-1);
- g.userData.P={hips,up,headG,aP,aM,eP,eM,lP,lM,kP,kM,fP,fM,lids,amp:0,mode:0,pm:1,mw:0,ph0:R()*6.28};
+  k.add(mergeMesh(K));l.add(k);hips.add(l);return[l,k]};
+ const[lP,kP]=mkLeg(1),[lM,kM]=mkLeg(-1);
+ g.userData.P={hips,up,headG,aP,aM,eP,eM,lP,lM,kP,kM,amp:0,mode:0,pm:1,mw:0,ph0:R()*6.28};
  if(!o.fixed)g.scale.setScalar(.94+R()*.12);
  if(!o.noIdle)IDLERS.push(g);
  if(o.mine)MINE.push(g);
@@ -340,31 +366,15 @@ const POSE={1:{hy:.54,th:-1.5,kn:1.5,ar:-.45,el:-.95,lean:.04,hd:0},2:{hy:.54,th
 function setSit(g,on){const u=g.userData.P;if(u){u.mode=on?1:0;if(on)u.pm=1}}
 function animPerson(g,ph,amp,dt){const u=g.userData.P;if(!u)return;const k=Math.min(1,10*dt),t=performance.now()/1000+u.ph0;
  u.amp+=(amp-u.amp)*k;u.mw+=((u.mode?1:0)-u.mw)*k;if(u.mode)u.pm=u.mode;
- const a=u.amp,w=u.mw,p=POSE[u.pm],s=Math.sin(ph),c=Math.cos(ph),c2=-c,L=(x,y)=>x+(y-x)*w,ww=1-w,q=(1-Math.min(1,a))*ww;
- // cadera: movimiento suave al andar (baja un poco al apoyar los dos pies y gira apenas)
- u.hips.position.y=L(.94-.012*a*s*s,p.hy);
- u.hips.position.x=ww*(-c*.004*a);
- u.hips.rotation.y=ww*(-s*.04*a);
- u.hips.rotation.z=ww*(-c*.01*a);
- // piernas
- const tP=L(-s*.65*a,p.th),tM=L(s*.65*a,p.th),
-  nP=L(Math.max(0,c)*.95*a+.04*a,p.kn),nM=L(Math.max(0,c2)*.95*a+.04*a,p.kn);
- u.lP.rotation.x=tP;u.lM.rotation.x=tM;
- u.kP.rotation.x=nP;u.kM.rotation.x=nM;
- // pies: planos al apoyar, con la punta hacia abajo al empujar y el talón primero al pisar
- u.fP.rotation.x=-(tP+nP)*.8+Math.max(0,tP)*.3;u.fM.rotation.x=-(tM+nM)*.8+Math.max(0,tM)*.3;
- // brazos y tronco
+ const a=u.amp,w=u.mw,p=POSE[u.pm],s=Math.sin(ph),c=Math.cos(ph),c2=-c,L=(x,y)=>x+(y-x)*w,q=1-Math.min(1,a);
+ u.hips.position.y=L(.94,p.hy);
+ u.lP.rotation.x=L(-s*.65*a,p.th);u.lM.rotation.x=L(s*.65*a,p.th);
+ u.kP.rotation.x=L(Math.max(0,c)*.95*a+.04*a,p.kn);u.kM.rotation.x=L(Math.max(0,c2)*.95*a+.04*a,p.kn);
  u.aP.rotation.x=L(s*.55*a+Math.sin(t*1.3)*.03*q,p.ar);u.aM.rotation.x=L(-s*.55*a+Math.sin(t*1.3+1.7)*.03*q,p.ar);
  u.eP.rotation.x=L(-(.18+a*(.25-.2*s)),p.el);u.eM.rotation.x=L(-(.18+a*(.25+.2*s)),p.el);
- // correr: se detecta por la rapidez del paso (ph) o por amp>1, y el torso se inclina hacia delante (hasta ~.26 rad)
- {const rt=u.lph!=null&&dt>0&&dt<1?Math.min(40,Math.abs(ph-u.lph)/dt):0;u.lph=ph;
-  const x=Math.min(1,Math.max(0,(rt-7.5)/3.5)),tg=Math.max(x*x*(3-2*x),Math.min(1,Math.max(0,a-1)));u.rn=(u.rn||0)+(tg-(u.rn||0))*Math.min(1,6*dt)}
- u.up.rotation.x=L(.05*a+.21*(u.rn||0),p.lean);u.up.rotation.y=L(s*.16*a,0);u.up.rotation.z=-.6*u.hips.rotation.z;
+ u.up.rotation.x=L(.05*a,p.lean);u.up.rotation.y=L(s*.12*a,0);
  u.up.scale.set(1,1+.006*Math.sin(t*1.8),1+.012*Math.sin(t*1.8));
- // cabeza: estable al andar (compensa el giro de cadera y hombros) y con un leve cabeceo
- u.headG.rotation.x=L(.02*a*Math.cos(2*ph),p.hd);u.headG.rotation.y=L(-s*.12*a+Math.sin(t*.45)*.28*q,0);
- // parpadeo: cada ~3,7 s y, a veces, uno doble a los ~5,9 s
- if(u.lids)u.lids.visible=(t%3.7)<.13||(t%5.9)<.12}
+ u.headG.rotation.x=L(0,p.hd);u.headG.rotation.y=L(-s*.12*a+Math.sin(t*.45)*.28*q,0)}
 
 // =================================================================================================
 // 3. COCHES
