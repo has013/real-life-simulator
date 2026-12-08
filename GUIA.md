@@ -57,7 +57,7 @@ Estás ayudando a un chaval que no programa a hacer su juego. Usa el plan gratui
 
 > Aviso: `js/construccion.js` (unos 73 KB), `js/multijugador.js` (unos 47 KB) y `server.js` (unos 80 KB) también pasan ya de 45 KB: conviene dividirlos antes de ampliarlos mucho.
 >
-> Aviso: `js/mundo-base.js` ya pasa de 45 KB (unos 55 KB). No lo amplíes: los coches de marca nuevos van en `js/coches.js`. Sus modelos antiguos de utilitario, deportivo, furgoneta, camión y moto (`carMesh`, `motoMesh`) siguen ahí pero ya **no se usan** (los sustituye `coches.js`); solo `bici` y `patinete` (`bikeMesh`) se siguen dibujando desde `mundo-base.js`. Si hay que tocar más cosas de coches antiguos, conviene mover también esa parte a `coches.js`.
+> Aviso: `js/mundo-base.js` ya pasa de 45 KB (unos 57 KB). No lo amplíes: los coches de marca nuevos van en `js/coches.js`. Sus modelos antiguos de utilitario, deportivo, furgoneta, camión y moto (`carMesh`, `motoMesh`) siguen ahí pero ya **no se usan** (los sustituye `coches.js`); solo `bici` y `patinete` (`bikeMesh`) se siguen dibujando desde `mundo-base.js`. Si hay que tocar más cosas de coches antiguos, conviene mover también esa parte a `coches.js`.
 
 | Fichero | Qué hay | Tócalo si quieres… |
 |---|---|---|
@@ -204,3 +204,12 @@ Se hizo así (sirve de modelo para cualquier tipo de tienda nueva):
 - **Moto**: `carMeshMoto(col)`. Depósito, carenado, colín y asiento hechos con `loft`, horquilla, manillar con espejos, motor, escape con silenciador, ruedas con llanta y disco, un faro y un piloto (con luz de noche). El conductor (`userData.rider`) es el mismo de siempre, en `(0,.54,-.3)`. Ruedas en `z=±.78`, radio `.34`.
 - **Camión**: `carMeshTruck(col)`. Cabina con `loft` (frontal casi vertical, deflector y visera), caja blanca con franja del color elegido y puertas traseras, chasis con largueros y depósitos, escape vertical, defensa, peldaños, retrovisores de brazo largo y 6 ruedas con llanta (2 delante, 4 gemelas detrás). Mismas medidas que antes (9 m × 2,5 m), así que la colisión no cambia.
 - Un vehículo nuevo con forma de turismo, SUV o furgoneta: añade una ficha en `CARY` (y, si es de marca, su línea en `CARX`).
+
+## Ejemplo real: animación de los personajes (`animPerson`, en `mundo-base.js`)
+
+- Es el paso 2 de la mejora de personajes (1 = estética y mover los personajes a `js/personajes.js`, 2 = animaciones, 3 = gestos). **Los pasos 1 y 3 aún no están hechos.** La firma no cambia: `animPerson(g,ph,amp,dt)` (`ph` fase del paso, `amp` 0-1 o más, `dt` segundos); los ficheros que la llaman no se han tocado.
+- **Andar y correr:** la cadera baja un poco al apoyar los dos pies (`hips.position.y`), se desplaza y se inclina hacia la pierna de apoyo (`hips.position.x`, `hips.rotation.z`) y gira al contrario que los hombros (`hips.rotation.y` frente a `up.rotation.y`; la cabeza se mantiene estable). Con `amp` mayor que 1 el tronco se inclina más hacia delante.
+- **Pies:** cada pie es ahora una pieza aparte (`u.fP`, `u.fM`) con el eje en el tobillo, dentro del grupo de la rodilla (`kP`, `kM`). Quedan planos al apoyar, con la punta abajo al empujar. Los zapatos (`feet`) siguen igual de aspecto; la caña de las botas sigue en la pierna.
+- **Parpadeo:** la cabeza lleva dos párpados del color de la piel (`u.lids`, ocultos). `animPerson` los muestra ~0,13 s cada 3,7 s y, a veces, uno doble a los 5,9 s (cada personaje con su desfase `ph0`).
+- **Reposo:** con `amp` cerca de 0 el personaje cambia el peso de una pierna a otra (`sw`, `hx`, `fi`, `rP`, `rM`): la cadera se inclina y se desplaza, y la pierna relajada se dobla un poco. Los pies no se deslizan (las piernas se contrarrestan, `lP.position.x`). Sentado o en moto no se aplica.
+- `u` (`g.userData.P`) tiene ahora además `fP`, `fM` y `lids`. `redress` los conserva porque coge todo el modelo nuevo.
