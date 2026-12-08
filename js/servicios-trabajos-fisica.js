@@ -154,7 +154,7 @@ function stepFoot(dt){if(seat){if(K.KeyW||K.KeyA||K.KeyS||K.KeyD||K.ArrowUp||K.A
  else{vy-=25*dt;py+=vy*dt;const gh=groundH(pl.x,pl.z,py);grounded=false;if(py<=gh||(vy<=0&&py-gh<.25)){py=gh;vy=0;grounded=true}}
  for(let it=0;it<2;it++){for(const o of colliders)if(o.on&&!o.car&&!o.np&&py<o.y1-.05&&py+1.8>(o.y0||0))pushOut(o,.45);
   for(const c of cars){if(Math.abs(py-(c.y||0))>=1.2)continue;
-   if(c.t==='van'||c.t==='truck'){ // furgoneta y camión: caja del tamaño real (ancho w × largo l) girada con el vehículo, en vez de un círculo (que era muy ancho por los lados y corto a lo largo)
+   if(c.t!=='moto'&&!c.spec.nf){ // todos los coches (turismos, SUV, furgoneta, camión…): caja del tamaño real (ancho w × largo l) girada con el vehículo, con las esquinas redondeadas por el radio del jugador (pr). Moto, bici y patinete siguen con círculo
     const dx=pl.x-c.x,dz=pl.z-c.z;if(dx*dx+dz*dz>81)continue;
     const sh=Math.sin(c.h),ch=Math.cos(c.h),f=dx*sh+dz*ch,lt=dx*ch-dz*sh,hl=c.spec.l/2,hw=c.spec.w/2,pr=.45,cf=Math.max(-hl,Math.min(hl,f)),cl=Math.max(-hw,Math.min(hw,lt)),ex=f-cf,ey=lt-cl,d=Math.hypot(ex,ey);let nf=f,nl=lt;
     if(d>0){if(d<pr){nf=cf+ex/d*pr;nl=cl+ey/d*pr}}
