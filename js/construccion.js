@@ -135,6 +135,11 @@ function bmSTex(roof,v){const c=document.createElement('canvas');c.width=c.heigh
 function bmSMat(m,n){const q=m+'@'+n;let e=BSM.get(q);if(!e){const[base,v]=m.split('#'),roof=base.startsWith('roof'),o={map:bmSTex(roof,+v)};if(base==='floor')Object.assign(o,{polygonOffset:true,polygonOffsetFactor:-6,polygonOffsetUnits:-6});BSM.set(q,e={mt:new THREE.MeshLambertMaterial(o),base,n})}return e.mt}
 // losa de techo o de piso de arriba: la cara de abajo (lo que se ve desde la habitación) va aparte, lisa y clara
 function bmCeil(bot,top,cx,y0,cz,w,h,d){const U=BUNIT;for(let i=0;i<U.length;i+=9){const o=U[i+1]<0&&U[i+4]<0&&U[i+7]<0?bot:top;for(let q=0;q<9;q+=3)o.push(U[i+q]*w+cx,U[i+q+1]*h+y0+h/2,U[i+q+2]*d+cz)}}
+// casillas con habitación en la planta de datos Lu: las encerradas por paredes (no se llega a ellas desde fuera) y las que tienen techo
+function bmInside(Lu,nx,nz){const out=new Set(['-1,-1']),Q=[[-1,-1]],res=new Set(Lu.r);
+ while(Q.length){const[i,j]=Q.pop();for(const[dx,dz]of BDIR){const a=i+dx,c=j+dz,q=a+','+c;if(a<-1||c<-1||a>nx||c>nz||out.has(q))continue;
+  const w=Lu.e.get(dx?'v,'+(i+(dx>0?1:0))+','+j:'h,'+i+','+(j+(dz>0?1:0)));if(w&&w!==4)continue;out.add(q);Q.push([a,c])}}
+ for(let i=0;i<nx;i++)for(let j=0;j<nz;j++)if(!out.has(i+','+j))res.add(i+','+j);return res}
 function bmWallMats(){let sd=7;const rnd=()=>(sd=sd*16807%2147483647)/2147483647,
  mk=(w,h,f,tr)=>{const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');f(x,w,h);const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=4;return new THREE.MeshLambertMaterial(tr?{map:t,transparent:true}:{map:t})},
  spk=(x,w,h,n,a)=>{for(let i=0;i<n;i++){x.fillStyle=rnd()<.5?'rgba(0,0,0,'+a+')':'rgba(255,255,255,'+a*.7+')';x.fillRect(rnd()*w,rnd()*h,1+rnd()*2,1+rnd()*2)}};
@@ -240,11 +245,12 @@ function bmRebuild(t){
    bmCeil(AA.wall,bmSA(AA,u?'slab':(n===1?'roof':'roof2'),u?bmSG(b,'ft',n+1,k):bmSG(b,'cs',n,k)),cx,yt,cz,u?C:C+.3,.25,u?C:C+.3);col(cx-C/2,cx+C/2,cz-C/2,cz+C/2,yt,yt+.25,true);
    if(n<BMAXL&&!Ln.rt.has(k)){const f={x0:cx-C/2,x1:cx+C/2,z0:cz-C/2,z1:cz+C/2,y:yL(n+1)};FLOORS.push(f);t._fl.push(f)}}}
  // techos inclinados (plantas 2-5): se agrupan las celdas contiguas del mismo tipo en rectángulos y cada rectángulo lleva un solo tejado
- for(let n=2;n<=BMAXL;n++){const Ln=bmL(b,n);if(!Ln.r.size)continue;for(const ty of[1,2])for(let sv=0;sv<CSN.length;sv++){const set=new Set(),used=new Set(),OV=.35;for(const k of Ln.r)if(Ln.rt.get(k)===ty&&bmSG(b,'cs',n,k)===sv)set.add(k);if(!set.size)continue;
+ for(let n=2;n<=BMAXL;n++){const Ln=bmL(b,n);if(!Ln.r.size)continue;const up=n<BMAXL?bmInside(bmL(b,n+1),g.nx,g.nz):new Set();for(const ty of[1,2])for(let sv=0;sv<CSN.length;sv++){const set=new Set(),used=new Set(),OV=.35;for(const k of Ln.r)if(Ln.rt.get(k)===ty&&bmSG(b,'cs',n,k)===sv&&!up.has(k))set.add(k); // sin tejado inclinado donde encima hay habitaciónif(!set.size)continue;
   for(let j=0;j<g.nz;j++)for(let i=0;i<g.nx;i++){const k0=i+','+j;if(!set.has(k0)||used.has(k0))continue;let w=1;while(set.has((i+w)+','+j)&&!used.has((i+w)+','+j))w++;
    let hh=1;grow:while(true){for(let a=0;a<w;a++){const kk=(i+a)+','+(j+hh);if(!set.has(kk)||used.has(kk))break grow}hh++}
    for(let a=0;a<w;a++)for(let c=0;c<hh;c++)used.add((i+a)+','+(j+c));
-   bmPitch({roofp:bmSA(AU[n],'roofp',sv),wall:AU[n][WTN[bmSG(b,'gs',n,k0)]]},g.ox+i*C-OV,g.oz+j*C-OV,g.ox+(i+w)*C+OV,g.oz+(j+hh)*C+OV,yL(n)+BWH+.25,ty)}}}
+   const ov=(x,z,dx,dz,len)=>{for(let q=0;q<len;q++)if(up.has((x+dx*q)+','+(z+dz*q)))return 0;return OV};
+   bmPitch({roofp:bmSA(AU[n],'roofp',sv),wall:AU[n][WTN[bmSG(b,'gs',n,k0)]]},g.ox+i*C-ov(i-1,j,0,1,hh),g.oz+j*C-ov(i,j-1,1,0,w),g.ox+(i+w)*C+ov(i+w,j,0,1,hh),g.oz+(j+hh)*C+ov(i,j+hh,1,0,w),yL(n)+BWH+.25,ty)}}}
  // aristas (paredes, puertas, ventanas) de una planta: yb = altura del suelo de esa planta, AA = mallas donde se dibujan, pfx = prefijo de la clave de las puertas
  // nudos (puntos donde acaban las paredes): cada tramo se queda corto T/2 y la esquina se dibuja una sola vez (bmNudo), así no hay caras montadas que se vean como franjas
  const ND=new Map(),nd=(i,j,yb,AA,pfx)=>{const q=pfx+i+','+j;let n=ND.get(q);if(!n)ND.set(q,n={x:g.ox+i*C,z:g.oz+j*C,yb,AA,a:[],mid:false});return n};
