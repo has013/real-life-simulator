@@ -101,7 +101,7 @@ function bmBy(t){if(t.by===undefined){let m=-9;const g=bmGrid(t);for(let a=0;a<=
 // Escaleras (b.s): clave de la celda de abajo → dirección de subida (0 arriba, 1 derecha, 2 abajo, 3 izquierda). Ocupan 2 celdas y dejan un hueco en el techo.
 const BDIR=[[0,-1],[1,0],[0,1],[-1,0]],YNAME=['Baldosa','Césped','Arena']; // suelo exterior: 3 tipos (R o el botón los cambia)
 // ---- ESTILOS DE PARED CON TEXTURA: las mallas no traen UV, así que se calculan en bmUV (proyección por la cara dominante, en metros del mundo: el dibujo continúa entre tramos). Texturas procedurales con semilla fija (siempre salen iguales) y repetibles ----
-const WUV={wallb:[1.35,.675],walls:[1.6,1.6],wallw:[1,1],wallg:[1,1.15]}; // metros que cubre cada textura (ancho, alto)
+const WUV={wallb:[2.7,1.35],walls:[1.5,1.5],wallw:[1,1]}; // metros que cubre cada textura (ancho, alto)
 function bmUV(p,su,sv){const n=p.length/3,uv=new Float32Array(n*2);for(let i=0;i+2<n;i+=3){const a=i*3,ux=p[a+3]-p[a],uy=p[a+4]-p[a+1],uz=p[a+5]-p[a+2],vx=p[a+6]-p[a],vy=p[a+7]-p[a+1],vz=p[a+8]-p[a+2],nx=Math.abs(uy*vz-uz*vy),ny=Math.abs(uz*vx-ux*vz),nz=Math.abs(ux*vy-uy*vx);for(let k=0;k<3;k++){const x=p[a+k*3],y=p[a+k*3+1],z=p[a+k*3+2];let u,v;if(nx>=ny&&nx>=nz){u=z;v=y}else if(nz>=ny){u=x;v=y}else{u=x;v=z}uv[(i+k)*2]=u/su;uv[(i+k)*2+1]=v/sv}}return uv}
 function bmWallMats(){let sd=7;const rnd=()=>(sd=sd*16807%2147483647)/2147483647,
  mk=(w,h,f,tr)=>{const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');f(x,w,h);const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=4;return new THREE.MeshLambertMaterial(tr?{map:t,transparent:true}:{map:t})},
@@ -111,19 +111,22 @@ function bmWallMats(){let sd=7;const rnd=()=>(sd=sd*16807%2147483647)/2147483647
  o.wallb=mk(512,256,(x,w,h)=>{x.fillStyle='#c4bcab';x.fillRect(0,0,w,h);const bw=w/6,bh=h/9,L=[];for(let r=0;r<9;r++){L[r]=[];for(let k=0;k<6;k++)L[r][k]=.76+rnd()*.4}
   for(let r=0;r<9;r++)for(let q=-1;q<7;q++){const l=L[r][(q+6)%6],px=q*bw+(r%2)*bw/2,py=r*bh;x.fillStyle='rgb('+Math.round(170*l)+','+Math.round(82*l)+','+Math.round(56*l)+')';x.fillRect(px+2,py+2,bw-4,bh-4);x.fillStyle='rgba(255,255,255,.10)';x.fillRect(px+2,py+2,bw-4,2);x.fillStyle='rgba(0,0,0,.16)';x.fillRect(px+2,py+bh-5,bw-4,3)}
   spk(x,w,h,2600,.09)});
- // piedra: hiladas de altura irregular con sillares de ancho irregular (cada hilada suma justo el ancho del lienzo)
- o.walls=mk(512,512,(x,w,h)=>{x.fillStyle='#4a4742';x.fillRect(0,0,w,h);const rows=[];let y=0;while(y<h){let rh=Math.min(h-y,70+Math.floor(rnd()*70));if(h-y-rh<55)rh=h-y;rows.push([y,rh]);y+=rh}
-  for(const[ry,rh]of rows){let px=0;const n=3+Math.floor(rnd()*2),ws=[];let tot=0;for(let i=0;i<n;i++){ws[i]=.6+rnd()*.8;tot+=ws[i]}
-   for(let i=0;i<n;i++){const bw=ws[i]/tot*w,g=.72+rnd()*.5;x.fillStyle='rgb('+Math.round(142*g)+','+Math.round(140*g)+','+Math.round(134*g)+')';x.fillRect(px+2,ry+2,bw-4,rh-4);const gr=x.createLinearGradient(0,ry,0,ry+rh);gr.addColorStop(0,'rgba(255,255,255,.12)');gr.addColorStop(1,'rgba(0,0,0,.2)');x.fillStyle=gr;x.fillRect(px+2,ry+2,bw-4,rh-4);px+=bw}}
-  spk(x,w,h,5200,.12)});
+ // piedra: muro rústico de mampostería, piedras naturales redondeadas (~30×25 cm) en hiladas escalonadas, con mortero oscuro entre ellas; se dibuja también desplazada un ancho/alto para que el dibujo repita sin costura
+ o.walls=mk(512,512,(x,w,h)=>{x.fillStyle='#46423b';x.fillRect(0,0,w,h);const nc=5,nr=6,cw=w/nc,ch=h/nr;
+  for(let r=0;r<nr;r++)for(let q=0;q<nc;q++){const cx=q*cw+cw/2+(r%2)*cw/2+(rnd()-.5)*cw*.18,cy=r*ch+ch/2+(rnd()-.5)*ch*.2,rx=cw*(.43+rnd()*.08),ry=ch*(.4+rnd()*.1),g=.68+rnd()*.55,wm=rnd()*26-8,P=[];
+   const cr=Math.round(138*g+wm),cg=Math.round(132*g+wm*.4),cb=Math.round(122*g-wm*.5);for(let i=0;i<14;i++){const a=i/14*6.2832;P.push([Math.cos(a)*rx*(.9+rnd()*.14),Math.sin(a)*ry*(.9+rnd()*.14)])}
+   for(const dx of[-w,0,w])for(const dy of[-h,0,h]){const ox=cx+dx,oy=cy+dy;if(ox<-rx-4||ox>w+rx+4||oy<-ry-4||oy>h+ry+4)continue;
+    const gr=x.createRadialGradient(ox-rx*.3,oy-ry*.35,2,ox,oy,rx*1.15);gr.addColorStop(0,'rgb('+Math.min(255,cr+34)+','+Math.min(255,cg+32)+','+Math.min(255,cb+30)+')');gr.addColorStop(.6,'rgb('+cr+','+cg+','+cb+')');gr.addColorStop(1,'rgb('+Math.round(cr*.58)+','+Math.round(cg*.58)+','+Math.round(cb*.58)+')');
+    x.beginPath();P.forEach((p,i)=>i?x.lineTo(ox+p[0],oy+p[1]):x.moveTo(ox+p[0],oy+p[1]));x.closePath();x.fillStyle=gr;x.fill();x.strokeStyle='rgba(18,16,13,.55)';x.lineWidth=2;x.lineJoin='round';x.stroke()}}
+  spk(x,w,h,5000,.1)});
+ sd=514918302; // estado del azar que tenía la madera antes de rehacer la piedra: así la madera sale exactamente igual
  // madera: 8 tablones horizontales de 12,5 cm con veta, nudos y juntas a tope
  o.wallw=mk(256,256,(x,w,h)=>{const bh=h/8;for(let r=0;r<8;r++){const l=.82+rnd()*.3,y0=r*bh;x.fillStyle='rgb('+Math.round(158*l)+','+Math.round(106*l)+','+Math.round(60*l)+')';x.fillRect(0,y0,w,bh);
    for(let i=0;i<16;i++){const gx=rnd()*w,gy=y0+3+rnd()*(bh-6),gl=50+rnd()*170;x.strokeStyle='rgba(55,30,12,'+(.1+rnd()*.18)+')';x.lineWidth=1;for(const d of[0,-w]){x.beginPath();x.moveTo(gx+d,gy);x.lineTo(gx+d+gl,gy+(rnd()-.5)*2);x.stroke()}}
    if(rnd()<.35){const kx=rnd()*w,ky=y0+bh/2;x.fillStyle='rgba(60,32,12,.45)';x.beginPath();x.ellipse(kx,ky,5,3,0,0,7);x.fill();x.strokeStyle='rgba(60,32,12,.25)';x.beginPath();x.ellipse(kx,ky,9,5,0,0,7);x.stroke()}
    x.fillStyle='rgba(35,18,6,.65)';x.fillRect(0,y0+bh-2,w,2);x.fillRect(rnd()*w,y0,2,bh)}
   spk(x,w,h,900,.06)});
- // cristal: vidrio claro con marco de carpintería metálica cada 1 m × 1,15 m y un destello en diagonal
- o.wallg=mk(256,256,(x,w,h)=>{x.fillStyle='rgba(172,222,242,.32)';x.fillRect(0,0,w,h);const gr=x.createLinearGradient(0,0,w,h);gr.addColorStop(.25,'rgba(255,255,255,0)');gr.addColorStop(.42,'rgba(255,255,255,.26)');gr.addColorStop(.52,'rgba(255,255,255,0)');gr.addColorStop(.7,'rgba(255,255,255,.14)');gr.addColorStop(.78,'rgba(255,255,255,0)');x.fillStyle=gr;x.fillRect(0,0,w,h);x.strokeStyle='rgba(58,66,74,.95)';x.lineWidth=12;x.strokeRect(0,0,w,h);x.strokeStyle='rgba(150,165,175,.8)';x.lineWidth=2;x.strokeRect(7,7,w-14,h-14)},true);
+ o.wallg=new THREE.MeshLambertMaterial({color:0xa9dcf2,transparent:true,opacity:.35}); // cristal: liso y transparente, como al principio
  return o}
 function bmData(t){return t.b||(t.b={f:new Set(),r:new Set(),e:new Map(),r2:new Set(),e2:new Map(),s:new Map(),o:new Map(),rt:new Map(),m:new Map(),U:new Map(),nk:new Set()})}
 const bmWT=b=>b.wt||(b.wt=new Map()); // wt: estilo de pared de cada arista de pared, puerta, ventana o garaje (clave como en nk → 1-4; sin entrada = lisa)
