@@ -192,3 +192,5 @@ Se hizo así (sirve de modelo para cualquier tipo de tienda nueva):
 - Pendiente: `cleanBuild` de `server.js` aún no acepta `ft` ni `cs`.
 - La cara de abajo de techos y pisos de arriba (lo que se ve desde la habitación) es siempre lisa y clara, como la pared lisa: la dibuja `bmCeil`.
 - Los lados (piñones) del techo a 2 aguas toman el estilo de pared **Por fuera** elegido al ponerlo; volver a pulsar el techo con otro estilo lo cambia gratis en todo el tejado unido. Se guarda en `b.gs` (pendiente en `cleanBuild` de `server.js`).
+- El tejado inclinado no se dibuja en las casillas que tienen una habitación encima (`bmInside`: encerradas por paredes o con techo en la planta de arriba), y el alero no sobresale hacia ellas.
+- En las plantas de arriba, lo que se pone con la herramienta **Suelo** se ve como suelo al momento (se apunta en `b.ft`, también con el tipo 0); ya no hace falta poner nada encima. Poner **Techo** en esa casilla desde la planta de abajo la vuelve a dejar como techo.
