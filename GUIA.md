@@ -190,3 +190,4 @@ Se hizo así (sirve de modelo para cualquier tipo de tienda nueva):
 - `construccion.js`: botones **Tipo de suelo** (`BM.fs`: original, parquet, baldosa, ajedrez, mármol) y **Tipo de techo** (`BM.rs`: rojo, pizarra, madera, hormigón, verde). Volver a pulsar una casilla ya puesta cambia su tipo gratis.
 - Se guarda en `b.ft` (suelo) y `b.cs` (techo), clave `i,j` o `n:i,j`. Dibujos en `bmSTex`, materiales en `bmSMat`. Para otro tipo: añade el nombre en `FSN`/`CSN`, su dibujo en `bmSTex` y cambia los `%5`, el límite de `bmDes`.
 - Pendiente: `cleanBuild` de `server.js` aún no acepta `ft` ni `cs`.
+- La cara de abajo de techos y pisos de arriba (lo que se ve desde la habitación) es siempre lisa y clara, como la pared lisa: la dibuja `bmCeil`.
