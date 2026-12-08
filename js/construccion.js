@@ -12,11 +12,11 @@
 // En un terreno tuyo: E → modo construcción. La parcela se divide en celdas de 3 m. Módulos: suelo, pared, puerta, ventana, techo.
 // Cada terreno guarda sus módulos en t.b = {f:Set de celdas con suelo, r:Set de celdas con techo, e:Map de aristas → 1 pared · 2 puerta · 3 ventana}.
 const BM={on:false,t:null,tool:'floor',zoom:1.2,hv:null,grid:null,st:0,lvl:1,sd:2,yv:0},BCELL=3,BWH=3,BWT=.2,
- BCOST={floor:40,wall:120,door:150,doorf:150,window:150,roof:60,stair:300,fence:60,yard:25,garage:400,garagef:400,wallb:150,walls:180,wallw:140,wallg:200,roofg:90,roofh:110,slab:60},
- BTOOLS=['floor','yard','wall','wallb','walls','wallw','wallg','door','doorf','window','fence','roof','stair','erase','garage','garagef','furn'],
- BNAME={floor:'Suelo',wall:'Pared lisa',wallb:'Pared ladrillo',walls:'Pared piedra',wallw:'Pared madera',wallg:'Pared cristal',door:'Puerta con llave',doorf:'Puerta sin llave',window:'Ventana',roof:'Techo',stair:'Escalera',fence:'Valla',yard:'Exterior',erase:'Borrar',garage:'Garaje con llave',garagef:'Garaje sin llave',roofg:'Techo 2 aguas',roofh:'Techo 4 aguas',furn:'Muebles',slab:'Suelo'},
- BICON={floor:'🟫',wall:'⬜',wallb:'🧱',walls:'🪨',wallw:'🪚',wallg:'🧊',door:'🚪',doorf:'🔓',window:'🪟',roof:'🏠',stair:'🪜',fence:'🚧',yard:'🌿',erase:'🧽',garage:'🚗',garagef:'🚙',roofg:'🏡',roofh:'🛖',furn:'🛋️',slab:'🪵'},
- EDGET={wall:1,wallb:1,walls:1,wallw:1,wallg:1,door:2,doorf:2,window:3,fence:4},ETOOL=['','wall','door','window','fence'],WTN=['wall','wallb','walls','wallw','wallg'],WTOOL={wall:0,wallb:1,walls:2,wallw:3,wallg:4}, // tipos de pared: 0 lisa, 1 ladrillo, 2 piedra, 3 madera, 4 cristal
+ BCOST={floor:40,wall:120,door:150,doorf:150,window:150,roof:60,stair:300,fence:60,yard:25,garage:400,garagef:400,roofg:90,roofh:110,slab:60},
+ BTOOLS=['floor','yard','wall','door','doorf','window','fence','roof','stair','erase','garage','garagef','furn'],
+ BNAME={floor:'Suelo',wall:'Pared',door:'Puerta con llave',doorf:'Puerta sin llave',window:'Ventana',roof:'Techo',stair:'Escalera',fence:'Valla',yard:'Exterior',erase:'Borrar',garage:'Garaje con llave',garagef:'Garaje sin llave',roofg:'Techo 2 aguas',roofh:'Techo 4 aguas',furn:'Muebles',slab:'Suelo'},
+ BICON={floor:'🟫',wall:'🧱',door:'🚪',doorf:'🔓',window:'🪟',roof:'🏠',stair:'🪜',fence:'🚧',yard:'🌿',erase:'🧽',garage:'🚗',garagef:'🚙',roofg:'🏡',roofh:'🛖',furn:'🛋️',slab:'🪵'},
+ EDGET={wall:1,door:2,doorf:2,window:3,fence:4},ETOOL=['','wall','door','window','fence'],WTN=['wall','wallb','walls','wallw','wallg'],WSN=['Lisa','Ladrillo','Piedra','Madera','Cristal'],WSI=['⬜','🧱','🪨','🪚','🧊'], // estilos de pared: 0 lisa, 1 ladrillo, 2 piedra, 3 madera, 4 cristal
 
  BUNIT=new THREE.BoxGeometry(1,1,1).toNonIndexed().attributes.position.array.slice(),
  BMAT={floor:new THREE.MeshLambertMaterial({color:0xb08a5a,polygonOffset:true,polygonOffsetFactor:-6,polygonOffsetUnits:-6}),wall:new THREE.MeshLambertMaterial({color:0xece6d8}),door:new THREE.MeshLambertMaterial({color:0x6b4423}),doorf:new THREE.MeshLambertMaterial({color:0xd9a066}),
@@ -101,7 +101,7 @@ function bmBy(t){if(t.by===undefined){let m=-9;const g=bmGrid(t);for(let a=0;a<=
 // Escaleras (b.s): clave de la celda de abajo → dirección de subida (0 arriba, 1 derecha, 2 abajo, 3 izquierda). Ocupan 2 celdas y dejan un hueco en el techo.
 const BDIR=[[0,-1],[1,0],[0,1],[-1,0]],YNAME=['Baldosa','Césped','Arena']; // suelo exterior: 3 tipos (R o el botón los cambia)
 function bmData(t){return t.b||(t.b={f:new Set(),r:new Set(),e:new Map(),r2:new Set(),e2:new Map(),s:new Map(),o:new Map(),rt:new Map(),m:new Map(),U:new Map(),nk:new Set()})}
-const bmWT=b=>b.wt||(b.wt=new Map()),bmEP=(b,k,ty)=>ty===1?BCOST[WTN[(b.wt&&b.wt.get(k))||0]]:BCOST[ETOOL[ty]]; // wt: tipo de cada pared (clave de la arista, con «n:» delante si no es la planta 1 → 1-4; sin entrada = lisa) · bmEP: precio de lo que hay en esa arista
+const bmWT=b=>b.wt||(b.wt=new Map()); // wt: estilo de pared de cada arista de pared, puerta, ventana o garaje (clave como en nk → 1-4; sin entrada = lisa)
 const bmNK=b=>b.nk||(b.nk=new Set()); // nk: puertas SIN llave (clave de la puerta, con «n:» delante si no es la planta 1). Las demás puertas llevan llave
 // Datos de una planta: {e: aristas, r: techo (= suelo de la planta de arriba), rt: tipo de techo}. Planta 1 → b.e/b.r · planta 2 → b.e2/b.r2/b.rt · plantas 3-5 → b.U (Map planta → datos)
 const BEMPTY={e:new Map(),r:new Set(),rt:new Map()};
@@ -112,11 +112,11 @@ function bmTop(t){const b=t.b;let top=1;if(!b)return top;for(let n=2;n<=BMAXL;n+
  for(const k of b.s.keys()){const q=/^(\d+):/.exec(k);top=Math.max(top,(q?+q[1]:1)+1)}return Math.min(top,BMAXL)}
 function bmUN(b){let q=0;if(b.U)for(const L of b.U.values())q+=L.r.size+L.e.size;return q}
 const bmN=b=>b.f.size+b.r.size+b.e.size+b.r2.size+b.e2.size+b.s.size+b.o.size+b.m.size+bmUN(b),
- bmSer=t=>{if(!t.b||!bmN(t.b))return null;const o={f:[...t.b.f],r:[...t.b.r],e:[...t.b.e]};if(t.b.r2.size)o.r2=[...t.b.r2];if(t.b.e2.size)o.e2=[...t.b.e2];if(t.b.s.size)o.s=[...t.b.s];if(t.b.rt.size)o.rt=[...t.b.rt];if(t.b.o.size)o.o=[...t.b.o];if(t.b.m.size)o.m=[...t.b.m];if(t.b.nk&&t.b.nk.size){const nk=[...t.b.nk].filter(k=>{const q=/^(\d+):(.*)$/.exec(k);const ty=bmL(t.b,q?+q[1]:1).e.get(q?q[2]:k);return ty===2||ty===5});if(nk.length)o.nk=nk}if(t.b.wt&&t.b.wt.size){const wt=[...t.b.wt].filter(([k,v])=>{const q=/^(\d+):(.*)$/.exec(k);return v>=1&&v<=4&&bmL(t.b,q?+q[1]:1).e.get(q?q[2]:k)===1});if(wt.length)o.wt=wt}if(t.b.U&&t.b.U.size){const u=[];for(const[n,L]of t.b.U)if(L.r.size||L.e.size)u.push([n,{r:[...L.r],e:[...L.e],rt:[...L.rt]}]);if(u.length)o.U=u}return o},
+ bmSer=t=>{if(!t.b||!bmN(t.b))return null;const o={f:[...t.b.f],r:[...t.b.r],e:[...t.b.e]};if(t.b.r2.size)o.r2=[...t.b.r2];if(t.b.e2.size)o.e2=[...t.b.e2];if(t.b.s.size)o.s=[...t.b.s];if(t.b.rt.size)o.rt=[...t.b.rt];if(t.b.o.size)o.o=[...t.b.o];if(t.b.m.size)o.m=[...t.b.m];if(t.b.nk&&t.b.nk.size){const nk=[...t.b.nk].filter(k=>{const q=/^(\d+):(.*)$/.exec(k);const ty=bmL(t.b,q?+q[1]:1).e.get(q?q[2]:k);return ty===2||ty===5});if(nk.length)o.nk=nk}if(t.b.wt&&t.b.wt.size){const wt=[...t.b.wt].filter(([k,v])=>{const q=/^(\d+):(.*)$/.exec(k);const ty=bmL(t.b,q?+q[1]:1).e.get(q?q[2]:k);return v>=1&&v<=4&&(ty===1||ty===2||ty===3||ty===5)});if(wt.length)o.wt=wt}if(t.b.U&&t.b.U.size){const u=[];for(const[n,L]of t.b.U)if(L.r.size||L.e.size)u.push([n,{r:[...L.r],e:[...L.e],rt:[...L.rt]}]);if(u.length)o.U=u}return o},
  bmCount=t=>t.b?bmN(t.b):0,
  RTOOL=['roof','roofg','roofh'],bmRC=(b,k)=>BCOST[RTOOL[b.rt.get(k)||0]], // coste del techo de la planta 2 según su tipo
  bmRCn=(L,k)=>BCOST[RTOOL[(L.rt&&L.rt.get(k))||0]], // ídem para cualquier planta ≥2
- bmTL=()=>BM.lvl>=2?['slab','wall','wallb','walls','wallw','wallg','door','doorf','window','fence','roof','roofg','roofh'].concat(BM.lvl<BMAXL?['stair']:[],['erase','furn']):BTOOLS,
+ bmTL=()=>BM.lvl>=2?['slab','wall','door','doorf','window','fence','roof','roofg','roofh'].concat(BM.lvl<BMAXL?['stair']:[],['erase','furn']):BTOOLS,
  bmEC=k=>{const p=k.split(','),i=+p[1],j=+p[2];return p[0]==='h'?[i+','+(j-1),i+','+j]:[(i-1)+','+j,i+','+j]},
  bmSup=(b,k,sm)=>true, // en planta 2 se puede construir encima de la planta baja o sobre el hueco de una escalera
  bmStMid=(sm,k)=>{const q=bmEC(k);return sm.has(q[0])&&sm.get(q[0])===sm.get(q[1])}; // arista entre las 2 celdas de una misma escalera (taparía los peldaños)
@@ -140,7 +140,7 @@ function bmGPair(t,o,i,j){const g=bmGrid(t),ok=(a,b)=>o==='h'?(a>=0&&a<g.nx&&b>=
  if(!ok(a[0],a[1])||!ok(c[0],c[1]))return null;return{a,c,ka:o+','+a[0]+','+a[1],kc:o+','+c[0]+','+c[1]}}
 // quita lo que se queda sin base (paredes sobre el hueco de una escalera, escaleras sin suelo debajo, muebles sin sitio) y devuelve el reembolso (50 %)
 function bmClean(t){const b=t.b;let ref=0;
- for(let n=2;n<=BMAXL;n++){const Ln=bmL(b,n),sb=bmStairMap(t,n-1);for(const[k,ty]of[...Ln.e])if(bmStMid(sb,k)){Ln.e.delete(k);ref+=Math.round((bmEP(b,n+':'+k,ty)||0)/2)}}
+ for(let n=2;n<=BMAXL;n++){const Ln=bmL(b,n),sb=bmStairMap(t,n-1);for(const[k,ty]of[...Ln.e])if(bmStMid(sb,k)){Ln.e.delete(k);ref+=Math.round((BCOST[ETOOL[ty]]||0)/2)}}
  for(const[k,d]of[...b.s]){const q=/^(\d+):(.*)$/.exec(k);if(!q)continue;const n=+q[1],c1=q[2],pp=c1.split(','),st=bmStairOK(t,+pp[0],+pp[1],d);if(n>=BMAXL||!st.ok||![c1,st.k2].every(c=>bmHasFloor(b,n,c))){b.s.delete(k);ref+=Math.round(BCOST.stair/2)}}
  for(const[k,v]of[...b.m]){const q=/^(\d+):(.*)$/.exec(k),lv=q?+q[1]:1,c=q?q[2]:k;if(!bmFCan(t,c,lv)){b.m.delete(k);bmFGive(v[0]);BM.fr=(BM.fr|0)+1}}
  return ref}
@@ -181,7 +181,7 @@ function bmRebuild(t){
    for(let a=0;a<w;a++)for(let c=0;c<hh;c++)used.add((i+a)+','+(j+c));
    bmPitch(AU[n],g.ox+i*C-OV,g.oz+j*C-OV,g.ox+(i+w)*C+OV,g.oz+(j+hh)*C+OV,yL(n)+BWH+.25,ty)}}}
  // aristas (paredes, puertas, ventanas) de una planta: yb = altura del suelo de esa planta, AA = mallas donde se dibujan, pfx = prefijo de la clave de las puertas
- const edge=(k,ty,yb,AA,pfx,ex)=>{ex=ex||0;const p=k.split(','),hz=p[0]==='h',i=+p[1],j=+p[2],cx=hz?g.ox+(i+.5)*C:g.ox+i*C,cz=hz?g.oz+j*C:g.oz+(j+.5)*C,
+ const edge=(k,ty,yb,AA,pfx,ex)=>{ex=ex||0;const wm=WTN[(b.wt&&b.wt.get(pfx+k))||0];const p=k.split(','),hz=p[0]==='h',i=+p[1],j=+p[2],cx=hz?g.ox+(i+.5)*C:g.ox+i*C,cz=hz?g.oz+j*C:g.oz+(j+.5)*C,
    cl=(x0,x1,z0,z1)=>col(x0,x1,z0,z1,yb-.3,yb+BWH);
   // tramo de la arista entre a y bb (medidos desde su centro), con su altura y material; solid → colisión
   const seg=(a,bb,y0,h,m,solid,th)=>{const ea=a<=-C/2+.01?T/2:0,eb=bb>=C/2-.01?T/2:0,len=bb-a+ea+eb,mid=(a+bb)/2+(eb-ea)/2,w=th||T;
@@ -190,14 +190,14 @@ function bmRebuild(t){
   if(ty===6){}
   else if(ty===5){const L=2*C,gx=hz?cx+C/2:cx,gz=hz?cz:cz+C/2,
    gs=(a,bb,y0,h,m,solid)=>{const len=bb-a,mid=(a+bb)/2;if(hz){bmBox(AA[m],gx+mid,yb+y0,gz,len,h,T);if(solid)cl(gx+mid-len/2,gx+mid+len/2,gz-T/2,gz+T/2)}else{bmBox(AA[m],gx,yb+y0,gz+mid,T,h,len);if(solid)cl(gx-T/2,gx+T/2,gz+mid-len/2,gz+mid+len/2)}};
-   gs(-L/2-T/2,-L/2+.25,0,BWH+ex,'wall',true);gs(L/2-.25,L/2+T/2,0,BWH+ex,'wall',true);gs(-L/2+.25,L/2-.25,2.6,BWH-2.6+ex,'wall',false);
+   gs(-L/2-T/2,-L/2+.25,0,BWH+ex,wm,true);gs(L/2-.25,L/2+T/2,0,BWH+ex,wm,true);gs(-L/2+.25,L/2-.25,2.6,BWH-2.6+ex,wm,false);
    // persiana: cuelga del dintel y al abrir se recoge hacia arriba (E para abrir/cerrar); bloquea a personas y coches mientras está cerrada
    const open=!!(t._open&&t._open[pfx+k]),pv=new THREE.Group(),lw=L-.54,lg=new THREE.Mesh(hz?new THREE.BoxGeometry(lw,2.6,.08):new THREE.BoxGeometry(.08,2.6,lw),b.nk&&b.nk.has(pfx+k)?BMAT.garagef:BMAT.garage);lg.castShadow=true;lg.position.y=-1.3;pv.position.set(gx,yb+2.6,gz);pv.add(lg);scene.add(pv);
    const hw=lw/2,dc=hz?{x0:gx-hw,x1:gx+hw,z0:gz-T/2,z1:gz+T/2}:{x0:gx-T/2,x1:gx+T/2,z0:gz-hw,z1:gz+hw};dc.y0=yb-.3;dc.y1=yb+2.6;dc.on=!open;colliders.push(dc);t._cols.push(dc);
    const dq=Object.assign({},dc,{car:true});colliders.push(dq);t._cols.push(dq);
    const dr={plot:t.id,key:pfx+k,pv,col:dc,col2:dq,x:gx,z:gz,fz:1,leaf:lg,open,ang:open?1:0,bmy:yb,up:pfx?parseInt(pfx):0,gar:1,free:!!(b.nk&&b.nk.has(pfx+k))};lg.scale.y=Math.max(.03,1-dr.ang*.97);DOORS.push(dr);t._doors.push(dr)}
-  else if(ty===1)seg(-C/2,C/2,0,BWH+ex,WTN[(b.wt&&b.wt.get(pfx+k))||0],true);
-  else if(ty===2){const dw=1.4;seg(-C/2,-dw/2,0,BWH+ex,'wall',true);seg(dw/2,C/2,0,BWH+ex,'wall',true);seg(-dw/2,dw/2,2.3,BWH-2.3+ex,'door',false);
+  else if(ty===1)seg(-C/2,C/2,0,BWH+ex,wm,true);
+  else if(ty===2){const dw=1.4;seg(-C/2,-dw/2,0,BWH+ex,wm,true);seg(dw/2,C/2,0,BWH+ex,wm,true);seg(-dw/2,dw/2,2.3,BWH-2.3+ex,'door',false);
    // hoja de la puerta (articulada en un lateral; E para abrir/cerrar, como las demás puertas del juego)
    const open=!!(t._open&&t._open[pfx+k]),pv=new THREE.Group(),lw=dw-.04,lg=new THREE.Mesh(hz?new THREE.BoxGeometry(lw,2.3,.08):new THREE.BoxGeometry(.08,2.3,lw),b.nk&&b.nk.has(pfx+k)?BMAT.doorf:BMAT.door);lg.castShadow=true;
    if(hz){pv.position.set(cx-dw/2,yb,cz);lg.position.set(dw/2,1.15,0)}else{pv.position.set(cx,yb,cz-dw/2);lg.position.set(0,1.15,dw/2)}
@@ -207,7 +207,7 @@ function bmRebuild(t){
   else if(ty===4){if(AA===A)bmBox(A.y0,cx,by-.1,cz,hz?C+.5:.5,.24,hz?.5:C+.5);seg(-C/2,-C/2+.14,0,1.25,'fence',false,.14);seg(C/2-.14,C/2,0,1.25,'fence',false,.14);seg(-C/2,C/2,.8,.09,'fence',false,.07);seg(-C/2,C/2,.35,.09,'fence',false,.07);
    for(let q=1;q<=4;q++){const m=-C/2+q*C/5;seg(m-.035,m+.035,0,1.05,'fence',false,.06)}
    if(hz)col(cx-C/2,cx+C/2,cz-.1,cz+.1,yb-.3,yb+1.5);else col(cx-.1,cx+.1,cz-C/2,cz+C/2,yb-.3,yb+1.5)} // más alta de lo que se ve: no se salta
-  else{seg(-C/2,C/2,0,.9,'wall',true);seg(-C/2,C/2,2.1,BWH-2.1+ex,'wall',false);seg(-C/2,-.9,.9,1.2,'wall',false);seg(.9,C/2,.9,1.2,'wall',false);seg(-.9,.9,.9,1.2,'glass',false,.06)}};
+  else{seg(-C/2,C/2,0,.9,wm,true);seg(-C/2,C/2,2.1,BWH-2.1+ex,wm,false);seg(-C/2,-.9,.9,1.2,wm,false);seg(.9,C/2,.9,1.2,wm,false);seg(-.9,.9,.9,1.2,'glass',false,.06)}};
  // fachada continua: si en la planta de arriba hay pared, puerta, ventana o garaje en la misma arista, la pared de abajo sube el grosor del suelo (BLH-BWH) y no queda hueco ni franja
  const xe=(n,k,ty)=>{if(n>=BMAXL||!(ty>=1&&ty<=3||ty===5))return 0;const U=bmL(b,n+1).e,sm=smL(n),ok=q=>{const u=U.get(q);return(u>=1&&u<=3||u===5)&&!bmStMid(sm,q)};let r=ok(k);if(!r&&ty===5){const p=k.split(',');r=ok(p[0]+','+(p[0]==='h'?+p[1]+1:p[1])+','+(p[0]==='h'?p[2]:+p[2]+1))}return r?BLH-BWH:0};
  for(const[k,ty]of b.e)edge(k,ty,by,A,'',xe(1,k,ty));
@@ -255,9 +255,9 @@ function bmFurnUpd(){const e=$('bmFurn');if(!e)return;if(!BM.on||BM.tool!=='furn
  const ks=Object.keys(FURN).filter(k=>inv[k]&&inv[k].cat==='Muebles'&&inv[k].n>0);if(!ks.includes(BM.fi))BM.fi=ks[0]||null;e.style.display='';
  e.innerHTML=ks.length?ks.map(k=>'<button data-f="'+k+'" class="'+(BM.fi===k?'on':'')+'">'+FURN[k].ico+' '+k+' ×'+inv[k].n+'</button>').join(''):'<small style="margin:0">No te quedan muebles en el inventario. Cómpralos en la tienda de muebles y vuelve aquí.</small>';
  e.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{BM.fi=b.dataset.f;bmFurnUpd();bmGhostUpd()}))}
-function bmHelpUpd(){$('bmHelp').textContent=(IS_TOUCH?'Toca o arrastra para colocar · dos dedos: mover la vista y zoom':'Clic o arrastra para colocar · clic derecho o Espacio+arrastrar (o WASD / flechas): mover la vista · Inicio: centrar · rueda: zoom · teclas 1-'+bmTL().length+': herramienta · Tab / Mayús+Tab: cambiar de planta · Esc: salir')+(BM.lvl>=2?' · Planta '+BM.lvl+': puedes construir paredes, techos y muebles sin suelo debajo; el suelo 🪵 es opcional (€'+BCOST.slab+' por casilla; borrar sobre una casilla vacía lo quita) · techo plano, a 2 aguas o a 4 aguas (la cumbrera sigue el lado largo; sobre un techo ya puesto cambia su tipo)'+(BM.lvl<BMAXL?' · escalera: '+(IS_TOUCH?'↻ gira':'R gira')+' (2 celdas, necesita suelo debajo; sube a la planta '+(BM.lvl+1)+')':' · es la planta más alta (máximo '+BMAXL+')')+' · techo plano = suelo de la planta de arriba':' · el techo de cada planta es el suelo de la siguiente (hasta '+BMAXL+' plantas) · escalera: '+(IS_TOUCH?'↻ gira':'R gira')+' (ocupa 2 celdas) · garaje (con o sin llave): 2 lados seguidos · suelo exterior: '+(IS_TOUCH?'el botón':'R')+' cambia el tipo')+' · muebles (tecla B): se colocan sobre suelo, '+(IS_TOUCH?'↻ gira':'R gira')+' · borrar devuelve el 50 % (los muebles vuelven al inventario) · cartel: al colocarlo te pide el texto; pulsa otra vez sobre él (con el mismo giro) para cambiarlo'}
-function bmToolsUpd(){$('bmTools').innerHTML=bmTL().map(k=>'<button data-k="'+k+'" class="'+(BM.tool===k?'on':'')+'">'+BICON[k]+' '+(BM.lvl>=2&&k==='roof'?'Techo plano':BNAME[k])+(k==='furn'?'<br><small style="margin:0;color:#9fe3b4">inventario</small>':BCOST[k]?'<br><small style="margin:0;color:#ffd966">€'+BCOST[k]+'</small>':'<br><small style="margin:0">50 %</small>')+'</button>').join('');
- $('bmTools').querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{BM.tool=b.dataset.k;BM.hv=null;bmToolsUpd();bmGhostUpd()}));
+function bmHelpUpd(){$('bmHelp').textContent=(IS_TOUCH?'Toca o arrastra para colocar · dos dedos: mover la vista y zoom':'Clic o arrastra para colocar · clic derecho o Espacio+arrastrar (o WASD / flechas): mover la vista · Inicio: centrar · rueda: zoom · teclas 1-'+bmTL().length+': herramienta · Q: estilo de pared (lisa, ladrillo, piedra, madera, cristal) · Tab / Mayús+Tab: cambiar de planta · Esc: salir')+(BM.lvl>=2?' · Planta '+BM.lvl+': puedes construir paredes, techos y muebles sin suelo debajo; el suelo 🪵 es opcional (€'+BCOST.slab+' por casilla; borrar sobre una casilla vacía lo quita) · techo plano, a 2 aguas o a 4 aguas (la cumbrera sigue el lado largo; sobre un techo ya puesto cambia su tipo)'+(BM.lvl<BMAXL?' · escalera: '+(IS_TOUCH?'↻ gira':'R gira')+' (2 celdas, necesita suelo debajo; sube a la planta '+(BM.lvl+1)+')':' · es la planta más alta (máximo '+BMAXL+')')+' · techo plano = suelo de la planta de arriba':' · el techo de cada planta es el suelo de la siguiente (hasta '+BMAXL+' plantas) · escalera: '+(IS_TOUCH?'↻ gira':'R gira')+' (ocupa 2 celdas) · garaje (con o sin llave): 2 lados seguidos · suelo exterior: '+(IS_TOUCH?'el botón':'R')+' cambia el tipo')+' · muebles (tecla B): se colocan sobre suelo, '+(IS_TOUCH?'↻ gira':'R gira')+' · borrar devuelve el 50 % (los muebles vuelven al inventario) · cartel: al colocarlo te pide el texto; pulsa otra vez sobre él (con el mismo giro) para cambiarlo'}
+function bmToolsUpd(){$('bmTools').innerHTML='<button data-w="1">🎨 Estilo<br><small style="margin:0;color:#ffd966">'+WSI[BM.ws||0]+' '+WSN[BM.ws||0]+'</small></button>'+bmTL().map(k=>'<button data-k="'+k+'" class="'+(BM.tool===k?'on':'')+'">'+BICON[k]+' '+(BM.lvl>=2&&k==='roof'?'Techo plano':BNAME[k])+(k==='furn'?'<br><small style="margin:0;color:#9fe3b4">inventario</small>':BCOST[k]?'<br><small style="margin:0;color:#ffd966">€'+BCOST[k]+'</small>':'<br><small style="margin:0">50 %</small>')+'</button>').join('');
+ $('bmTools').querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{if(b.dataset.w){bmWCyc();return}BM.tool=b.dataset.k;BM.hv=null;bmToolsUpd();bmGhostUpd()}));
  {const nl=Math.max(BM.nl||1,BM.lvl);BM.nl=nl;
   $('bmLvs').innerHTML='<select id="bmLvSel" title="Planta">'+Array.from({length:nl},(_,i)=>'<option value="'+(i+1)+'"'+(BM.lvl===i+1?' selected':'')+'>🏢 Planta '+(i+1)+'</option>').join('')+(nl<BMAXL?'<option value="add">➕ Añadir planta</option>':'')+'</select>';
   $('bmLvSel').addEventListener('change',e=>{const v=e.target.value;if(v==='add'){BM.nl=nl+1;bmLevel(nl+1)}else bmLevel(+v)})}
@@ -303,7 +303,7 @@ function bmApply(h){if(!h||!BM.on)return;const t=BM.t,b=bmData(t),tool=BM.tool,n
  if(tool==='erase'){
   const fk=pf+h.key,fv=h.kind==='c'&&b.m.get(fk);
   if(fv){b.m.delete(fk);bmFGive(fv[0]);toast('🛋️ '+fv[0]+' vuelve a tu inventario');ch=true}
-  else if(h.kind==='e'){const mp=L.e,ty=mp.get(h.key);if(ty>=5){const pq=h.key.split(','),o=pq[0],i=+pq[1],j=+pq[2],sg=ty===5?1:-1,k2=o+','+(o==='h'?i+sg:i)+','+(o==='h'?j:j+sg);mp.delete(h.key);if(mp.get(k2)===(ty===5?6:5))mp.delete(k2);bmNK(b).delete(pf+(ty===5?h.key:k2));money+=Math.round(BCOST.garage/2);ch=true}else if(ty){money+=Math.round(bmEP(b,pf+h.key,ty)/2);mp.delete(h.key);bmNK(b).delete(pf+h.key);bmWT(b).delete(pf+h.key);ch=true}}
+  else if(h.kind==='e'){const mp=L.e,ty=mp.get(h.key);if(ty>=5){const pq=h.key.split(','),o=pq[0],i=+pq[1],j=+pq[2],sg=ty===5?1:-1,k2=o+','+(o==='h'?i+sg:i)+','+(o==='h'?j:j+sg);mp.delete(h.key);if(mp.get(k2)===(ty===5?6:5))mp.delete(k2);bmNK(b).delete(pf+(ty===5?h.key:k2));bmWT(b).delete(pf+(ty===5?h.key:k2));money+=Math.round(BCOST.garage/2);ch=true}else if(ty){money+=Math.round(BCOST[ETOOL[ty]]/2);mp.delete(h.key);bmNK(b).delete(pf+h.key);bmWT(b).delete(pf+h.key);ch=true}}
   else if(l2){if(sm.has(h.key)){b.s.delete(sm.get(h.key));money+=Math.round(BCOST.stair/2);ch=true}
    else if(L.r.has(h.key)){money+=Math.round(bmRCn(L,h.key)/2);L.r.delete(h.key);L.rt.delete(h.key);ch=true}
    else if(Lb.r.has(h.key)){money+=Math.round((n===2?BCOST.roof:bmRCn(Lb,h.key))/2);Lb.r.delete(h.key);Lb.rt.delete(h.key);ch=true}}
@@ -311,15 +311,15 @@ function bmApply(h){if(!h||!BM.on)return;const t=BM.t,b=bmData(t),tool=BM.tool,n
   else if(b.r.has(h.key)){b.r.delete(h.key);money+=Math.round(BCOST.roof/2);ch=true}else if(b.f.has(h.key)){b.f.delete(h.key);money+=Math.round(BCOST.floor/2);ch=true}else if(b.o.has(h.key)){b.o.delete(h.key);money+=Math.round(BCOST.yard/2);ch=true}}
  else if(tool==='garage'||tool==='garagef'){if(l2||h.kind!=='e')return;const pr=bmGPair(t,h.o,h.i,h.j);
   if(!pr){toast('🚗 El garaje ocupa 2 lados seguidos de cuadrado: no cabe ahí');return}
-  const oa=b.e.get(pr.ka),oc=b.e.get(pr.kc),fr=tool==='garagef',nk=bmNK(b);
-  if(oa===5&&oc===6){if(nk.has(pr.ka)===fr)return;if(fr)nk.add(pr.ka);else nk.delete(pr.ka);ch=true} // ya hay garaje: cambiar con/sin llave es gratis
+  const oa=b.e.get(pr.ka),oc=b.e.get(pr.kc),fr=tool==='garagef',nk=bmNK(b),ws=BM.ws||0;
+  if(oa===5&&oc===6){if(nk.has(pr.ka)===fr&&((b.wt&&b.wt.get(pr.ka))||0)===ws)return;if(fr)nk.add(pr.ka);else nk.delete(pr.ka);if(ws)bmWT(b).set(pr.ka,ws);else if(b.wt)b.wt.delete(pr.ka);ch=true} // ya hay garaje: cambiar con/sin llave es gratis
   else{if(oa>=5||oc>=5){toast('🚗 Ahí ya hay un garaje: bórralo antes');return}
-  const net=BCOST.garage-(oa?Math.round(bmEP(b,pr.ka,oa)/2):0)-(oc?Math.round(bmEP(b,pr.kc,oc)/2):0);if(net>0&&!pay(net))return;if(net<0)money-=net;
-  b.e.set(pr.ka,5);b.e.set(pr.kc,6);nk.delete(pr.ka);nk.delete(pr.kc);bmWT(b).delete(pr.ka);bmWT(b).delete(pr.kc);if(fr)nk.add(pr.ka);ch=true}}
- else if(EDGET[tool]){const mp=L.e,nt=EDGET[tool],fr=tool==='doorf',wt=WTOOL[tool]||0,dk=pf+h.key,old=mp.get(h.key);if(old===nt&&(nt===2?!!(b.nk&&b.nk.has(dk))===fr:nt!==1||((b.wt&&b.wt.get(dk))||0)===wt))return;
+  const net=BCOST.garage-(oa?Math.round(BCOST[ETOOL[oa]]/2):0)-(oc?Math.round(BCOST[ETOOL[oc]]/2):0);if(net>0&&!pay(net))return;if(net<0)money-=net;
+  b.e.set(pr.ka,5);b.e.set(pr.kc,6);nk.delete(pr.ka);nk.delete(pr.kc);bmWT(b).delete(pr.kc);if(ws)bmWT(b).set(pr.ka,ws);else bmWT(b).delete(pr.ka);if(fr)nk.add(pr.ka);ch=true}}
+ else if(EDGET[tool]){const mp=L.e,nt=EDGET[tool],fr=tool==='doorf',ws=nt<=3?(BM.ws||0):0,dk=pf+h.key,old=mp.get(h.key);if(old===nt&&(nt!==2||!!(b.nk&&b.nk.has(dk))===fr)&&((b.wt&&b.wt.get(dk))||0)===ws)return;
   if(!l2&&old>=5){toast('🚗 Ahí está el garaje: bórralo antes de poner otra cosa');return}
   if(l2&&bmStMid(smb,h.key)){toast('🪜 Ahí van los peldaños: pon la pared a un lado de la escalera o en su salida (con puerta)');return}
-  const net=old===2&&nt===2?0:old===1&&nt===1?Math.max(0,BCOST[tool]-BCOST[WTN[(b.wt&&b.wt.get(dk))||0]]):BCOST[tool]-(old?Math.round(bmEP(b,dk,old)/2):0);if(net>0&&!pay(net))return;if(net<0)money-=net;mp.set(h.key,nt);if(fr)bmNK(b).add(dk);else bmNK(b).delete(dk);if(nt===1&&wt)bmWT(b).set(dk,wt);else if(b.wt)b.wt.delete(dk);ch=true}
+  const net=old===nt?0:BCOST[tool]-(old?Math.round(BCOST[ETOOL[old]]/2):0);if(net>0&&!pay(net))return;if(net<0)money-=net;mp.set(h.key,nt);if(fr)bmNK(b).add(dk);else bmNK(b).delete(dk);if(ws)bmWT(b).set(dk,ws);else if(b.wt)b.wt.delete(dk);ch=true}
  else if(tool==='stair'){if(h.kind!=='c'||n>=BMAXL)return;const d=BM.sd,st=bmStairOK(t,h.i,h.j,d),sk=pf+h.key,old=b.s.get(sk),cells=[h.key,st.k2];
   if(!st.ok){toast('🪜 La escalera ocupa 2 celdas: no cabe ahí');return}
   if(old===d)return;
@@ -341,10 +341,13 @@ function bmApply(h){if(!h||!BM.on)return;const t=BM.t,b=bmData(t),tool=BM.tool,n
   const net=BCOST[RTOOL[nt]]-(has?Math.round(BCOST[RTOOL[old]]/2):0);if(net>0&&!pay(net))return;if(net<0)money-=net;L.r.add(h.key);if(nt)L.rt.set(h.key,nt);else L.rt.delete(h.key);ch=true}
  else{const set=tool==='roof'?b.r:b.f;if(set.has(h.key))return;if(tool==='roof'&&sm.has(h.key)){toast('🪜 Ahí está la escalera: bórrala antes de poner techo');return}if(!pay(BCOST[tool]))return;set.add(h.key);ch=true}
  if(ch){const rf=bmClean(t),fr=BM.fr|0;BM.fr=0;if(rf){money+=rf;toast('Se han retirado piezas de las plantas de arriba (+€'+rf+')')}if(fr)toast('🛋️ '+fr+' mueble'+(fr>1?'s':'')+' sin suelo vuelve'+(fr>1?'n':'')+' a tu inventario');bmRebuild(t);bmInfoUpd();bmFurnUpd();bmGhostUpd();clearTimeout(BM.st);BM.st=setTimeout(()=>{try{saveGame()}catch(e){}},1500)}}
+function bmWCyc(){BM.ws=((BM.ws||0)+1)%5;BM.hv=null;bmToolsUpd();bmGhostUpd()} // cambia el estilo de pared: lo usan paredes, puertas, ventanas y garajes que se pongan o se vuelvan a pulsar
+// recupera el ratón al salir del editor: el navegador rechaza (con promesa, que try/catch no ve) el bloqueo justo después de pulsar Esc, así que se captura el rechazo y se reintenta una vez
+function bmLock(r){try{const p=ren.domElement.requestPointerLock();if(p&&p.catch)p.catch(()=>{if(!r)setTimeout(()=>{if(!BM.on&&!dlgOpen&&!document.pointerLockElement)bmLock(1)},1300)})}catch(e){}}
 function bmEnter(t){if(BM.on||!t||!t.owned)return;BM.on=true;BM.t=t;BM.tool='floor';BM.lvl=1;BM.nl=bmTop(t);BM.sd=2;BM.zoom=1.2;BM.ox=BM.oz=0;BM.pt=0;BM.hv=null;dlgOpen=true;try{document.exitPointerLock&&document.exitPointerLock()}catch(e){}for(const k in K)K[k]=false;
  document.body.classList.add('bm');BM.grid=bmGridMake();scene.add(BM.grid);scene.add(BG.c);scene.add(BG.e);scene.add(BG.s);BG.c.visible=BG.e.visible=false;bmUI.style.display='block';bmToolsUpd();bmInfoUpd();bmRoofVis();toast('🏗️ Modo construcción: terreno nº '+t.id)}
 function bmExit(){if(!BM.on)return;BM.on=false;scene.remove(BM.grid);BM.grid.geometry.dispose();scene.remove(BG.c);scene.remove(BG.e);scene.remove(BG.s);bmUI.style.display='none';document.body.classList.remove('bm');cam.up.set(0,1,0);for(const k in BMK)delete BMK[k];BM.hv=null;BM.t=null;
- dlgOpen=false;try{ren.domElement.requestPointerLock()}catch(e){}bmRoofVis();try{saveGame()}catch(e){}}
+ dlgOpen=false;bmLock();bmRoofVis();try{saveGame()}catch(e){}}
 {const cv=ren.domElement;
  const TP=new Map();let spaceDown=false,tpLast=null,tpMulti=false,PN={on:false,id:null,p0:null};
  const panTo=(p0,p1)=>{if(!p0||!p1)return;BM.ox=(BM.ox||0)+(p0.x-p1.x);BM.oz=(BM.oz||0)+(p0.z-p1.z);bmPanClamp();bmCam()};
@@ -368,6 +371,6 @@ function bmExit(){if(!BM.on)return;BM.on=false;scene.remove(BM.grid);BM.grid.geo
  addEventListener('blur',()=>{for(const k in BMK)delete BMK[k];spaceDown=false;PN.on=false;TP.clear();tpMulti=false;tpLast=null});
  cv.addEventListener('wheel',e=>{if(!BM.on)return;e.preventDefault();BM.zoom=clamp(BM.zoom*(e.deltaY<0?.9:1.1),.6,1.8)},{passive:false})}
 addEventListener('keydown',e=>{if(!BM.on)return;const a=document.activeElement;if(a&&(a.tagName==='INPUT'||a.tagName==='TEXTAREA'))return;
- if(e.code==='Escape'){e.preventDefault();bmExit();return}if(e.code==='Tab'){e.preventDefault();{const nl=BM.nl||1;bmLevel(e.shiftKey?(BM.lvl+nl-2)%nl+1:BM.lvl%nl+1)};return}if(e.code==='KeyR'&&(BM.tool==='stair'||BM.tool==='yard'||BM.tool==='furn')){e.preventDefault();bmRot2();return}if(e.code==='KeyB'){e.preventDefault();BM.tool='furn';BM.hv=null;bmToolsUpd();bmGhostUpd();return}const k=bmTL()[(e.key==='0'?10:(+e.key||0))-1];if(k){BM.tool=k;BM.hv=null;bmToolsUpd();bmGhostUpd()}});
+ if(e.code==='Escape'){e.preventDefault();bmExit();return}if(e.code==='Tab'){e.preventDefault();{const nl=BM.nl||1;bmLevel(e.shiftKey?(BM.lvl+nl-2)%nl+1:BM.lvl%nl+1)};return}if(e.code==='KeyR'&&(BM.tool==='stair'||BM.tool==='yard'||BM.tool==='furn')){e.preventDefault();bmRot2();return}if(e.code==='KeyQ'){e.preventDefault();bmWCyc();return}if(e.code==='KeyB'){e.preventDefault();BM.tool='furn';BM.hv=null;bmToolsUpd();bmGhostUpd();return}const k=bmTL()[(e.key==='0'?10:(+e.key||0))-1];if(k){BM.tool=k;BM.hv=null;bmToolsUpd();bmGhostUpd()}});
 // aviso de interacción: cerca de un terreno propio → E para construir
 function bmNear(tt){for(const q of TERRENOS)if(q.owned)tt(q,q.x,q.z,Math.max(q.w,q.d)/2,'bterr','E: construir en tu terreno nº '+q.id+' ('+q.w+'×'+q.d+' m) · vista desde arriba'+(q.biz&&q.biz.ty?' · L: tu negocio':' · L: montar negocio'));for(const q of TERRENOS)if(!q.owned&&q.bremote)tt(q,q.x,q.z,Math.hypot(q.w,q.d)/2+3,'tshop','E: comprar en '+((LTYPES[q.bremote.ty]||{}).n||'NEGOCIO').toLowerCase()+' de '+bizWho(q.bremote))}
