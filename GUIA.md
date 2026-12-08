@@ -55,7 +55,7 @@ Estás ayudando a un chaval que no programa a hacer su juego. Usa el plan gratui
 
 ## Ficheros
 
-> Aviso: `js/construccion.js` (unos 69 KB), `js/multijugador.js` (unos 47 KB) y `server.js` (unos 80 KB) también pasan ya de 45 KB: conviene dividirlos antes de ampliarlos mucho.
+> Aviso: `js/construccion.js` (unos 73 KB), `js/multijugador.js` (unos 47 KB) y `server.js` (unos 80 KB) también pasan ya de 45 KB: conviene dividirlos antes de ampliarlos mucho.
 >
 > Aviso: `js/mundo-base.js` ya pasa de 45 KB (unos 55 KB). No lo amplíes: los coches de marca nuevos van en `js/coches.js`. Si hay que tocar más cosas de coches antiguos, conviene mover también esa parte a `coches.js`.
 
@@ -184,3 +184,9 @@ Se hizo así (sirve de modelo para cualquier tipo de tienda nueva):
 
 - `construccion.js`: los tramos de pared se dibujan quedándose cortos `BWT/2` en cada extremo, y cada esquina o unión se dibuja una sola vez con `bmNudo(n,T)`. Así no hay dos caras montadas (se veían franjas de otro estilo). Cada cara de la esquina toma el estilo de la pared que continúa en ese plano. Las colisiones no cambian; las vallas tampoco.
 - Los nudos se apuntan en `ND` dentro de `bmRebuild`. Un tipo de pared nuevo tiene que apuntarse ahí también.
+
+## Ejemplo real: tipos de suelo y techo
+
+- `construccion.js`: botones **Tipo de suelo** (`BM.fs`: original, parquet, baldosa, ajedrez, mármol) y **Tipo de techo** (`BM.rs`: rojo, pizarra, madera, hormigón, verde). Volver a pulsar una casilla ya puesta cambia su tipo gratis.
+- Se guarda en `b.ft` (suelo) y `b.cs` (techo), clave `i,j` o `n:i,j`. Dibujos en `bmSTex`, materiales en `bmSMat`. Para otro tipo: añade el nombre en `FSN`/`CSN`, su dibujo en `bmSTex` y cambia los `%5`, el límite de `bmDes`.
+- Pendiente: `cleanBuild` de `server.js` aún no acepta `ft` ni `cs`.
