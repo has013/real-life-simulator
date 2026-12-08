@@ -149,9 +149,9 @@ function box(x,y,z,w,h,d,c,solid,parent){
  if(parent)parent.add(m);else{scene.add(m);m.userData.st=1}
  if(solid)colliders.push({x0:x-w/2,x1:x+w/2,z0:z-d/2,z1:z+d/2,y0:y,y1:y+h,on:true});if(!parent&&y+h>G+.6&&(w>=.8||d>=.8||h>=2))HB.push({x0:x-w/2,x1:x+w/2,z0:z-d/2,z1:z+d/2,y0:y,y1:y+h});return m}
 function part(geo,c,x,y,z,parent){const m=new THREE.Mesh(geo,mat(c));m.position.set(x,y,z);parent.add(m);return m}
-const EMT=[],WINM=[],EMM=new Map();
+const EMT=[],WINM=[],EMM=new Map(),GLASSW=[]; // GLASSW: fachadas transparentes que se encienden de noche
 // fachadas: cada casilla son 4x4 m (se dibuja en 128 unidades, a 256 px). st = tipo de ventana, 0 a 5
-function mkTex(wall,win,brick,st){const S=128,mk=()=>{const c=document.createElement('canvas');c.width=c.height=S*2;const g=c.getContext('2d');g.scale(2,2);return[c,g]},[c,g]=mk(),[e,h]=mk(),R=Math.random,
+function mkTex(wall,win,brick,st,see){const S=128,mk=()=>{const c=document.createElement('canvas');c.width=c.height=S*2;const g=c.getContext('2d');g.scale(2,2);return[c,g]},[c,g]=mk(),[e,h]=mk(),R=Math.random,
  F=(x,y,w,d,col)=>{g.fillStyle=col;g.fillRect(x,y,w,d)};
  F(0,0,S,S,wall);
  if(brick){F(0,0,S,S,'#cdbfae');for(let r=0;r<21;r++){const y=r*S/21,o=r%2*8;for(let x=0;x<S;x+=16){const col=R()<.5?'rgba(0,0,0,':'rgba(255,220,180,',al=R()*.18+')';
@@ -165,7 +165,7 @@ function mkTex(wall,win,brick,st){const S=128,mk=()=>{const c=document.createEle
  if(st===1){F(x-8,y-12,w+16,8,'#d9cdb8');F(x+w/2-4,y-14,8,12,'#c4b69e')} // dintel de piedra
  if(st===5){g.fillStyle=frame;g.beginPath();g.moveTo(x-8,y-5);g.lineTo(x+w/2,y-18);g.lineTo(x+w+8,y-5);g.fill()} // frontón
  F(x-4,y-4,w+8,d+8,frame);
- const gr=g.createLinearGradient(0,y,0,y+d);gr.addColorStop(0,'#a9c3d6');gr.addColorStop(.6,win);gr.addColorStop(1,'#1c2936');F(x,y,w,d,gr);
+ const gr=g.createLinearGradient(0,y,0,y+d);gr.addColorStop(0,'#a9c3d6');gr.addColorStop(.6,win);gr.addColorStop(1,'#1c2936');if(see){g.clearRect(x,y,w,d);F(x,y,w,d,'rgba(150,200,230,.2)')}else F(x,y,w,d,gr);
  h.fillStyle='#000';h.fillRect(0,0,S,S);
  for(let i=0;i<n;i++){const px=x+i*w/n;if(R()<.65){h.fillStyle=R()<.5?'#ffd9a0':'#ffeccc';h.fillRect(px+1,y+1,w/n-2,d-2)}
   if(i)F(px-1.5,y,3,d,frame)}
@@ -180,7 +180,8 @@ function mkTex(wall,win,brick,st){const S=128,mk=()=>{const c=document.createEle
  // cornisa entre plantas
  F(0,S-8,S,5,st===3?'#aab2ba':'#ddd6c6');F(0,S-8,S,1.2,'rgba(255,255,255,.5)');F(0,S-3,S,3,'rgba(0,0,0,.3)');
  const t=new THREE.CanvasTexture(c),te=new THREE.CanvasTexture(e);for(const q of[t,te]){q.wrapS=q.wrapT=THREE.RepeatWrapping;q.anisotropy=4}EMT.push(te);EMM.set(c,te);return t}
-const TEX=[['#c9b79c','#3b556b'],['#b5654a','#2e3f52'],['#d8d2c4','#44627a'],['#8f9aa6','#26384a'],['#e0c27a','#3b556b'],['#a7b8a0','#2e4a5e']].map((a,i)=>mkTex(a[0],a[1],i===1,i));
+// TEX = cristal opaco (edificios macizos); TEXG = cristal transparente (edificios con interior)
+const TXC=[['#c9b79c','#3b556b'],['#b5654a','#2e3f52'],['#d8d2c4','#44627a'],['#8f9aa6','#26384a'],['#e0c27a','#3b556b'],['#a7b8a0','#2e4a5e']],TEX=TXC.map((a,i)=>mkTex(a[0],a[1],i===1,i)),TEXG=TXC.map((a,i)=>mkTex(a[0],a[1],i===1,i,true));
 function sign(text,x,y,z,w,fz,col){const c=document.createElement('canvas');c.width=256;c.height=64;const g=c.getContext('2d');
  g.fillStyle=col;g.fillRect(0,0,256,64);g.fillStyle='#fff';g.font='bold 30px sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(text,128,34,244);
  const m=new THREE.Mesh(new THREE.PlaneGeometry(w,w/4),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c)}));
@@ -418,7 +419,7 @@ const carGlowTex=(()=>{const c=document.createElement('canvas');c.width=c.height
 const GM=(c)=>new THREE.MeshBasicMaterial({map:carGlowTex,color:c,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,opacity:0}),glowH=GM(0xfff0c0),glowT=GM(0xff2020),glowGeo=new THREE.PlaneGeometry(.75,.45);
 const beamMat=new THREE.MeshBasicMaterial({vertexColors:true,color:0xfff0c8,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide,opacity:0});
 const beamGeo=(()=>{const g=new THREE.ConeGeometry(1.6,10,18,1,true),p=g.attributes.position,c=[];for(let i=0;i<p.count;i++){const t=(p.getY(i)+5)/10;c.push(t*.8,t*.8,t*.8)}g.setAttribute('color',new THREE.Float32BufferAttribute(c,3));g.rotateX(-Math.PI/2);g.translate(0,0,5);g.rotateX(.09);return g})();
-function carLightsUpd(night){const a=Math.min(1,Math.max(0,(night-.15)/.5));
+function carLightsUpd(night){const a=Math.min(1,Math.max(0,(night-.15)/.5));GLASSW.forEach(m=>m.emissiveIntensity=a);
  paintMat.envMapIntensity=1.1*(1-.8*night);glassMat.envMapIntensity=1.5*(1-.8*night);
  headMat.emissiveIntensity=.3+1.7*a;tailMat.emissiveIntensity=.5+1.5*a;
  glowH.opacity=.1+.7*a;glowT.opacity=.28+.62*a;beamMat.opacity=.32*a;
