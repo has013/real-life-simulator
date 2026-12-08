@@ -340,26 +340,23 @@ const POSE={1:{hy:.54,th:-1.5,kn:1.5,ar:-.45,el:-.95,lean:.04,hd:0},2:{hy:.54,th
 function setSit(g,on){const u=g.userData.P;if(u){u.mode=on?1:0;if(on)u.pm=1}}
 function animPerson(g,ph,amp,dt){const u=g.userData.P;if(!u)return;const k=Math.min(1,10*dt),t=performance.now()/1000+u.ph0;
  u.amp+=(amp-u.amp)*k;u.mw+=((u.mode?1:0)-u.mw)*k;if(u.mode)u.pm=u.mode;
- const a=u.amp,w=u.mw,p=POSE[u.pm],s=Math.sin(ph),c=Math.cos(ph),c2=-c,L=(x,y)=>x+(y-x)*w,ww=1-w,q=(1-Math.min(1,a))*ww,
- // reposo: el peso pasa despacio de una pierna a otra (sw>0: sobre la pierna P; sw<0: sobre la M)
- sw=Math.sin(t*.42+Math.sin(t*.13)*1.5),hx=sw*.022*q,fi=sw*.045*q,rP=Math.max(0,-sw)*q,rM=Math.max(0,sw)*q;
- // cadera: baja un poco al apoyar los dos pies, gira y se inclina hacia la pierna de apoyo (andar) o hacia donde carga el peso (reposo)
- u.hips.position.y=L(.94-.03*a*s*s,p.hy);
- u.hips.position.x=ww*(-c*.012*a)+hx;
- u.hips.rotation.y=ww*(-s*.10*a);
- u.hips.rotation.z=ww*(-c*.03*a)+fi;
- // piernas (la cadera se inclina, las piernas se contrarrestan para que los pies no se muevan en reposo)
- const tP=L(-s*.65*a-rP*.07,p.th),tM=L(s*.65*a-rM*.07,p.th),
-  nP=L(Math.max(0,c)*.95*a+.04*a+rP*.12,p.kn),nM=L(Math.max(0,c2)*.95*a+.04*a+rM*.12,p.kn);
- u.lP.rotation.x=tP;u.lM.rotation.x=tM;u.lP.rotation.z=-fi;u.lM.rotation.z=-fi;
- u.lP.position.x=.09-hx;u.lM.position.x=-.09-hx;
+ const a=u.amp,w=u.mw,p=POSE[u.pm],s=Math.sin(ph),c=Math.cos(ph),c2=-c,L=(x,y)=>x+(y-x)*w,ww=1-w,q=(1-Math.min(1,a))*ww;
+ // cadera: movimiento suave al andar (baja un poco al apoyar los dos pies y gira apenas)
+ u.hips.position.y=L(.94-.012*a*s*s,p.hy);
+ u.hips.position.x=ww*(-c*.004*a);
+ u.hips.rotation.y=ww*(-s*.04*a);
+ u.hips.rotation.z=ww*(-c*.01*a);
+ // piernas
+ const tP=L(-s*.65*a,p.th),tM=L(s*.65*a,p.th),
+  nP=L(Math.max(0,c)*.95*a+.04*a,p.kn),nM=L(Math.max(0,c2)*.95*a+.04*a,p.kn);
+ u.lP.rotation.x=tP;u.lM.rotation.x=tM;
  u.kP.rotation.x=nP;u.kM.rotation.x=nM;
  // pies: planos al apoyar, con la punta hacia abajo al empujar y el talón primero al pisar
  u.fP.rotation.x=-(tP+nP)*.8+Math.max(0,tP)*.3;u.fM.rotation.x=-(tM+nM)*.8+Math.max(0,tM)*.3;
  // brazos y tronco
  u.aP.rotation.x=L(s*.55*a+Math.sin(t*1.3)*.03*q,p.ar);u.aM.rotation.x=L(-s*.55*a+Math.sin(t*1.3+1.7)*.03*q,p.ar);
  u.eP.rotation.x=L(-(.18+a*(.25-.2*s)),p.el);u.eM.rotation.x=L(-(.18+a*(.25+.2*s)),p.el);
- u.up.rotation.x=L(.05*a+.04*Math.max(0,a-1),p.lean);u.up.rotation.y=L(s*.22*a,0);u.up.rotation.z=-.6*u.hips.rotation.z;
+ u.up.rotation.x=L(.05*a+.04*Math.max(0,a-1),p.lean);u.up.rotation.y=L(s*.16*a,0);u.up.rotation.z=-.6*u.hips.rotation.z;
  u.up.scale.set(1,1+.006*Math.sin(t*1.8),1+.012*Math.sin(t*1.8));
  // cabeza: estable al andar (compensa el giro de cadera y hombros) y con un leve cabeceo
  u.headG.rotation.x=L(.02*a*Math.cos(2*ph),p.hd);u.headG.rotation.y=L(-s*.12*a+Math.sin(t*.45)*.28*q,0);
