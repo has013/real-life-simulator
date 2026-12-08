@@ -26,7 +26,7 @@ BMAT.roofp=new THREE.MeshLambertMaterial({color:0x9a4637});
 // hasta 10 plantas: cada planta (2..10) tiene sus propios materiales de techo/suelo para poder hacerlos translúcidos solo al editar esa planta
 const BMAXL=10,BLH=BWH+.25,BLS=/^(?:[2-9]|10):/,BMATL=[null,null,{r:BMAT.roof2,p:BMAT.roofp,s:new THREE.MeshLambertMaterial({color:0xc9a06a})}];
 for(let n=3;n<=BMAXL;n++)BMATL[n]={r:new THREE.MeshLambertMaterial({color:0xa24b3b}),p:new THREE.MeshLambertMaterial({color:0x9a4637}),s:new THREE.MeshLambertMaterial({color:0xc9a06a})};
-BMAT.garage=new THREE.MeshLambertMaterial({map:(()=>{const c=document.createElement('canvas');c.width=16;c.height=256;const x=c.getContext('2d');x.fillStyle='#c9ced3';x.fillRect(0,0,16,256);x.fillStyle='#8a9199';for(let q=0;q<8;q++)x.fillRect(0,q*32+29,16,3);return new THREE.CanvasTexture(c)})()});BMAT.garagef=BMAT.garage.clone();BMAT.garagef.color.set(0xffd9a0);Object.assign(BMAT,bmWallMats()); // garaje sin llave: misma persiana, más cálida
+BMAT.garage=new THREE.MeshLambertMaterial({map:(()=>{const c=document.createElement('canvas');c.width=16;c.height=256;const x=c.getContext('2d');x.fillStyle='#c9ced3';x.fillRect(0,0,16,256);x.fillStyle='#8a9199';for(let q=0;q<8;q++)x.fillRect(0,q*32+29,16,3);return new THREE.CanvasTexture(c)})()});BMAT.garagef=BMAT.garage.clone();BMAT.garagef.color.set(0xffd9a0);{const wm=bmWallMats();BMAT.wallb=wm.wallb;BMAT.wallw=wm.wallw;BMAT.wallg=wm.wallg;Object.defineProperty(BMAT,'walls',{configurable:true,enumerable:true,get(){const v=wm.stone();Object.defineProperty(BMAT,'walls',{value:v,writable:true,configurable:true,enumerable:true});return v}})} // la textura de piedra tarda ~0,6 s: se genera la primera vez que se usa // garaje sin llave: misma persiana, más cálida
 
 // ---- MUEBLES: los que compras en la tienda de muebles se colocan sobre el suelo de tu terreno (herramienta 🛋️ del modo construcción) ----
 // b.m: clave de celda ('i,j' planta 1 · '2:i,j' planta 2) → [nombre, dirección]. La dirección es hacia donde mira el frente (0 arriba, 1 derecha, 2 abajo, 3 izquierda).
@@ -101,7 +101,7 @@ function bmBy(t){if(t.by===undefined){let m=-9;const g=bmGrid(t);for(let a=0;a<=
 // Escaleras (b.s): clave de la celda de abajo → dirección de subida (0 arriba, 1 derecha, 2 abajo, 3 izquierda). Ocupan 2 celdas y dejan un hueco en el techo.
 const BDIR=[[0,-1],[1,0],[0,1],[-1,0]],YNAME=['Baldosa','Césped','Arena']; // suelo exterior: 3 tipos (R o el botón los cambia)
 // ---- ESTILOS DE PARED CON TEXTURA: las mallas no traen UV, así que se calculan en bmUV (proyección por la cara dominante, en metros del mundo: el dibujo continúa entre tramos). Texturas procedurales con semilla fija (siempre salen iguales) y repetibles ----
-const WUV={wallb:[2.7,1.35],walls:[1.5,1.5],wallw:[1,1]}; // metros que cubre cada textura (ancho, alto)
+const WUV={wallb:[2.7,1.35],walls:[2.2,2.2],wallw:[1,1]}; // metros que cubre cada textura (ancho, alto)
 function bmUV(p,su,sv){const n=p.length/3,uv=new Float32Array(n*2);for(let i=0;i+2<n;i+=3){const a=i*3,ux=p[a+3]-p[a],uy=p[a+4]-p[a+1],uz=p[a+5]-p[a+2],vx=p[a+6]-p[a],vy=p[a+7]-p[a+1],vz=p[a+8]-p[a+2],nx=Math.abs(uy*vz-uz*vy),ny=Math.abs(uz*vx-ux*vz),nz=Math.abs(ux*vy-uy*vx);for(let k=0;k<3;k++){const x=p[a+k*3],y=p[a+k*3+1],z=p[a+k*3+2];let u,v;if(nx>=ny&&nx>=nz){u=z;v=y}else if(nz>=ny){u=x;v=y}else{u=x;v=z}uv[(i+k)*2]=u/su;uv[(i+k)*2+1]=v/sv}}return uv}
 function bmWallMats(){let sd=7;const rnd=()=>(sd=sd*16807%2147483647)/2147483647,
  mk=(w,h,f,tr)=>{const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');f(x,w,h);const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=4;return new THREE.MeshLambertMaterial(tr?{map:t,transparent:true}:{map:t})},
@@ -111,15 +111,19 @@ function bmWallMats(){let sd=7;const rnd=()=>(sd=sd*16807%2147483647)/2147483647
  o.wallb=mk(512,256,(x,w,h)=>{x.fillStyle='#c4bcab';x.fillRect(0,0,w,h);const bw=w/6,bh=h/9,L=[];for(let r=0;r<9;r++){L[r]=[];for(let k=0;k<6;k++)L[r][k]=.76+rnd()*.4}
   for(let r=0;r<9;r++)for(let q=-1;q<7;q++){const l=L[r][(q+6)%6],px=q*bw+(r%2)*bw/2,py=r*bh;x.fillStyle='rgb('+Math.round(170*l)+','+Math.round(82*l)+','+Math.round(56*l)+')';x.fillRect(px+2,py+2,bw-4,bh-4);x.fillStyle='rgba(255,255,255,.10)';x.fillRect(px+2,py+2,bw-4,2);x.fillStyle='rgba(0,0,0,.16)';x.fillRect(px+2,py+bh-5,bw-4,3)}
   spk(x,w,h,2600,.09)});
- // piedra: muro rústico de mampostería, piedras naturales redondeadas (~30×25 cm) en hiladas escalonadas, con mortero oscuro entre ellas; se dibuja también desplazada un ancho/alto para que el dibujo repita sin costura
- o.walls=mk(512,512,(x,w,h)=>{x.fillStyle='#46423b';x.fillRect(0,0,w,h);const nc=5,nr=6,cw=w/nc,ch=h/nr;
-  for(let r=0;r<nr;r++)for(let q=0;q<nc;q++){const cx=q*cw+cw/2+(r%2)*cw/2+(rnd()-.5)*cw*.18,cy=r*ch+ch/2+(rnd()-.5)*ch*.2,rx=cw*(.43+rnd()*.08),ry=ch*(.4+rnd()*.1),g=.68+rnd()*.55,wm=rnd()*26-8,P=[];
-   const cr=Math.round(138*g+wm),cg=Math.round(132*g+wm*.4),cb=Math.round(122*g-wm*.5);for(let i=0;i<14;i++){const a=i/14*6.2832;P.push([Math.cos(a)*rx*(.9+rnd()*.14),Math.sin(a)*ry*(.9+rnd()*.14)])}
-   for(const dx of[-w,0,w])for(const dy of[-h,0,h]){const ox=cx+dx,oy=cy+dy;if(ox<-rx-4||ox>w+rx+4||oy<-ry-4||oy>h+ry+4)continue;
-    const gr=x.createRadialGradient(ox-rx*.3,oy-ry*.35,2,ox,oy,rx*1.15);gr.addColorStop(0,'rgb('+Math.min(255,cr+34)+','+Math.min(255,cg+32)+','+Math.min(255,cb+30)+')');gr.addColorStop(.6,'rgb('+cr+','+cg+','+cb+')');gr.addColorStop(1,'rgb('+Math.round(cr*.58)+','+Math.round(cg*.58)+','+Math.round(cb*.58)+')');
-    x.beginPath();P.forEach((p,i)=>i?x.lineTo(ox+p[0],oy+p[1]):x.moveTo(ox+p[0],oy+p[1]));x.closePath();x.fillStyle=gr;x.fill();x.strokeStyle='rgba(18,16,13,.55)';x.lineWidth=2;x.lineJoin='round';x.stroke()}}
-  spk(x,w,h,5000,.1)});
- sd=514918302; // estado del azar que tenía la madera antes de rehacer la piedra: así la madera sale exactamente igual
+ // piedra: lajas planas e irregulares (mosaico de polígonos tipo Voronoi, repetible), crema y beige con manchas ocres, juntas finas oscuras, canto algo astillado y superficie rugosa; 5×5 lajas de ~44 cm en 2,2 m
+ o.stone=()=>mk(512,512,(x,w,h)=>{const N=5,cw=w/N,ch=h/N,P=[];for(let r=0;r<N;r++)for(let q=0;q<N;q++){const k=rnd(),g=.9+rnd()*.2,t=rnd()<.34?.5+rnd()*.5:0,an=rnd()*6.283;P.push({x:(q+.5+(rnd()-.5)*.86)*cw,y:(r+.5+(rnd()-.5)*.86)*ch,R:(k<.55?198:k<.85?186:208)*g,G:(k<.55?186:k<.85?178:191)*g,B:(k<.55?160:k<.85?154:158)*g,c:Math.cos(an),s:Math.sin(an),tl:.04+rnd()*.1,ot:t,ph:rnd()*40})}
+  const lat=L=>{const a=[];for(let i=0;i<L*L;i++)a.push(rnd());return a},A1=lat(8),A2=lat(24),A3=lat(64),vn=(a,L,u,v)=>{u=u/w*L;v=v/h*L;const i=Math.floor(u),j=Math.floor(v),fu=u-i,fv=v-j,su=fu*fu*(3-2*fu),sv=fv*fv*(3-2*fv),g=(p,q)=>a[(((q%L)+L)%L)*L+(((p%L)+L)%L)];return(g(i,j)*(1-su)+g(i+1,j)*su)*(1-sv)+(g(i,j+1)*(1-su)+g(i+1,j+1)*su)*sv},
+  im=x.createImageData(w,h),D=im.data;
+  for(let py=0;py<h;py++){const cr=Math.floor(py/ch);for(let px=0;px<w;px++){const cq=Math.floor(px/cw);let d1=1e9,d2=1e9,kk=0,bx=0,by=0,cx2=0,cy2=0;
+   for(let dr=-1;dr<=1;dr++){const rr=cr+dr,oy=rr<0?-h:rr>=N?h:0;for(let dq=-1;dq<=1;dq++){const qq=cq+dq,ox=qq<0?-w:qq>=N?w:0,i=((rr+N)%N)*N+((qq+N)%N),dx=px-P[i].x-ox,dy=py-P[i].y-oy,d=dx*dx+dy*dy;if(d<d1){d2=d1;cx2=bx;cy2=by;d1=d;kk=i;bx=dx;by=dy}else if(d<d2){d2=d;cx2=dx;cy2=dy}}}
+   const S=P[kk],nb=vn(A2,24,px,py),nf=vn(A3,64,px,py),L12=Math.hypot(cx2-bx,cy2-by)||1,gap=(d2-d1)/(2*L12)+(nb-.5)*2.6; // gap = distancia real al canto de la laja (px)
+   
+   let l=1+S.tl*(bx*S.c+by*S.s)/50+(nb-.5)*.16+(nf-.5)*.14+(rnd()-.5)*.06;l*=1+.1*Math.max(0,1-Math.abs(gap-3.6)/2.2);if(gap<10)l*=1-(1-gap/10)*.12;
+   const m=Math.min(1,Math.max(0,(vn(A1,8,px+S.ph,py+S.ph*.7)*.6+vn(A2,24,px+S.ph*2,py)*.4-.43)*2.8))*S.ot;let R=S.R+(214-S.R)*m*.9,G=S.G+(152-S.G)*m*.9,B=S.B+(86-S.B)*m*.92;R*=l;G*=l;B*=l;
+   const j=Math.min(1,Math.max(0,(1.9-gap)/1.2));R+=(60-R)*j;G+=(54-G)*j;B+=(46-B)*j;const o4=(py*w+px)*4;D[o4]=R;D[o4+1]=G;D[o4+2]=B;D[o4+3]=255}}
+  x.putImageData(im,0,0)});
+ sd=514918302; // estado del azar con el que se hizo la madera que gustó: fijarlo aquí mantiene la madera idéntica aunque cambie el código de ladrillo o piedra
  // madera: 8 tablones horizontales de 12,5 cm con veta, nudos y juntas a tope
  o.wallw=mk(256,256,(x,w,h)=>{const bh=h/8;for(let r=0;r<8;r++){const l=.82+rnd()*.3,y0=r*bh;x.fillStyle='rgb('+Math.round(158*l)+','+Math.round(106*l)+','+Math.round(60*l)+')';x.fillRect(0,y0,w,bh);
    for(let i=0;i<16;i++){const gx=rnd()*w,gy=y0+3+rnd()*(bh-6),gl=50+rnd()*170;x.strokeStyle='rgba(55,30,12,'+(.1+rnd()*.18)+')';x.lineWidth=1;for(const d of[0,-w]){x.beginPath();x.moveTo(gx+d,gy);x.lineTo(gx+d+gl,gy+(rnd()-.5)*2);x.stroke()}}
