@@ -298,7 +298,9 @@ function person(shirt,o){o=o||{};const R=Math.random,pk=a=>a[R()*a.length|0],
  if(hds==='tophat'){const hc=HD.c;H.push(pCyl(.09,.095,.2,hc,0,.37,0),pCyl(.1,.1,.035,0x8a1f2b,0,.29,0),pCyl(.16,.16,.012,hc,0,.272,0,1,1,1.04))}
  if(hds==='crown'){const gc=HD.c;H.push(pCyl(.1,.088,.06,gc,0,.32,0,1,1,1.02));for(let k=0;k<6;k++){const an=k*Math.PI/3;H.push(pCyl(0,.026,.07,gc,Math.sin(an)*.094,.385,Math.cos(an)*.094*1.02),pSph(.011,k%2?0x3a9ad9:0xd62828,Math.sin(an)*.095,.325,Math.cos(an)*.097))}}
  if(o.eyes){const lc=o.eyes.c,fr=0x0a0a0a;[-1,1].forEach(s=>{H.push(pBx(.056,.042,.01,fr,s*.04,.205,.1155),pBx(.05,.036,.012,lc,s*.04,.205,.119),pBx(.008,.008,.12,fr,s*.095,.208,.05))});H.push(pBx(.02,.008,.012,fr,0,.212,.1165))}
- const headG=new THREE.Group();headG.position.y=.58;headG.add(mergeMesh(H));up.add(headG);
+ const headG=new THREE.Group();headG.position.y=.58;headG.add(mergeMesh(H));
+ // párpados: dos tapas del color de la piel, ocultas; animPerson las muestra un instante para parpadear
+ const lids=mergeMesh([pBx(.05,.036,.012,skin,.04,.205,.105),pBx(.05,.036,.012,skin,-.04,.205,.105)]);lids.visible=false;headG.add(lids);up.add(headG);
  // brazos
  const mkArm=s=>{const a=new THREE.Group();a.position.set(s*(sh+.025),.52,0);a.rotation.z=s*.07;
   a.add(mergeMesh(lng?[pCyl(.052+jj,.044+jj,.28,tc,0,-.14,0),pSph(.045+jj,tc,0,-.28,0)]:[pCyl(.052,.046,.17,tc,0,-.085,0),pCyl(.046,.041,.115,skin,0,-.2275,0),pSph(.043,skin,0,-.28,0)]));
@@ -312,12 +314,17 @@ function person(shirt,o){o=o||{};const R=Math.random,pk=a=>a[R()*a.length|0],
  const mkLeg=s=>{const l=new THREE.Group();l.position.set(s*.09,-.02,0);
   l.add(mergeMesh(shorts?[pCyl(.09,.084,.22,pants,0,-.11,0),pCyl(.085,.085,.02,shade(pants,.88),0,-.22,0),pCyl(.0775,.066,.24,skin,0,-.34,0),pSph(.066,skin,0,-.46,0)]:[pCyl(.088,.066,.46,pants,0,-.23,0),pSph(.066,pants,0,-.46,0)]));
   const k=new THREE.Group();k.position.y=-.46;
-  const K=[pCyl(.064,.05,.41,shorts?skin:pants,0,-.205,0),pBx(.1,.06,.26,shoe,0,-.43,.05),pSph(.052,shoe,0,-.425,.16,.95,.75,1.1),pBx(.104,.014,.27,sole,0,-.453,.05)];
-  if(acc)K.push(pBx(.104,.04,.06,acc,0,-.43,-.045));
+  const K=[pCyl(.064,.05,.41,shorts?skin:pants,0,-.205,0)];
   if(o.feet&&o.feet.boot){const bh=o.feet.boot;K.push(pCyl(.07,.062,bh,shoe,0,-.41+bh/2,0),pCyl(.073,.073,.02,shade(shoe,.8),0,-.41+bh,0))}
-  k.add(mergeMesh(K));l.add(k);hips.add(l);return[l,k]};
- const[lP,kP]=mkLeg(1),[lM,kM]=mkLeg(-1);
- g.userData.P={hips,up,headG,aP,aM,eP,eM,lP,lM,kP,kM,amp:0,mode:0,pm:1,mw:0,ph0:R()*6.28};
+  k.add(mergeMesh(K));
+  // pie: grupo aparte con el eje en el tobillo (y=-.41 respecto a la rodilla) para poder flexionarlo al andar
+  const ft=new THREE.Group();ft.position.y=-.41;
+  const FT=[pBx(.1,.06,.26,shoe,0,-.02,.05),pSph(.052,shoe,0,-.015,.16,.95,.75,1.1),pBx(.104,.014,.27,sole,0,-.043,.05)];
+  if(acc)FT.push(pBx(.104,.04,.06,acc,0,-.02,-.045));
+  ft.add(mergeMesh(FT));k.add(ft);
+  l.add(k);hips.add(l);return[l,k,ft]};
+ const[lP,kP,fP]=mkLeg(1),[lM,kM,fM]=mkLeg(-1);
+ g.userData.P={hips,up,headG,aP,aM,eP,eM,lP,lM,kP,kM,fP,fM,lids,amp:0,mode:0,pm:1,mw:0,ph0:R()*6.28};
  if(!o.fixed)g.scale.setScalar(.94+R()*.12);
  if(!o.noIdle)IDLERS.push(g);
  if(o.mine)MINE.push(g);
@@ -333,15 +340,31 @@ const POSE={1:{hy:.54,th:-1.5,kn:1.5,ar:-.45,el:-.95,lean:.04,hd:0},2:{hy:.54,th
 function setSit(g,on){const u=g.userData.P;if(u){u.mode=on?1:0;if(on)u.pm=1}}
 function animPerson(g,ph,amp,dt){const u=g.userData.P;if(!u)return;const k=Math.min(1,10*dt),t=performance.now()/1000+u.ph0;
  u.amp+=(amp-u.amp)*k;u.mw+=((u.mode?1:0)-u.mw)*k;if(u.mode)u.pm=u.mode;
- const a=u.amp,w=u.mw,p=POSE[u.pm],s=Math.sin(ph),c=Math.cos(ph),c2=-c,L=(x,y)=>x+(y-x)*w,q=1-Math.min(1,a);
- u.hips.position.y=L(.94,p.hy);
- u.lP.rotation.x=L(-s*.65*a,p.th);u.lM.rotation.x=L(s*.65*a,p.th);
- u.kP.rotation.x=L(Math.max(0,c)*.95*a+.04*a,p.kn);u.kM.rotation.x=L(Math.max(0,c2)*.95*a+.04*a,p.kn);
+ const a=u.amp,w=u.mw,p=POSE[u.pm],s=Math.sin(ph),c=Math.cos(ph),c2=-c,L=(x,y)=>x+(y-x)*w,ww=1-w,q=(1-Math.min(1,a))*ww,
+ // reposo: el peso pasa despacio de una pierna a otra (sw>0: sobre la pierna P; sw<0: sobre la M)
+ sw=Math.sin(t*.42+Math.sin(t*.13)*1.5),hx=sw*.022*q,fi=sw*.045*q,rP=Math.max(0,-sw)*q,rM=Math.max(0,sw)*q;
+ // cadera: baja un poco al apoyar los dos pies, gira y se inclina hacia la pierna de apoyo (andar) o hacia donde carga el peso (reposo)
+ u.hips.position.y=L(.94-.03*a*s*s,p.hy);
+ u.hips.position.x=ww*(-c*.012*a)+hx;
+ u.hips.rotation.y=ww*(-s*.10*a);
+ u.hips.rotation.z=ww*(-c*.03*a)+fi;
+ // piernas (la cadera se inclina, las piernas se contrarrestan para que los pies no se muevan en reposo)
+ const tP=L(-s*.65*a-rP*.07,p.th),tM=L(s*.65*a-rM*.07,p.th),
+  nP=L(Math.max(0,c)*.95*a+.04*a+rP*.12,p.kn),nM=L(Math.max(0,c2)*.95*a+.04*a+rM*.12,p.kn);
+ u.lP.rotation.x=tP;u.lM.rotation.x=tM;u.lP.rotation.z=-fi;u.lM.rotation.z=-fi;
+ u.lP.position.x=.09-hx;u.lM.position.x=-.09-hx;
+ u.kP.rotation.x=nP;u.kM.rotation.x=nM;
+ // pies: planos al apoyar, con la punta hacia abajo al empujar y el talón primero al pisar
+ u.fP.rotation.x=-(tP+nP)*.8+Math.max(0,tP)*.3;u.fM.rotation.x=-(tM+nM)*.8+Math.max(0,tM)*.3;
+ // brazos y tronco
  u.aP.rotation.x=L(s*.55*a+Math.sin(t*1.3)*.03*q,p.ar);u.aM.rotation.x=L(-s*.55*a+Math.sin(t*1.3+1.7)*.03*q,p.ar);
  u.eP.rotation.x=L(-(.18+a*(.25-.2*s)),p.el);u.eM.rotation.x=L(-(.18+a*(.25+.2*s)),p.el);
- u.up.rotation.x=L(.05*a,p.lean);u.up.rotation.y=L(s*.12*a,0);
+ u.up.rotation.x=L(.05*a+.04*Math.max(0,a-1),p.lean);u.up.rotation.y=L(s*.22*a,0);u.up.rotation.z=-.6*u.hips.rotation.z;
  u.up.scale.set(1,1+.006*Math.sin(t*1.8),1+.012*Math.sin(t*1.8));
- u.headG.rotation.x=L(0,p.hd);u.headG.rotation.y=L(-s*.12*a+Math.sin(t*.45)*.28*q,0)}
+ // cabeza: estable al andar (compensa el giro de cadera y hombros) y con un leve cabeceo
+ u.headG.rotation.x=L(.02*a*Math.cos(2*ph),p.hd);u.headG.rotation.y=L(-s*.12*a+Math.sin(t*.45)*.28*q,0);
+ // parpadeo: cada ~3,7 s y, a veces, uno doble a los ~5,9 s
+ if(u.lids)u.lids.visible=(t%3.7)<.13||(t%5.9)<.12}
 
 // =================================================================================================
 // 3. COCHES
