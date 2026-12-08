@@ -17,9 +17,11 @@ const GHOLE={city:[{x0:137,x1:141,z0:126,z1:130}],sea:[]},
 const mkPlane=(x0,x1,z0,z1,c,y,hk)=>{const m=new THREE.Mesh(mkShapeG(x0,x1,z0,z1,GHOLE[hk]||[]),mat(c));m.rotation.x=-Math.PI/2;m.position.y=y;m.userData.gh=[x0,x1,z0,z1,hk];scene.add(m);return m};
 function planeHoles(m){const u=m.userData.gh;m.geometry.dispose();m.geometry=mkShapeG(u[0],u[1],u[2],u[3],GHOLE[u[4]]||[])} // rehace un plano con los huecos actuales
 // caja con un hueco rectangular (se parte en hasta 4 cajas alrededor del hueco h)
-function boxHole(x,y,z,w,h,d,c,hl){const X0=x-w/2,X1=x+w/2,Z0=z-d/2,Z1=z+d/2,B=(a,b,e,f)=>{if(b-a>.01&&f-e>.01)box((a+b)/2,y,(e+f)/2,b-a,h,f-e,c,false)};
- B(X0,hl.x0,Z0,Z1);B(hl.x1,X1,Z0,Z1);B(hl.x0,hl.x1,Z0,hl.z0);B(hl.x0,hl.x1,hl.z1,Z1)}
-mkPlane(-14,270,-14,270,0x3d3d40,0,'city');
+function boxHole(x,y,z,w,h,d,c,hl){const X0=x-w/2,X1=x+w/2,Z0=z-d/2,Z1=z+d/2,B=(a,b,e,f)=>{if(b-a>.01&&f-e>.01)L.push(box((a+b)/2,y,(e+f)/2,b-a,h,f-e,c,false))},L=[];
+ B(X0,hl.x0,Z0,Z1);B(hl.x1,X1,Z0,Z1);B(hl.x0,hl.x1,Z0,hl.z0);B(hl.x0,hl.x1,hl.z1,Z1);return L}
+mkPlane(-14,270,-14,270,0x3d3d40,0,'city').material=txMat(0x3d3d40,1);
+// acera con textura: se quita la marca de estático para que conserve su material
+const SWM=txMat(0xb9b6ad,2),sw=m=>{delete m.userData.st};
 const TERR={}; // malla del terreno: TERR.cut(huecos) quita las celdas de 4x4 m que tocan esos rectángulos
 (function(){const T0=LAND0-22,T1=LAND1+22,S=4,n=(T1-T0)/S,vs=n+1,pos=new Float32Array(vs*vs*3),col=new Float32Array(vs*vs*3),idx=[],gr=[.353,.49,.29],sa=[.847,.776,.565],inC=(x,z)=>x>=-14&&x+S<=N*P&&z>=-14&&z+S<=N*P;
 for(let j=0;j<vs;j++)for(let i=0;i<vs;i++){const x=T0+i*S,z=T0+j*S,h=heightAt(x,z),k=(j*vs+i)*3,e=Math.max(-14-x,x-N*P,-14-z,z-N*P,0),w=clamp((10-isl(x,z))/6,0,1),rk=clamp((h-48)/30,0,1),sn=clamp((h-104)/10,0,1),sh=.95+clamp(h/5,0,1)*.18;
@@ -64,7 +66,7 @@ function makeParking(bx,bz){
  const colB=(x0,x1,z0,z1,y0,y1,both)=>{colliders.push({x0,x1,z0,z1,y0,y1,on:true,car:true});if(both)colliders.push({x0,x1,z0,z1,y0,y1,on:true})};
  const slab=(a,b,c,d,y,h,col)=>box(bx+(a+b)/2,y,bz+(c+d)/2,b-a,h,d-c,col,false);
  const wall=(a,b,c,d)=>{slab(a,b,c,d,-8.3,8,0x8d8d8d);colB(bx+a,bx+b,bz+c,bz+d,-8.4,-.3,true)};
- [[0,3,0,40],[37,40,0,40],[3,8,0,3],[14,37,0,3],[3,37,37,40]].forEach(r=>slab(r[0],r[1],r[2],r[3],0,G,0xb9b6ad));
+ [[0,3,0,40],[37,40,0,40],[3,8,0,3],[14,37,0,3],[3,37,37,40]].forEach(r=>sw(slab(r[0],r[1],r[2],r[3],0,G,SWM)));
  [[3,37,16,37],[3,8,3,16],[14,37,3,16]].forEach(r=>{slab(r[0],r[1],r[2],r[3],-.3,G+.3,0xc4bfb3);const q={x0:bx+r[0],x1:bx+r[1],z0:bz+r[2],z1:bz+r[3]};
   colliders.push(Object.assign({y0:-.3,y1:9,on:true,car:true},q));colliders.push(Object.assign({y0:-.3,y1:G,on:true},q));FLOORS.push(Object.assign({y:G},q))});
  wall(2.4,3,2.4,37.6);wall(37,37.6,2.4,37.6);wall(3,37,37,37.6);wall(3,8,2.4,3);wall(14,37,2.4,3);
@@ -109,7 +111,7 @@ function updFountain(t){if(!SPR)return;const u=SPR.userData;
  SPR.geometry.attributes.position.needsUpdate=true}
 const GAS=[[0,1],[3,2]],PUMPS=[],PRICE=2;
 function makeGas(x0,z0){const X=a=>x0+a,Z=a=>z0+a,S=SHOPS.gas,cb=(x,z,w,d,h,foot)=>{const o={x0:x-w/2,x1:x+w/2,z0:z-d/2,z1:z+d/2,y1:h,on:true};colliders.push(Object.assign({car:true},o));if(foot)colliders.push(o)};
- box(X(20),0,Z(20),40,G,40,0xb9b6ad,false);box(X(20),G,Z(27),34,.03,20,0x4a4a4e,false);
+ sw(box(X(20),0,Z(20),40,G,40,SWM,false));box(X(20),G,Z(27),34,.03,20,0x4a4a4e,false);
  const dr=hollow(X(20),Z(10),18,14,3.8,1,S.wall,3.2,S.floor),zf=Z(17);dr.shop='gas';sign(S.n,X(20),G+3,zf,5,1,S.c);shopIn('gas',X(20),Z(10),1,18,14,zf);
  PLACES.push({x:X(20),z:Z(21),key:'gas',l:'G',c:S.col});colliders.push({x0:X(11),x1:X(29),z0:Z(3),z1:Z(17),y1:9,car:true,on:true});BLD.push([X(3),Z(17),34,20,'#6e6e72']);
  box(X(20),G+4,Z(28.5),30,1.4,15,0xe8e8e8,false);box(X(20),G+4,Z(28.5),30.2,.45,15.2,0xc62828,false);
@@ -133,8 +135,8 @@ function place(t,px,pz,fz){if(t==='house')house(px,pz,fz);else if(t==='apt')apt(
 for(let i=0;i<N;i++)for(let j=0;j<N;j++){const x0=i*P,z0=j*P;
  if(i==PKI&&j==PKJ){makeParking(x0,z0);continue}
  if(GAS.some(g=>g[0]==i&&g[1]==j)){si+=4;makeGas(x0,z0);continue}
- if(i==2&&j==2){boxHole(x0+20,0,z0+20,40,G,40,0xb9b6ad,GHOLE.city[0]);colliders.push({x0:x0+3,x1:x0+37,z0:z0+3,z1:z0+37,y1:9,car:true,on:true});makePlaza(x0,z0);continue}
- box(x0+20,0,z0+20,40,G,40,0xb9b6ad,false);colliders.push({x0:x0+3,x1:x0+37,z0:z0+3,z1:z0+37,y1:9,car:true,on:true});
+ if(i==2&&j==2){boxHole(x0+20,0,z0+20,40,G,40,SWM,GHOLE.city[0]).forEach(sw);colliders.push({x0:x0+3,x1:x0+37,z0:z0+3,z1:z0+37,y1:9,car:true,on:true});makePlaza(x0,z0);continue}
+ sw(box(x0+20,0,z0+20,40,G,40,SWM,false));colliders.push({x0:x0+3,x1:x0+37,z0:z0+3,z1:z0+37,y1:9,car:true,on:true});
  const sp=(i==1&&j==1)?'super':(i==3&&j==3)?'dealer':null;
  for(let b=0;b<2;b++){const fz=b?1:-1,pz=z0+3+b*17+8.5;
   if(sp&&b==0){shop(sp,x0+20,pz,fz,33.5);continue}
