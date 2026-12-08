@@ -150,15 +150,37 @@ function box(x,y,z,w,h,d,c,solid,parent){
  if(solid)colliders.push({x0:x-w/2,x1:x+w/2,z0:z-d/2,z1:z+d/2,y0:y,y1:y+h,on:true});if(!parent&&y+h>G+.6&&(w>=.8||d>=.8||h>=2))HB.push({x0:x-w/2,x1:x+w/2,z0:z-d/2,z1:z+d/2,y0:y,y1:y+h});return m}
 function part(geo,c,x,y,z,parent){const m=new THREE.Mesh(geo,mat(c));m.position.set(x,y,z);parent.add(m);return m}
 const EMT=[],WINM=[],EMM=new Map();
-function mkTex(wall,win,brick){const S=128,mk=()=>{const c=document.createElement('canvas');c.width=c.height=S;return c},c=mk(),g=c.getContext('2d'),R=Math.random;
- g.fillStyle=wall;g.fillRect(0,0,S,S);for(let i=0;i<900;i++){g.fillStyle='rgba('+(R()<.5?'0,0,0':'255,255,255')+','+(.02+R()*.05)+')';g.fillRect(R()*S,R()*S,1+R()*2,1+R()*2)}
- if(brick){g.strokeStyle='rgba(0,0,0,.18)';g.lineWidth=1;for(let y=0;y<S;y+=8){g.beginPath();g.moveTo(0,y);g.lineTo(S,y);g.stroke();for(let x=(y/8%2)*8;x<S;x+=16){g.beginPath();g.moveTo(x,y);g.lineTo(x,y+8);g.stroke()}}}
- g.fillStyle='rgba(0,0,0,.28)';g.fillRect(24,18,80,76);g.fillStyle='#e8e4da';g.fillRect(26,20,76,72);
- const gr=g.createLinearGradient(0,25,0,87);gr.addColorStop(0,'#9db8cc');gr.addColorStop(.55,win);gr.addColorStop(1,win);g.fillStyle=gr;g.fillRect(31,25,66,62);
- g.fillStyle='#e8e4da';g.fillRect(62,25,4,62);g.fillRect(31,54,66,3);g.fillStyle='rgba(255,255,255,.22)';g.beginPath();g.moveTo(31,25);g.lineTo(60,25);g.lineTo(31,70);g.fill();g.fillStyle='rgba(0,0,0,.25)';g.fillRect(24,94,80,5);
- const e=mk(),h=e.getContext('2d');h.fillStyle='#000';h.fillRect(0,0,S,S);for(const q of[[31,25,31,29],[66,25,31,29],[31,57,31,30],[66,57,31,30]])if(R()<.7){h.fillStyle=R()<.5?'#ffd9a0':'#ffeccc';h.fillRect(q[0],q[1],q[2],q[3])}
- const t=new THREE.CanvasTexture(c),te=new THREE.CanvasTexture(e);for(const x of[t,te]){x.wrapS=x.wrapT=THREE.RepeatWrapping;x.anisotropy=4}EMT.push(te);EMM.set(c,te);return t}
-const TEX=[['#c9b79c','#3b556b'],['#b5654a','#2e3f52'],['#d8d2c4','#44627a'],['#8f9aa6','#26384a'],['#e0c27a','#3b556b'],['#a7b8a0','#2e4a5e']].map((a,i)=>mkTex(a[0],a[1],i===1));
+// fachadas: cada casilla son 4x4 m (se dibuja en 128 unidades, a 256 px). st = tipo de ventana, 0 a 5
+function mkTex(wall,win,brick,st){const S=128,mk=()=>{const c=document.createElement('canvas');c.width=c.height=S*2;const g=c.getContext('2d');g.scale(2,2);return[c,g]},[c,g]=mk(),[e,h]=mk(),R=Math.random,
+ F=(x,y,w,d,col)=>{g.fillStyle=col;g.fillRect(x,y,w,d)};
+ F(0,0,S,S,wall);
+ if(brick){F(0,0,S,S,'#cdbfae');for(let r=0;r<21;r++){const y=r*S/21,o=r%2*8;for(let x=0;x<S;x+=16){const col=R()<.5?'rgba(0,0,0,':'rgba(255,220,180,',al=R()*.18+')';
+   for(const xx of[x+o,x+o-S]){F(xx+.6,y+.6,14.8,S/21-1.2,wall);F(xx+.6,y+.6,14.8,S/21-1.2,col+al)}}}}
+ // grano del enfoscado
+ for(let i=0;i<2600;i++)F(R()*S,R()*S,.5+R(),.5+R(),'rgba('+(R()<.5?'0,0,0':'255,255,255')+','+(.03+R()*.07)+')');
+ // ventana: [x,y,ancho,alto,hojas]
+ const[x,y,w,d,n]=[[34,24,60,68,2],[38,24,52,70,2],[36,22,56,94,2],[10,32,108,56,4],[42,24,44,70,2],[24,22,80,76,3]][st],
+  frame=st===3?'#4a525a':st===4?'#7a5236':'#ece8de';
+ F(x-6,y-6,w+12,d+12,'rgba(0,0,0,.22)');
+ if(st===1){F(x-8,y-12,w+16,8,'#d9cdb8');F(x+w/2-4,y-14,8,12,'#c4b69e')} // dintel de piedra
+ if(st===5){g.fillStyle=frame;g.beginPath();g.moveTo(x-8,y-5);g.lineTo(x+w/2,y-18);g.lineTo(x+w+8,y-5);g.fill()} // frontón
+ F(x-4,y-4,w+8,d+8,frame);
+ const gr=g.createLinearGradient(0,y,0,y+d);gr.addColorStop(0,'#a9c3d6');gr.addColorStop(.6,win);gr.addColorStop(1,'#1c2936');F(x,y,w,d,gr);
+ h.fillStyle='#000';h.fillRect(0,0,S,S);
+ for(let i=0;i<n;i++){const px=x+i*w/n;if(R()<.65){h.fillStyle=R()<.5?'#ffd9a0':'#ffeccc';h.fillRect(px+1,y+1,w/n-2,d-2)}
+  if(i)F(px-1.5,y,3,d,frame)}
+ if(st!==3)F(x,y+d*.3,w,2,frame);
+ g.fillStyle='rgba(255,255,255,.18)';g.beginPath();g.moveTo(x,y);g.lineTo(x+w*.45,y);g.lineTo(x,y+d*.65);g.fill();
+ if(st===0){const ph=14+R()*10;F(x,y,w,ph,'#b9b2a2');for(let k=y+3;k<y+ph;k+=3)F(x,k,w,.8,'rgba(0,0,0,.3)');h.fillStyle='#000';h.fillRect(x,y,w,ph)} // persiana
+ if(st===4)for(const sx of[x-22,x+w+4]){F(sx,y-2,18,d+4,'#4f7358');for(let k=y+2;k<y+d;k+=4)F(sx+2,k,14,1.4,'rgba(0,0,0,.35)')} // contraventanas
+ if(st===2){F(x-14,y+d,w+28,6,'#b8b2a6');F(x-14,y+d+6,w+28,3,'rgba(0,0,0,.3)'); // balcón
+  const bar='#2c3036';F(x-12,y+d-28,w+24,3,bar);for(let k=x-12;k<=x+w+11;k+=7){F(k,y+d-28,1.4,28,bar);h.fillStyle='#000';h.fillRect(k,y+d-28,1.4,28)}}
+ else{F(x-8,y+d+4,w+16,5,'#d6d0c2');F(x-8,y+d+9,w+16,3,'rgba(0,0,0,.3)');
+  for(const sx of[x-6,x+w+3])F(sx,y+d+12,3,6+R()*10,'rgba(0,0,0,.1)')} // alféizar y chorretones
+ // cornisa entre plantas
+ F(0,S-8,S,5,st===3?'#aab2ba':'#ddd6c6');F(0,S-8,S,1.2,'rgba(255,255,255,.5)');F(0,S-3,S,3,'rgba(0,0,0,.3)');
+ const t=new THREE.CanvasTexture(c),te=new THREE.CanvasTexture(e);for(const q of[t,te]){q.wrapS=q.wrapT=THREE.RepeatWrapping;q.anisotropy=4}EMT.push(te);EMM.set(c,te);return t}
+const TEX=[['#c9b79c','#3b556b'],['#b5654a','#2e3f52'],['#d8d2c4','#44627a'],['#8f9aa6','#26384a'],['#e0c27a','#3b556b'],['#a7b8a0','#2e4a5e']].map((a,i)=>mkTex(a[0],a[1],i===1,i));
 function sign(text,x,y,z,w,fz,col){const c=document.createElement('canvas');c.width=256;c.height=64;const g=c.getContext('2d');
  g.fillStyle=col;g.fillRect(0,0,256,64);g.fillStyle='#fff';g.font='bold 30px sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(text,128,34,244);
  const m=new THREE.Mesh(new THREE.PlaneGeometry(w,w/4),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c)}));
