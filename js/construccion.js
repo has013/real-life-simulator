@@ -218,7 +218,9 @@ function bmRebuild(t){
    for(let a=0;a<w;a++)for(let c=0;c<hh;c++)used.add((i+a)+','+(j+c));
    bmPitch(AU[n],g.ox+i*C-OV,g.oz+j*C-OV,g.ox+(i+w)*C+OV,g.oz+(j+hh)*C+OV,yL(n)+BWH+.25,ty)}}}
  // aristas (paredes, puertas, ventanas) de una planta: yb = altura del suelo de esa planta, AA = mallas donde se dibujan, pfx = prefijo de la clave de las puertas
- const edge=(k,ty,yb,AA,pfx,ex)=>{ex=ex||0;const wm='W',wn_=pfx?parseInt(pfx):1,wins=c=>(wn_===1?b.f.has(c):bmL(b,wn_-1).r.has(c))||bmL(b,wn_).r.has(c),wcs=bmEC(k),wdd=bmWD((b.wt&&b.wt.get(pfx+k))||0),wsn=c=>WTN[wins(c)?wdd[1]:wdd[0]],wk=[wsn(wcs[0]),wsn(wcs[1]),WTN[wdd[0]]]; // wk: estilo de la cara oeste/norte, de la este/sur y de los cantos; cada cara usa el estilo interior si su casilla tiene suelo o techo, y el exterior si noconst p=k.split(','),hz=p[0]==='h',i=+p[1],j=+p[2],cx=hz?g.ox+(i+.5)*C:g.ox+i*C,cz=hz?g.oz+j*C:g.oz+(j+.5)*C,
+ const edge=(k,ty,yb,AA,pfx,ex)=>{ex=ex||0;const wm='W',wn_=pfx?parseInt(pfx):1,wins=c=>(wn_===1?b.f.has(c):bmL(b,wn_-1).r.has(c))||bmL(b,wn_).r.has(c),wcs=bmEC(k),wdd=bmWD((b.wt&&b.wt.get(pfx+k))||0),wsn=c=>WTN[wins(c)?wdd[1]:wdd[0]],wk=[wsn(wcs[0]),wsn(wcs[1]),WTN[wdd[0]]];
+   // wk: estilo de la cara oeste/norte, de la este/sur y de los cantos; cada cara usa el estilo interior si su casilla tiene suelo o techo, y el exterior si no
+  const p=k.split(','),hz=p[0]==='h',i=+p[1],j=+p[2],cx=hz?g.ox+(i+.5)*C:g.ox+i*C,cz=hz?g.oz+j*C:g.oz+(j+.5)*C,
    cl=(x0,x1,z0,z1)=>col(x0,x1,z0,z1,yb-.3,yb+BWH);
   // tramo de la arista entre a y bb (medidos desde su centro), con su altura y material; solid → colisión
   const seg=(a,bb,y0,h,m,solid,th)=>{const ea=a<=-C/2+.01?T/2:0,eb=bb>=C/2-.01?T/2:0,len=bb-a+ea+eb,mid=(a+bb)/2+(eb-ea)/2,w=th||T;
