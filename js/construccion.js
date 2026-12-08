@@ -133,6 +133,8 @@ function bmSTex(roof,v){const c=document.createElement('canvas');c.width=c.heigh
  const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=4;return t}
 // material de «floor#2», «roof#1»… de la planta n (se crea la primera vez que se usa)
 function bmSMat(m,n){const q=m+'@'+n;let e=BSM.get(q);if(!e){const[base,v]=m.split('#'),roof=base.startsWith('roof'),o={map:bmSTex(roof,+v)};if(base==='floor')Object.assign(o,{polygonOffset:true,polygonOffsetFactor:-6,polygonOffsetUnits:-6});BSM.set(q,e={mt:new THREE.MeshLambertMaterial(o),base,n})}return e.mt}
+// losa de techo o de piso de arriba: la cara de abajo (lo que se ve desde la habitación) va aparte, lisa y clara
+function bmCeil(bot,top,cx,y0,cz,w,h,d){const U=BUNIT;for(let i=0;i<U.length;i+=9){const o=U[i+1]<0&&U[i+4]<0&&U[i+7]<0?bot:top;for(let q=0;q<9;q+=3)o.push(U[i+q]*w+cx,U[i+q+1]*h+y0+h/2,U[i+q+2]*d+cz)}}
 function bmWallMats(){let sd=7;const rnd=()=>(sd=sd*16807%2147483647)/2147483647,
  mk=(w,h,f,tr)=>{const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');f(x,w,h);const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=4;return new THREE.MeshLambertMaterial(tr?{map:t,transparent:true}:{map:t})},
  spk=(x,w,h,n,a)=>{for(let i=0;i<n;i++){x.fillStyle=rnd()<.5?'rgba(0,0,0,'+a+')':'rgba(255,255,255,'+a*.7+')';x.fillRect(rnd()*w,rnd()*h,1+rnd()*2,1+rnd()*2)}};
@@ -235,7 +237,7 @@ function bmRebuild(t){
  // techo de cada planta = suelo de la siguiente (se puede pisar desde arriba). Si encima hay algo de la planta siguiente se dibuja como suelo de madera.
  for(let n=1;n<=BMAXL;n++){const Ln=bmL(b,n),Lu=n<BMAXL?bmL(b,n+1):BEMPTY,us=new Set(Lu.r),AA=n===1?A:AU[n],yt=yL(n)+BWH;for(const k of Lu.e.keys())bmEC(k).forEach(c=>us.add(c));
   for(const k of Ln.r){const[i,j]=k.split(',').map(Number),cx=g.ox+(i+.5)*C,cz=g.oz+(j+.5)*C,u=us.has(k);
-   bmBox(bmSA(AA,u?'slab':(n===1?'roof':'roof2'),u?bmSG(b,'ft',n+1,k):bmSG(b,'cs',n,k)),cx,yt,cz,u?C:C+.3,.25,u?C:C+.3);col(cx-C/2,cx+C/2,cz-C/2,cz+C/2,yt,yt+.25,true);
+   bmCeil(AA.wall,bmSA(AA,u?'slab':(n===1?'roof':'roof2'),u?bmSG(b,'ft',n+1,k):bmSG(b,'cs',n,k)),cx,yt,cz,u?C:C+.3,.25,u?C:C+.3);col(cx-C/2,cx+C/2,cz-C/2,cz+C/2,yt,yt+.25,true);
    if(n<BMAXL&&!Ln.rt.has(k)){const f={x0:cx-C/2,x1:cx+C/2,z0:cz-C/2,z1:cz+C/2,y:yL(n+1)};FLOORS.push(f);t._fl.push(f)}}}
  // techos inclinados (plantas 2-5): se agrupan las celdas contiguas del mismo tipo en rectángulos y cada rectángulo lleva un solo tejado
  for(let n=2;n<=BMAXL;n++){const Ln=bmL(b,n);if(!Ln.r.size)continue;for(const ty of[1,2])for(let sv=0;sv<CSN.length;sv++){const set=new Set(),used=new Set(),OV=.35;for(const k of Ln.r)if(Ln.rt.get(k)===ty&&bmSG(b,'cs',n,k)===sv)set.add(k);if(!set.size)continue;
