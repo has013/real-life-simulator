@@ -26,7 +26,7 @@ BMAT.roofp=new THREE.MeshLambertMaterial({color:0x9a4637});
 // hasta 10 plantas: cada planta (2..10) tiene sus propios materiales de techo/suelo para poder hacerlos translúcidos solo al editar esa planta
 const BMAXL=10,BLH=BWH+.25,BLS=/^(?:[2-9]|10):/,BMATL=[null,null,{r:BMAT.roof2,p:BMAT.roofp,s:new THREE.MeshLambertMaterial({color:0xc9a06a})}];
 for(let n=3;n<=BMAXL;n++)BMATL[n]={r:new THREE.MeshLambertMaterial({color:0xa24b3b}),p:new THREE.MeshLambertMaterial({color:0x9a4637}),s:new THREE.MeshLambertMaterial({color:0xc9a06a})};
-BMAT.garage=new THREE.MeshLambertMaterial({map:(()=>{const c=document.createElement('canvas');c.width=16;c.height=256;const x=c.getContext('2d');x.fillStyle='#c9ced3';x.fillRect(0,0,16,256);x.fillStyle='#8a9199';for(let q=0;q<8;q++)x.fillRect(0,q*32+29,16,3);return new THREE.CanvasTexture(c)})()});BMAT.garagef=BMAT.garage.clone();BMAT.garagef.color.set(0xffd9a0);BMAT.wallb=new THREE.MeshLambertMaterial({color:0xa9553a});BMAT.walls=new THREE.MeshLambertMaterial({color:0x8d9096});BMAT.wallw=new THREE.MeshLambertMaterial({color:0x9c6b3c});BMAT.wallg=new THREE.MeshLambertMaterial({color:0xa9dcf2,transparent:true,opacity:.35}); // garaje sin llave: misma persiana, más cálida
+BMAT.garage=new THREE.MeshLambertMaterial({map:(()=>{const c=document.createElement('canvas');c.width=16;c.height=256;const x=c.getContext('2d');x.fillStyle='#c9ced3';x.fillRect(0,0,16,256);x.fillStyle='#8a9199';for(let q=0;q<8;q++)x.fillRect(0,q*32+29,16,3);return new THREE.CanvasTexture(c)})()});BMAT.garagef=BMAT.garage.clone();BMAT.garagef.color.set(0xffd9a0);Object.assign(BMAT,bmWallMats()); // garaje sin llave: misma persiana, más cálida
 
 // ---- MUEBLES: los que compras en la tienda de muebles se colocan sobre el suelo de tu terreno (herramienta 🛋️ del modo construcción) ----
 // b.m: clave de celda ('i,j' planta 1 · '2:i,j' planta 2) → [nombre, dirección]. La dirección es hacia donde mira el frente (0 arriba, 1 derecha, 2 abajo, 3 izquierda).
@@ -100,6 +100,31 @@ function bmBy(t){if(t.by===undefined){let m=-9;const g=bmGrid(t);for(let a=0;a<=
 // Segunda planta: el techo de la planta 1 (b.r) hace de suelo de la planta 2 (se puede pisar). En la planta 2: paredes/puertas/ventanas (b.e2) y techo (b.r2).
 // Escaleras (b.s): clave de la celda de abajo → dirección de subida (0 arriba, 1 derecha, 2 abajo, 3 izquierda). Ocupan 2 celdas y dejan un hueco en el techo.
 const BDIR=[[0,-1],[1,0],[0,1],[-1,0]],YNAME=['Baldosa','Césped','Arena']; // suelo exterior: 3 tipos (R o el botón los cambia)
+// ---- ESTILOS DE PARED CON TEXTURA: las mallas no traen UV, así que se calculan en bmUV (proyección por la cara dominante, en metros del mundo: el dibujo continúa entre tramos). Texturas procedurales con semilla fija (siempre salen iguales) y repetibles ----
+const WUV={wallb:[1.35,.675],walls:[1.6,1.6],wallw:[1,1],wallg:[1,1.15]}; // metros que cubre cada textura (ancho, alto)
+function bmUV(p,su,sv){const n=p.length/3,uv=new Float32Array(n*2);for(let i=0;i+2<n;i+=3){const a=i*3,ux=p[a+3]-p[a],uy=p[a+4]-p[a+1],uz=p[a+5]-p[a+2],vx=p[a+6]-p[a],vy=p[a+7]-p[a+1],vz=p[a+8]-p[a+2],nx=Math.abs(uy*vz-uz*vy),ny=Math.abs(uz*vx-ux*vz),nz=Math.abs(ux*vy-uy*vx);for(let k=0;k<3;k++){const x=p[a+k*3],y=p[a+k*3+1],z=p[a+k*3+2];let u,v;if(nx>=ny&&nx>=nz){u=z;v=y}else if(nz>=ny){u=x;v=y}else{u=x;v=z}uv[(i+k)*2]=u/su;uv[(i+k)*2+1]=v/sv}}return uv}
+function bmWallMats(){let sd=7;const rnd=()=>(sd=sd*16807%2147483647)/2147483647,
+ mk=(w,h,f,tr)=>{const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');f(x,w,h);const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=4;return new THREE.MeshLambertMaterial(tr?{map:t,transparent:true}:{map:t})},
+ spk=(x,w,h,n,a)=>{for(let i=0;i<n;i++){x.fillStyle=rnd()<.5?'rgba(0,0,0,'+a+')':'rgba(255,255,255,'+a*.7+')';x.fillRect(rnd()*w,rnd()*h,1+rnd()*2,1+rnd()*2)}};
+ const o={};
+ // ladrillo: 6 ladrillos por 1,35 m y 9 hiladas por 0,675 m, a media pieza de trabazón; el color de cada pieza varía pero se repite cada 6 para que no haya costura
+ o.wallb=mk(512,256,(x,w,h)=>{x.fillStyle='#c4bcab';x.fillRect(0,0,w,h);const bw=w/6,bh=h/9,L=[];for(let r=0;r<9;r++){L[r]=[];for(let k=0;k<6;k++)L[r][k]=.76+rnd()*.4}
+  for(let r=0;r<9;r++)for(let q=-1;q<7;q++){const l=L[r][(q+6)%6],px=q*bw+(r%2)*bw/2,py=r*bh;x.fillStyle='rgb('+Math.round(170*l)+','+Math.round(82*l)+','+Math.round(56*l)+')';x.fillRect(px+2,py+2,bw-4,bh-4);x.fillStyle='rgba(255,255,255,.10)';x.fillRect(px+2,py+2,bw-4,2);x.fillStyle='rgba(0,0,0,.16)';x.fillRect(px+2,py+bh-5,bw-4,3)}
+  spk(x,w,h,2600,.09)});
+ // piedra: hiladas de altura irregular con sillares de ancho irregular (cada hilada suma justo el ancho del lienzo)
+ o.walls=mk(512,512,(x,w,h)=>{x.fillStyle='#4a4742';x.fillRect(0,0,w,h);const rows=[];let y=0;while(y<h){let rh=Math.min(h-y,70+Math.floor(rnd()*70));if(h-y-rh<55)rh=h-y;rows.push([y,rh]);y+=rh}
+  for(const[ry,rh]of rows){let px=0;const n=3+Math.floor(rnd()*2),ws=[];let tot=0;for(let i=0;i<n;i++){ws[i]=.6+rnd()*.8;tot+=ws[i]}
+   for(let i=0;i<n;i++){const bw=ws[i]/tot*w,g=.72+rnd()*.5;x.fillStyle='rgb('+Math.round(142*g)+','+Math.round(140*g)+','+Math.round(134*g)+')';x.fillRect(px+2,ry+2,bw-4,rh-4);const gr=x.createLinearGradient(0,ry,0,ry+rh);gr.addColorStop(0,'rgba(255,255,255,.12)');gr.addColorStop(1,'rgba(0,0,0,.2)');x.fillStyle=gr;x.fillRect(px+2,ry+2,bw-4,rh-4);px+=bw}}
+  spk(x,w,h,5200,.12)});
+ // madera: 8 tablones horizontales de 12,5 cm con veta, nudos y juntas a tope
+ o.wallw=mk(256,256,(x,w,h)=>{const bh=h/8;for(let r=0;r<8;r++){const l=.82+rnd()*.3,y0=r*bh;x.fillStyle='rgb('+Math.round(158*l)+','+Math.round(106*l)+','+Math.round(60*l)+')';x.fillRect(0,y0,w,bh);
+   for(let i=0;i<16;i++){const gx=rnd()*w,gy=y0+3+rnd()*(bh-6),gl=50+rnd()*170;x.strokeStyle='rgba(55,30,12,'+(.1+rnd()*.18)+')';x.lineWidth=1;for(const d of[0,-w]){x.beginPath();x.moveTo(gx+d,gy);x.lineTo(gx+d+gl,gy+(rnd()-.5)*2);x.stroke()}}
+   if(rnd()<.35){const kx=rnd()*w,ky=y0+bh/2;x.fillStyle='rgba(60,32,12,.45)';x.beginPath();x.ellipse(kx,ky,5,3,0,0,7);x.fill();x.strokeStyle='rgba(60,32,12,.25)';x.beginPath();x.ellipse(kx,ky,9,5,0,0,7);x.stroke()}
+   x.fillStyle='rgba(35,18,6,.65)';x.fillRect(0,y0+bh-2,w,2);x.fillRect(rnd()*w,y0,2,bh)}
+  spk(x,w,h,900,.06)});
+ // cristal: vidrio claro con marco de carpintería metálica cada 1 m × 1,15 m y un destello en diagonal
+ o.wallg=mk(256,256,(x,w,h)=>{x.fillStyle='rgba(172,222,242,.32)';x.fillRect(0,0,w,h);const gr=x.createLinearGradient(0,0,w,h);gr.addColorStop(.25,'rgba(255,255,255,0)');gr.addColorStop(.42,'rgba(255,255,255,.26)');gr.addColorStop(.52,'rgba(255,255,255,0)');gr.addColorStop(.7,'rgba(255,255,255,.14)');gr.addColorStop(.78,'rgba(255,255,255,0)');x.fillStyle=gr;x.fillRect(0,0,w,h);x.strokeStyle='rgba(58,66,74,.95)';x.lineWidth=12;x.strokeRect(0,0,w,h);x.strokeStyle='rgba(150,165,175,.8)';x.lineWidth=2;x.strokeRect(7,7,w-14,h-14)},true);
+ return o}
 function bmData(t){return t.b||(t.b={f:new Set(),r:new Set(),e:new Map(),r2:new Set(),e2:new Map(),s:new Map(),o:new Map(),rt:new Map(),m:new Map(),U:new Map(),nk:new Set()})}
 const bmWT=b=>b.wt||(b.wt=new Map()); // wt: estilo de pared de cada arista de pared, puerta, ventana o garaje (clave como en nk → 1-4; sin entrada = lisa)
 const bmNK=b=>b.nk||(b.nk=new Set()); // nk: puertas SIN llave (clave de la puerta, con «n:» delante si no es la planta 1). Las demás puertas llevan llave
@@ -234,7 +259,7 @@ function bmRebuild(t){
    const me=new THREE.Mesh(ge,gl?BMAT.fglow:BMAT.furn);if(!gl){me.castShadow=true;me.receiveShadow=true}scene.add(me);list.push(me)};
   fm(FP[1],FC[1],t._ms,false);fm(GP[1],GC[1],t._ms,true);for(let n=2;n<=BMAXL;n++){fm(FP[n],FC[n],t._msU[n],false);fm(GP[n],GC[n],t._msU[n],true)}
   TX.forEach(q=>{const me=bmTxMesh(q[6],q[1],q[2],q[3],q[4],q[5]);scene.add(me);(q[0]===1?t._ms:t._msU[q[0]]).push(me)})}
- const mk=(AA,list,n)=>{for(const m in AA){if(!AA[m].length)continue;const ge=new THREE.BufferGeometry();ge.setAttribute('position',new THREE.Float32BufferAttribute(AA[m],3));ge.computeVertexNormals();
+ const mk=(AA,list,n)=>{for(const m in AA){if(!AA[m].length)continue;const ge=new THREE.BufferGeometry();ge.setAttribute('position',new THREE.Float32BufferAttribute(AA[m],3));if(WUV[m])ge.setAttribute('uv',new THREE.Float32BufferAttribute(bmUV(AA[m],WUV[m][0],WUV[m][1]),2));ge.computeVertexNormals();
   const mt=(n>1&&(m==='roof2'||m==='roofp'||m==='slab'))?BMATL[n][m==='roof2'?'r':m==='roofp'?'p':'s']:BMAT[m];
   const me=new THREE.Mesh(ge,mt);if(m!=='glass'&&m!=='wallg'){me.castShadow=true;me.receiveShadow=true}scene.add(me);list.push(me);if(m==='roof')t.roofMesh=me}};
  mk(A,t._ms,1);for(let n=2;n<=BMAXL;n++)mk(AU[n],t._msU[n],n);bmRoofVis()}
