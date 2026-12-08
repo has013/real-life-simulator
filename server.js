@@ -467,7 +467,7 @@ let plots = {}, plotsDirty = false; // id -> { uid, name, b }
 { const h = readJsonSafe(HOUSES_FILE, 'houses'); if (h && h.plots && typeof h.plots === 'object') plots = h.plots; }
 function saveHouses() { try { writeJsonAtomic(HOUSES_FILE, { plots }); plotsDirty = false; } catch (e) { console.warn('No se pudo guardar houses.json', e.message); } }
 const housesTimer = setInterval(() => { if (plotsDirty) saveHouses(); }, 8000);
-const CELL_RE = /^\d{1,2},\d{1,2}$/, EDGE_RE = /^[hv],\d{1,2},\d{1,2}$/, NK_RE = /^(?:(?:[2-9]|10):)?[hv],\d{1,2},\d{1,2}$/, MK_RE = /^(?:(?:[2-9]|10):)?\d{1,2},\d{1,2}$/, SK_RE = /^(?:[2-9]:)?\d{1,2},\d{1,2}$/, MAX_BUILD_JSON = 60000;
+const CELL_RE = /^\d{1,2},\d{1,2}$/, EDGE_RE = /^[hv],\d{1,2},\d{1,2}$/, NK_RE = /^(?:(?:[2-9]|10):)?[hv],\d{1,2},\d{1,2}$/, MK_RE = /^(?:(?:[2-9]|10):)?\d{1,2},\d{1,2}$/, SK_RE = /^(?:[2-9]:)?\d{1,2},\d{1,2}$/, MAX_BUILD_JSON = 120000;
 function cleanBuild(b) { // solo se guarda lo que el cliente sabe dibujar: celdas, aristas (paredes, puertas, garaje...), escaleras, tipos de techo y suelo exterior
   if (!b || typeof b !== 'object') return null;
   const cells = a => Array.isArray(a) ? [...new Set(a.slice(0, 600).filter(k => typeof k === 'string' && CELL_RE.test(k)))] : [];
@@ -479,6 +479,10 @@ function cleanBuild(b) { // solo se guarda lo que el cliente sabe dibujar: celda
   const rt = pairs(b.rt, CELL_RE, 1, 2, 600); if (rt.length) o.rt = rt;
   const ob = pairs(b.o, CELL_RE, 0, 2, 600); if (ob.length) o.o = ob;
   const nk = Array.isArray(b.nk) ? [...new Set(b.nk.slice(0, 800).filter(k => typeof k === 'string' && NK_RE.test(k)))] : []; if (nk.length) o.nk = nk; // puertas sin llave
+  const wt = pairs(b.wt, NK_RE, 1, 29, 4000); if (wt.length) o.wt = wt; // estilo de las paredes
+  const ft = pairs(b.ft, MK_RE, 0, 4, 3000); if (ft.length) o.ft = ft; // tipo de suelo
+  const cs = pairs(b.cs, MK_RE, 1, 4, 3000); if (cs.length) o.cs = cs; // tipo de techo
+  const gs = pairs(b.gs, MK_RE, 1, 4, 3000); if (gs.length) o.gs = gs; // estilo de los lados del tejado a 2 aguas
   const U = []; // plantas 3 a 10: [n, {r: casillas con suelo/techo plano, e: aristas (1-4), rt: tipo de techo (1-2)}]
   if (Array.isArray(b.U)) for (const q of b.U.slice(0, 8)) { if (!Array.isArray(q) || !Number.isInteger(q[0]) || q[0] < 3 || q[0] > 10 || !q[1] || typeof q[1] !== 'object') continue;
     const L = { r: cells(q[1].r), e: pairs(q[1].e, EDGE_RE, 1, 4, 800), rt: pairs(q[1].rt, CELL_RE, 1, 2, 600) };
