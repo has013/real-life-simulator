@@ -199,7 +199,7 @@ function bmDes(t,o){if(!o||typeof o!=='object')return;const b=bmData(t),g=bmGrid
  (o.U||[]).forEach(q=>{if(!Array.isArray(q))return;const n=+q[0],v=q[1];if(!(n>=3&&n<=BMAXL&&n===Math.floor(n))||!v||typeof v!=='object')return;const Lu=bmL(b,n,true);(v.r||[]).forEach(k=>okc(k)&&Lu.r.add(k));ed(v.e,Lu.e,4);(v.rt||[]).forEach(w=>{if(!Array.isArray(w))return;const[k,x]=w;if(okc(k)&&(x===1||x===2))Lu.rt.set(k,x)})});
  (o.nk||[]).forEach(k=>{if(typeof k==='string'&&/^(?:(?:[2-9]|10):)?[hv],\d{1,2},\d{1,2}$/.test(k))bmNK(b).add(k)});
  (o.wt||[]).forEach(q=>{if(!Array.isArray(q))return;const[k,v]=q;if(typeof k==='string'&&/^(?:(?:[2-9]|10):)?[hv],\d{1,2},\d{1,2}$/.test(k)&&v>=1&&v<=29&&v===Math.floor(v))bmWT(b).set(k,v)});
- for(const p of['ft','cs','gs'])(o[p]||[]).forEach(q=>{if(!Array.isArray(q))return;const[k,v]=q;if(typeof k==='string'&&/^(?:(?:[2-9]|10):)?\d{1,2},\d{1,2}$/.test(k)&&(v===1||v===2||v===3||v===4))(b[p]||(b[p]=new Map())).set(k,v)});
+ for(const p of['ft','cs','gs'])(o[p]||[]).forEach(q=>{if(!Array.isArray(q))return;const[k,v]=q;if(typeof k==='string'&&/^(?:(?:[2-9]|10):)?\d{1,2},\d{1,2}$/.test(k)&&(v===1||v===2||v===3||v===4||v===0&&p==='ft'&&k.includes(':')))(b[p]||(b[p]=new Map())).set(k,v)});
  bmRebuild(t)}
 // celdas ocupadas por las escaleras que SUBEN DESDE la planta n (por defecto la 1): celda → clave de la escalera (cada una ocupa su celda y la siguiente en su dirección).
 // Las escaleras de la planta 1 se guardan como «i,j»; las de las plantas 2-4 como «n:i,j». Esas mismas celdas son el hueco del suelo de la planta n+1.
@@ -241,11 +241,11 @@ function bmRebuild(t){
  for(const[k,v]of b.o){const[i,j]=k.split(',').map(Number),cx=g.ox+(i+.5)*C,cz=g.oz+(j+.5)*C;bmBox(A['y'+v],cx,by-.1,cz,C,.24,C);const f={x0:cx-C/2,x1:cx+C/2,z0:cz-C/2,z1:cz+C/2,y:by+.14};FLOORS.push(f);t._fl.push(f)}
  // techo de cada planta = suelo de la siguiente (se puede pisar desde arriba). Si encima hay algo de la planta siguiente se dibuja como suelo de madera.
  for(let n=1;n<=BMAXL;n++){const Ln=bmL(b,n),Lu=n<BMAXL?bmL(b,n+1):BEMPTY,us=new Set(Lu.r),AA=n===1?A:AU[n],yt=yL(n)+BWH;for(const k of Lu.e.keys())bmEC(k).forEach(c=>us.add(c));
-  for(const k of Ln.r){const[i,j]=k.split(',').map(Number),cx=g.ox+(i+.5)*C,cz=g.oz+(j+.5)*C,u=us.has(k);
+  for(const k of Ln.r){const[i,j]=k.split(',').map(Number),cx=g.ox+(i+.5)*C,cz=g.oz+(j+.5)*C,u=us.has(k)||!!(b.ft&&b.ft.has((n+1)+':'+k));
    bmCeil(AA.wall,bmSA(AA,u?'slab':(n===1?'roof':'roof2'),u?bmSG(b,'ft',n+1,k):bmSG(b,'cs',n,k)),cx,yt,cz,u?C:C+.3,.25,u?C:C+.3);col(cx-C/2,cx+C/2,cz-C/2,cz+C/2,yt,yt+.25,true);
    if(n<BMAXL&&!Ln.rt.has(k)){const f={x0:cx-C/2,x1:cx+C/2,z0:cz-C/2,z1:cz+C/2,y:yL(n+1)};FLOORS.push(f);t._fl.push(f)}}}
  // techos inclinados (plantas 2-5): se agrupan las celdas contiguas del mismo tipo en rectángulos y cada rectángulo lleva un solo tejado
- for(let n=2;n<=BMAXL;n++){const Ln=bmL(b,n);if(!Ln.r.size)continue;const up=n<BMAXL?bmInside(bmL(b,n+1),g.nx,g.nz):new Set();for(const ty of[1,2])for(let sv=0;sv<CSN.length;sv++){const set=new Set(),used=new Set(),OV=.35;for(const k of Ln.r)if(Ln.rt.get(k)===ty&&bmSG(b,'cs',n,k)===sv&&!up.has(k))set.add(k); // sin tejado inclinado donde encima hay habitaciónif(!set.size)continue;
+ for(let n=2;n<=BMAXL;n++){const Ln=bmL(b,n);if(!Ln.r.size)continue;const up=n<BMAXL?bmInside(bmL(b,n+1),g.nx,g.nz):new Set();for(const ty of[1,2])for(let sv=0;sv<CSN.length;sv++){const set=new Set(),used=new Set(),OV=.35;for(const k of Ln.r)if(Ln.rt.get(k)===ty&&bmSG(b,'cs',n,k)===sv&&!up.has(k)&&!(b.ft&&b.ft.has((n+1)+':'+k)))set.add(k); // sin tejado inclinado donde encima hay habitaciónif(!set.size)continue;
   for(let j=0;j<g.nz;j++)for(let i=0;i<g.nx;i++){const k0=i+','+j;if(!set.has(k0)||used.has(k0))continue;let w=1;while(set.has((i+w)+','+j)&&!used.has((i+w)+','+j))w++;
    let hh=1;grow:while(true){for(let a=0;a<w;a++){const kk=(i+a)+','+(j+hh);if(!set.has(kk)||used.has(kk))break grow}hh++}
    for(let a=0;a<w;a++)for(let c=0;c<hh;c++)used.add((i+a)+','+(j+c));
@@ -415,13 +415,13 @@ function bmApply(h){if(!h||!BM.on)return;const t=BM.t,b=bmData(t),tool=BM.tool,n
   if(old&&old[0]===nm){if(old[1]===BM.sd){if(FURN[nm].tx&&BM.cl)setTimeout(()=>bmTxEdit(t,mk,nm),350);return}b.m.set(mk,bmFV(nm,BM.sd,old[2]));ch=true}
   else{if(!fo||fo.n<1){toast('🛋️ No te quedan: '+nm);return}if(old)bmFGive(old[0]);fo.n--;b.m.set(mk,[nm,BM.sd]);ch=true;if(FURN[nm].tx&&BM.cl)setTimeout(()=>bmTxEdit(t,mk,nm),350)}}
  else if(tool==='yard'){if(l2)return;const old=b.o.get(h.key);if(old===BM.yv)return;if(old===undefined&&!pay(BCOST.yard))return;b.o.set(h.key,BM.yv);ch=true}
- else if(l2&&tool==='slab'){const v=BM.fs||0,has=Lb.r.has(h.key);if(h.kind!=='c'||has&&bmSG(b,'ft',n,h.key)===v)return;if(!has){if(smb.has(h.key)){toast('🪜 Ahí llega la escalera: no se puede poner suelo');return}if(!pay(BCOST.slab))return;Lb.r.add(h.key)}bmSS(b,'ft',n,h.key,v);ch=true}
- else if(l2){const nt=tool==='roofg'?1:tool==='roofh'?2:0,has=L.r.has(h.key),old=L.rt.get(h.key)||0,v=BM.rs||0,same=has&&old===nt,gv=nt?BM.ws||0:0;if(same&&bmSG(b,'cs',n,h.key)===v&&bmSG(b,'gs',n,h.key)===gv)return; // sobre un techo ya puesto, cambia su tipo
+ else if(l2&&tool==='slab'){const v=BM.fs||0,has=Lb.r.has(h.key);if(h.kind!=='c'||has&&b.ft&&b.ft.get(n+':'+h.key)===v)return;if(!has){if(smb.has(h.key)){toast('🪜 Ahí llega la escalera: no se puede poner suelo');return}if(!pay(BCOST.slab))return;Lb.r.add(h.key)}(b.ft||(b.ft=new Map())).set(n+':'+h.key,v);ch=true}
+ else if(l2){const nt=tool==='roofg'?1:tool==='roofh'?2:0,has=L.r.has(h.key),old=L.rt.get(h.key)||0,v=BM.rs||0,same=has&&old===nt,gv=nt?BM.ws||0:0;const fk=(n+1)+':'+h.key;if(same&&!(b.ft&&b.ft.has(fk))&&bmSG(b,'cs',n,h.key)===v&&bmSG(b,'gs',n,h.key)===gv)return; // sobre un techo ya puesto, cambia su tipo
   if(sm.has(h.key)){toast('🪜 Ahí está la escalera: bórrala antes de poner techo');return}
-  const net=same?0:BCOST[RTOOL[nt]]-(has?Math.round(BCOST[RTOOL[old]]/2):0);if(net>0&&!pay(net))return;if(net<0)money-=net;L.r.add(h.key);bmSS(b,'cs',n,h.key,v);if(nt)L.rt.set(h.key,nt);else L.rt.delete(h.key);
+  const net=same?0:BCOST[RTOOL[nt]]-(has?Math.round(BCOST[RTOOL[old]]/2):0);if(net>0&&!pay(net))return;if(net<0)money-=net;L.r.add(h.key);if(b.ft)b.ft.delete(fk);bmSS(b,'cs',n,h.key,v);if(nt)L.rt.set(h.key,nt);else L.rt.delete(h.key);
   // los lados del tejado (piñones) toman el estilo «Por fuera» elegido: se aplica a todo el tejado unido
   const Q=[h.key],seen=new Set(Q);while(Q.length){const c=Q.pop(),[i,j]=c.split(',').map(Number);bmSS(b,'gs',n,c,gv);if(nt)for(const[dx,dz]of BDIR){const q=(i+dx)+','+(j+dz);if(!seen.has(q)&&L.r.has(q)&&L.rt.get(q)===nt){seen.add(q);Q.push(q)}}}ch=true}
- else{const rf=tool==='roof',set=rf?b.r:b.f,p=rf?'cs':'ft',v=(rf?BM.rs:BM.fs)||0,has=set.has(h.key);if(has&&bmSG(b,p,1,h.key)===v)return;if(!has){if(rf&&sm.has(h.key)){toast('🪜 Ahí está la escalera: bórrala antes de poner techo');return}if(!pay(BCOST[tool]))return;set.add(h.key)}bmSS(b,p,1,h.key,v);ch=true}
+ else{const rf=tool==='roof',set=rf?b.r:b.f,p=rf?'cs':'ft',v=(rf?BM.rs:BM.fs)||0,has=set.has(h.key);if(has&&bmSG(b,p,1,h.key)===v&&!(rf&&b.ft&&b.ft.has('2:'+h.key)))return;if(!has){if(rf&&sm.has(h.key)){toast('🪜 Ahí está la escalera: bórrala antes de poner techo');return}if(!pay(BCOST[tool]))return;set.add(h.key)}if(rf&&b.ft)b.ft.delete('2:'+h.key);bmSS(b,p,1,h.key,v);ch=true}
  if(ch){const rf=bmClean(t),fr=BM.fr|0;BM.fr=0;if(rf){money+=rf;toast('Se han retirado piezas de las plantas de arriba (+€'+rf+')')}if(fr)toast('🛋️ '+fr+' mueble'+(fr>1?'s':'')+' sin suelo vuelve'+(fr>1?'n':'')+' a tu inventario');bmRebuild(t);bmInfoUpd();bmFurnUpd();bmGhostUpd();clearTimeout(BM.st);BM.st=setTimeout(()=>{try{saveGame()}catch(e){}},1500)}}
 function bmWCyc(i){const k=i?'wi':'ws';BM[k]=((BM[k]||0)+1)%5;BM.hv=null;bmToolsUpd();bmGhostUpd()} // cambia el estilo de pared: lo usan paredes, puertas, ventanas y garajes que se pongan o se vuelvan a pulsar
 // recupera el ratón al salir del editor: el navegador rechaza (con promesa, que try/catch no ve) el bloqueo justo después de pulsar Esc, así que se captura el rechazo y se reintenta una vez
