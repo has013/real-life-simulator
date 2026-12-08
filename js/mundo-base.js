@@ -356,7 +356,10 @@ function animPerson(g,ph,amp,dt){const u=g.userData.P;if(!u)return;const k=Math.
  // brazos y tronco
  u.aP.rotation.x=L(s*.55*a+Math.sin(t*1.3)*.03*q,p.ar);u.aM.rotation.x=L(-s*.55*a+Math.sin(t*1.3+1.7)*.03*q,p.ar);
  u.eP.rotation.x=L(-(.18+a*(.25-.2*s)),p.el);u.eM.rotation.x=L(-(.18+a*(.25+.2*s)),p.el);
- u.up.rotation.x=L(.05*a+.04*Math.max(0,a-1),p.lean);u.up.rotation.y=L(s*.16*a,0);u.up.rotation.z=-.6*u.hips.rotation.z;
+ // correr: se detecta por la rapidez del paso (ph) o por amp>1, y el torso se inclina hacia delante (hasta ~.26 rad)
+ {const rt=u.lph!=null&&dt>0&&dt<1?Math.min(40,Math.abs(ph-u.lph)/dt):0;u.lph=ph;
+  const x=Math.min(1,Math.max(0,(rt-7.5)/3.5)),tg=Math.max(x*x*(3-2*x),Math.min(1,Math.max(0,a-1)));u.rn=(u.rn||0)+(tg-(u.rn||0))*Math.min(1,6*dt)}
+ u.up.rotation.x=L(.05*a+.21*(u.rn||0),p.lean);u.up.rotation.y=L(s*.16*a,0);u.up.rotation.z=-.6*u.hips.rotation.z;
  u.up.scale.set(1,1+.006*Math.sin(t*1.8),1+.012*Math.sin(t*1.8));
  // cabeza: estable al andar (compensa el giro de cadera y hombros) y con un leve cabeceo
  u.headG.rotation.x=L(.02*a*Math.cos(2*ph),p.hd);u.headG.rotation.y=L(-s*.12*a+Math.sin(t*.45)*.28*q,0);
