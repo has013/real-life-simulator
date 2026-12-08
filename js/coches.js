@@ -167,6 +167,9 @@ function carMeshBeetle(col){
 //  hd capó [z, y]: el primer punto es la base del parabrisas · ct techo/cristales [z, y] de atrás a delante
 //  cwf ancho de cabina (fracción) · wb distancia entre ejes · wr radio de rueda · hl/tl tamaño de faro/piloto · ex detalles
 const CARY={
+ van:{bl:1.12,gc:.22,bn:4.6,gn:5,tb:.9,rt:[[0,1],[.1,1.1],[.6,1.12]],hd:[[1.65,1.14],[2,1.1],[2.35,1.02],[2.5,.9]],ct:[[-2.42,1.4],[-2.4,1.72],[-2.28,1.84],[-1.4,1.88],[.2,1.88],[.85,1.84],[1.25,1.6],[1.65,1.14]],cwf:.95,wb:3.2,wr:.36,hl:[.4,.2,.16],tl:[.14,.5,.12],gw:.55,gy:.78,gh:.22,py:.85,ex:['rails','chrome','poptop','mpv']},
+ hatch:{bl:.93,hd:[[.8,.92],[1.3,.87],[1.7,.8],[1.9,.72]],ct:[[-1.8,.95],[-1.62,1.1],[-1.2,1.36],[-.75,1.44],[-.05,1.45],[.25,1.36],[.55,1.18],[.8,.94]],cwf:.88,wb:2.4,wr:.3,hl:[.42,.12,.2],tl:[.3,.16,.12],ex:['spoiler']},
+ sport:{bl:.85,gc:.1,bn:3.4,tb:.6,rt:[[0,.84],[.12,.9],[.6,.9],[1,.88]],hd:[[1,.86],[1.5,.82],[1.95,.74],[2.15,.68],[2.2,.62]],ct:[[-1.05,.87],[-.9,.98],[-.55,1.12],[-.1,1.18],[.25,1.17],[.6,1.07],[1,.88]],cwf:.86,wb:2.6,wr:.32,hl:[.5,.07,.15],tl:[.55,.08,.1],gw:1.1,gy:.42,gh:.18,py:.5,ex:['coupe']},
  yariz:{bl:.96,hd:[[.9,.95],[1.4,.89],[1.8,.82],[1.97,.74]],ct:[[-1.88,.97],[-1.7,1.14],[-1.3,1.42],[-.8,1.5],[-.1,1.51],[.25,1.42],[.6,1.22],[.9,.97]],cwf:.88,wb:2.56,wr:.31,hl:[.5,.1,.22],tl:[.1,.34,.18],ex:['spoiler']},
  corolo:{bl:.97,hd:[[.95,.96],[1.5,.9],[2,.8],[2.185,.74]],ct:[[-2.05,.98],[-1.85,1.15],[-1.4,1.38],[-.9,1.46],[-.1,1.46],[.35,1.38],[.7,1.2],[.95,.97]],cwf:.88,wb:2.64,wr:.33,hl:[.55,.1,.22],tl:[.5,.1,.1],ex:['spoiler','ledbar']},
  polou:{bl:.97,hd:[[.85,.95],[1.4,.91],[1.85,.84],[2.035,.76]],ct:[[-1.93,.98],[-1.78,1.12],[-1.35,1.4],[-.8,1.46],[-.05,1.47],[.25,1.38],[.55,1.2],[.85,.97]],cwf:.88,wb:2.55,wr:.31,hl:[.42,.14,.2],tl:[.3,.16,.12],ex:['spoiler']},
@@ -204,7 +207,7 @@ function carMeshY(t,col){
  const gl=q.ct.map(a=>{const u=(a[0]-c0)/(c1-c0),tp=Math.min(1,tb+2*Math.min(u,1-u)),h=hw*q.cwf*tp;gw.push(h);return [a[0],h,bl-.08,a[1],gn,5]});
  loft(gl,26,4).forEach(g=>G.push([g,0]));
  const rf=[],rz=[];q.ct.forEach((a,i)=>{if(a[1]>=mx-.14){rf.push([a[0],gw[i]*.88,a[1]-.13,a[1]+.012,3,3]);rz.push(a[0])}});
- if(rf.length>2)loft(rf,24,4).forEach(g=>Pn.push([g,col]));
+ if(rf.length>2)loft(rf,24,4).forEach(g=>Pn.push([g,has('poptop')?0xeceae4:col])); // 'poptop': techo elevable claro (furgoneta camper)
  // bajos, ruedas con sombra de paso de rueda, llantas
  A(w*.8,.04,L*1.8,0,.15+d,0,0x151515);
  const wr=q.wr,wz=q.wb/2;
@@ -241,12 +244,102 @@ function carMeshY(t,col){
  if(has('ledbar'))T.push([SE(w*.5,.04,.05,3,0,ty,zt-.01),0]);
  return carAsm(Pn,G,H,T,K,hx,hy,zh+.05,tx,ty,zt)}
 
-// carMesh de mundo-base.js pasa por aquí: los modelos nuevos usan carMeshX; la furgoneta recibe aspecto camper (franja lateral)
+// ---- Moto deportiva carenada (2,1 m): depósito, asiento y colín, carenado con parabrisas, horquilla, escape y ruedas con disco ----
+// Mismo conductor que antes (g.userData.rider, lo mueve el juego). Eje z = hacia delante; ruedas en z=±.78 y radio .34.
+function carMeshMoto(col){
+ const Pn=[],G=[],H=[],T=[],K=[],BK=0x1a1a1a,CH=0xcfd2d6,
+ LP=(sc,c)=>{loft(sc,20,4).forEach(g=>Pn.push([g,c==null?col:c]))},
+ LK=(sc,c)=>{loft(sc,18,4).forEach(g=>K.push([g,c]))},
+ A=(sx,sy,sz,x,y,z,c,rx)=>{const g=new THREE.BoxGeometry(sx,sy,sz);if(rx)g.rotateX(rx);g.translate(x,y,z);K.push([g,c])},
+ PB=(sx,sy,sz,x,y,z)=>{Pn.push([new THREE.BoxGeometry(sx,sy,sz).translate(x,y,z),col])},
+ Cy=(r,wd,x,y,z,c)=>{const g=new THREE.CylinderGeometry(r,r,wd,20);g.rotateZ(Math.PI/2);g.translate(x,y,z);K.push([g,c])},
+ CZ=(r,wd,x,y,z,c)=>{const g=new THREE.CylinderGeometry(r,r,wd,14);g.rotateX(Math.PI/2);g.translate(x,y,z);K.push([g,c])};
+ // ruedas: neumático, llanta, buje y disco de freno
+ [.78,-.78].forEach(z=>{Cy(.34,.14,0,.34,z,0x151515);Cy(.22,.15,0,.34,z,0xb8bcc2);Cy(.16,.16,0,.34,z,0x2a2b2f);Cy(.05,.18,0,.34,z,0x777b80);Cy(.17,.02,.085,.34,z,CH)});
+ // chasis, motor, basculante y amortiguador
+ [-1,1].forEach(m=>{A(.05,.06,.85,m*.11,.34,-.45,0x2a2b2f);A(.05,.07,.8,m*.11,.7,-.05,0x303136,.12)});
+ A(.27,.36,.5,0,.5,.02,0x2c2d30);A(.2,.22,.26,0,.72,.2,0x3a3b3f,-.35);A(.24,.05,.3,0,.34,.02,0x1c1d20);
+ A(.05,.36,.05,0,.6,-.5,0xe0a020,.25);A(.045,.03,.7,.12,.34,-.4,0x333333);
+ // escape: tubo cromado y silenciador
+ CZ(.045,.95,.2,.3,-.22,CH);CZ(.075,.5,.2,.42,-.74,0x8a8d92);CZ(.06,.02,.2,.42,-1,0x333333);
+ // depósito, carenado delantero y paneles laterales (pintura)
+ LP([[-.3,.1,.78,.96,2.8,3],[-.1,.17,.72,1.06,2.8,3],[.18,.18,.72,1.08,2.8,3],[.42,.11,.8,.98,2.8,3]]);
+ LP([[.5,.13,.88,1.22,2.8,3],[.68,.17,.9,1.3,2.8,3],[.86,.12,.96,1.22,2.8,3]]);
+ [-1,1].forEach(m=>PB(.04,.3,.5,m*.15,.62,.32));
+ PB(.14,.03,.5,0,.73,.84);PB(.16,.03,.5,0,.72,-.82); // guardabarros
+ // asiento y colín
+ LK([[-.8,.08,.86,.93,2.6,3],[-.5,.13,.82,.95,2.6,3],[-.25,.14,.82,.94,2.6,3]],0x1a1a1a);
+ LP([[-1,.06,.86,.99,2.6,3],[-.85,.1,.84,1.02,2.6,3],[-.62,.13,.84,.99,2.6,3]]);
+ // parabrisas, horquilla, manillar, espejos y reposapiés
+ G.push([SE(.3,.26,.03,3,0,1.4,.72,-.55),0]);
+ [-1,1].forEach(m=>{A(.04,.76,.04,m*.08,.71,.7,0xaaaaaa,-.213);A(.06,.06,.05,m*.3,1.12,.58,0x111111);
+  Pn.push([SE(.1,.07,.03,3,m*.28,1.22,.62),col]);A(.02,.1,.02,m*.26,1.16,.6,BK);A(.04,.04,.04,m*.2,1.08,.84,0xf0a020);A(.04,.04,.04,m*.1,.94,-1.01,0xf0a020);
+  A(.05,.03,.2,m*.19,.38,-.15,BK)});
+ A(.3,.05,.06,0,1.08,.62,BK);A(.62,.04,.04,0,1.12,.58,BK);A(.12,.03,.1,0,1.1,.64,0x111111);A(.2,.12,.02,0,.74,-1.01,0xffffff);
+ // luces: un faro delantero y un piloto trasero
+ H.push([SE(.22,.2,.12,3,0,1.08,.88),0]);T.push([SE(.14,.06,.06,3,0,.9,-1.03),0]);
+ const g=new THREE.Group();[[Pn,paintMat],[G,glassMat],[H,headMat],[T,tailMat],[K,carMat]].forEach(a=>{if(a[0].length)g.add(packM(a[0],a[1]))});
+ const bm=new THREE.Group();bm.visible=false;
+ {const b=new THREE.Mesh(beamGeo,beamMat);b.position.set(0,1.06,.9);bm.add(b);
+  const gh=new THREE.Mesh(glowGeo,glowH);gh.scale.set(.6,.6,.6);gh.position.set(0,1.08,.96);g.add(gh);
+  const gt=new THREE.Mesh(glowGeo,glowT);gt.scale.set(.5,.5,.5);gt.rotation.y=Math.PI;gt.position.set(0,.9,-1.07);g.add(gt)}
+ g.add(bm);g.userData.beams=bm;
+ // conductor (igual que el modelo antiguo)
+ const rd=person(0xdd3322,outfitOpts());rd.userData.P.mode=2;rd.userData.P.pm=2;rd.userData.P.mw=1;animPerson(rd,0,0,1);rd.scale.set(.85,.85,.85);rd.position.set(0,.54,-.3);rd.visible=false;g.add(rd);g.userData.rider=rd;
+ return g}
+
+// ---- Camión rígido de reparto (9 m × 2,5 m): cabina alta con parabrisas casi vertical, caja blanca con franja del color elegido,
+//      chasis con depósito y escape, 6 ruedas (2 delante, 4 gemelas detrás). Eje z = hacia delante ----
+function carMeshTruck(col){
+ const Pn=[],G=[],H=[],T=[],K=[],BK=0x1a1a1a,CH=0xcfd2d6,
+ LP=(sc,c,sg)=>{loft(sc,sg||28,4).forEach(g=>Pn.push([g,c==null?col:c]))},
+ A=(sx,sy,sz,x,y,z,c)=>{K.push([new THREE.BoxGeometry(sx,sy,sz).translate(x,y,z),c])},
+ Cy=(r,wd,x,y,z,c)=>{const g=new THREE.CylinderGeometry(r,r,wd,22);g.rotateZ(Math.PI/2);g.translate(x,y,z);K.push([g,c])},
+ CZ=(r,wd,x,y,z,c)=>{const g=new THREE.CylinderGeometry(r,r,wd,16);g.rotateX(Math.PI/2);g.translate(x,y,z);K.push([g,c])},
+ CV=(r,hh,x,y,z,c)=>{K.push([new THREE.CylinderGeometry(r,r,hh,12).translate(x,y,z),c])};
+ // chasis: largueros, travesaños y depósito
+ [-1,1].forEach(m=>{A(.14,.22,8.3,m*.5,.78,0,0x1f1f21);A(.04,.18,2.7,m*1.15,.62,.85,0x2a2a2d)});
+ [-3.8,-2,0,2,3.9].forEach(z=>A(1.2,.12,.14,0,.78,z,0x222222));
+ CZ(.3,1.5,1.12,.78,.9,0x9a9ea4);CZ(.3,1.5,-1.12,.78,.9,0x9a9ea4);
+ // cabina (pintura): frontal casi vertical, techo alto
+ LP([[2.65,1.12,1,3.05,4,5],[2.85,1.2,.95,3.25,4,5],[3.7,1.22,.9,3.4,4,5],[4.2,1.2,.9,3.35,4,5],[4.45,1.12,.95,3.0,3.4,5],[4.52,1,1,2.7,3,5]],col,26);
+ Pn.push([SE(2.3,.7,1.3,4,0,3.5,3.3),col]); // deflector del techo
+ Pn.push([SE(2.3,.08,.35,3,0,2.9,4.5),col]); // visera
+ // caja: blanca, con franja de color y puertas traseras
+ LP([[-4.5,1.2,1.1,3.62,8,8],[-4.4,1.25,1.05,3.66,8,8],[2.35,1.25,1.05,3.66,8,8],[2.45,1.2,1.1,3.62,8,8]],0xf0efe9,28);
+ LP([[-4.46,1.265,1.42,1.72,3,3],[-4.4,1.27,1.42,1.72,3,3],[2.35,1.27,1.42,1.72,3,3],[2.42,1.265,1.42,1.72,3,3]],col,24);
+ // cristales: parabrisas y ventanillas de puerta
+ G.push([SE(2.1,.95,.05,3,0,2.4,4.49),0]);
+ [-1,1].forEach(m=>G.push([SE(.05,.82,1.05,3,m*1.215,2.45,3.6),0]));
+ // frontal: calandra con barras, defensa con peldaño, matrícula
+ A(1.25,.85,.04,0,1.45,4.54,BK);[1.2,1.4,1.6].forEach(y=>A(1.2,.04,.03,0,y,4.57,0xc4c4c4));
+ K.push([SE(2.5,.5,.35,3.5,0,.72,4.4),0x2a2a2a],[new THREE.BoxGeometry(2.2,.25,.15).translate(0,.38,4.35),0x2a2a2a]);
+ A(.5,.12,.04,0,.72,4.6,0xffffff);A(2.3,.1,.05,0,1.0,4.54,CH);
+ // trasera: puertas dobles, manillas, defensa antiempotramiento
+ [-1,1].forEach(m=>{A(1.1,2.3,.03,m*.56,2.35,-4.515,0xe2e1da);A(.05,.5,.05,m*.1,2.2,-4.55,0xaaaaaa);A(.04,2.2,.04,m*.35,2.35,-4.55,0xaaaaaa);A(.35,.12,2.4,m*1.1,1.12,-2.15,0x222222)});
+ A(.04,2.3,.04,0,2.35,-4.525,0x555555);A(2.3,.2,.2,0,.62,-4.55,0x2a2a2a);A(.5,.14,.04,0,.62,-4.67,0xffffff);
+ // lados de la cabina: peldaño, puerta, manilla, retrovisores de brazo largo, escape vertical
+ [-1,1].forEach(m=>{A(.25,.08,.55,m*1.25,.7,3.75,0x222222);A(.03,1.5,.03,m*1.21,2.05,2.95,BK);A(.04,.05,.2,m*1.22,2.1,3.1,BK);
+  A(.55,.05,.05,m*1.45,2.55,4.15,BK);A(.12,.6,.2,m*1.7,2.45,4.1,BK);A(.1,.3,.15,m*1.6,1.95,4.3,BK);
+  A(.4,.4,.04,m*1.1,.72,4.5,0xf4f0e0);
+  H.push([SE(.45,.25,.1,3,m*.9,1.3,4.52),0]);T.push([SE(.2,.5,.08,3,m*1.1,1.4,-4.52),0]);
+  Pn.push([new THREE.BoxGeometry(.5,.07,1.3).translate(m*1.1,1.08,3.3),col]); // aleta delantera
+  // ruedas: delante simples; detrás gemelas
+  Cy(.5,.3,m*1.05,.5,3.3,0x151515);Cy(.3,.32,m*1.05,.5,3.3,0xb8bcc2);Cy(.1,.34,m*1.05,.5,3.3,0x555a60);
+  [-1.5,-2.8].forEach(zz=>{Cy(.5,.28,m*1.08,.5,zz,0x151515);Cy(.5,.28,m*.76,.5,zz,0x151515);Cy(.3,.3,m*1.08,.5,zz,0xb8bcc2);Cy(.1,.32,m*1.08,.5,zz,0x555a60);
+   A(.5,.04,1.2,m*1.0,1.02,zz,0x222222);A(.04,.5,.3,m*1.1,.6,zz-.62,0x111111)})});
+ CV(.08,1.6,1.12,2.2,2.55,CH);
+ return carAsm(Pn,G,H,T,K,.9,1.3,4.52,1.1,1.4,-4.52)}
+
+// carMesh de mundo-base.js pasa por aquí: todos los vehículos de 4 ruedas, el camión y la moto usan los modelos de este fichero
+// (los antiguos de mundo-base.js quedan solo de reserva); la furgoneta recibe aspecto camper (franja lateral). Bici y patinete no cambian
 const carMesh0=carMesh;
 carMesh=function(t,col){
  if(t==='beatle')return carMeshBeetle(col);
- if(CARY[t])return carMeshY(t,col);
+ if(t==='moto')return carMeshMoto(col);
+ if(t==='truck')return carMeshTruck(col);
+ if(CARY[t]){const g=carMeshY(t,col);
+  if(t==='van'){const w=SPEC.van.w,L=[];[-1,1].forEach(m=>{L.push([new THREE.BoxGeometry(.02,.1,3.4).translate(m*(w/2+.005),.88,-.3),0xeceae4]);L.push([new THREE.BoxGeometry(.02,.05,3.4).translate(m*(w/2+.005),.76,-.3),0xe08a1e])});g.add(packM(L,carMat))}
+  return g}
  if(CARX[t])return carMeshX(t,col);
- const g=carMesh0(t,col);
- if(t==='van'){const w=SPEC.van.w,L=[];[-1,1].forEach(m=>{L.push([new THREE.BoxGeometry(.02,.1,4.1).translate(m*(w/2+.03),.9,-.1),0xeceae4]);L.push([new THREE.BoxGeometry(.02,.05,4.1).translate(m*(w/2+.03),.76,-.1),0xe08a1e])});g.add(packM(L,carMat))}
- return g};
+ return carMesh0(t,col)};
