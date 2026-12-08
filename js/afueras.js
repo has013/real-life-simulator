@@ -26,11 +26,11 @@ if(NS>10){console.warn('Biblioteca: terreno demasiado irregular; no se coloca');
 // base (estilóbato): rellena la pendiente
 W(X0,XP,Z0,Z1,gmin-.6,F-gmin+.6,st);FLOORS.push({x0:X0,x1:XP,z0:Z0,z1:Z1,y:F});B((X0+XB)/2,F,ZC,XB-X0,.04,Z1-Z0,0x8b6b4a);
 // muros: trasero, laterales y fachada con puerta (hueco de 3 m, sin hoja)
-W(X0,X0+T,Z0,Z1,F,H,wl);W(X0,XB,Z0,Z0+T,F,H,wl);W(X0,XB,Z1-T,Z1,F,H,wl);
-W(XB-T,XB,Z0,ZC-1.5,F,H,wl);W(XB-T,XB,ZC+1.5,Z1,F,H,wl);W(XB-T,XB,ZC-1.5,ZC+1.5,F+3.2,H-3.2,wl);
+{const zs=[];for(let z=Z0+1.6;z<=Z1-1.5;z+=3.2)if(Math.abs(z-ZC)>2.6)zs.push(z);
+ const G2=(a,b,c,d,ax,cs)=>glazedWall(a,b,c,d,F,H,wl,ax,cs,F+1.2,1.2,2.4),xs=[-73,-71,-69];
+ W(X0,X0+T,Z0,Z1,F,H,wl);G2(X0,XB,Z0,Z0+T,0,xs);G2(X0,XB,Z1-T,Z1,0,xs);
+ G2(XB-T,XB,Z0,ZC-1.5,1,zs);G2(XB-T,XB,ZC+1.5,Z1,1,zs);W(XB-T,XB,ZC-1.5,ZC+1.5,F+3.2,H-3.2,wl)}
 // ventanas
-for(let z=Z0+1.6;z<=Z1-1.5;z+=3.2)if(Math.abs(z-ZC)>2.6)B(XB+.03,F+1.2,z,.06,2.4,1.2,0x6f8fa8);
-for(const x of[-73,-71,-69]){B(x,F+1.2,Z0-.03,1.2,2.4,.06,0x6f8fa8);B(x,F+1.2,Z1+.03,1.2,2.4,.06,0x6f8fa8)}
 // cubierta, friso con el cartel y frontón
 W(X0-.3,XP+.3,Z0-.3,Z1+.3,F+H,.5,st);B(XP+.15,F+H+.5,ZC,.3,.9,Z1-Z0+.6,st);
 {const sh=new THREE.Shape();sh.moveTo(0,0);sh.lineTo(Z1-Z0+.6,0);sh.lineTo((Z1-Z0+.6)/2,2.6);sh.closePath();const g=new THREE.ExtrudeGeometry(sh,{depth:XP-XB,bevelEnabled:false});g.rotateY(-Math.PI/2);
@@ -87,11 +87,11 @@ const F=Math.max(gf+.75,ga+.2),NS=Math.max(3,Math.ceil((F-gf)/.3)),SH=(F-gf)/NS,
 if(NS>10){console.warn('Universidad: terreno demasiado irregular; no se coloca');return}
 // base, suelo, muros exteriores (puerta de 4 m), particiones del vestíbulo (con puerta a cada ala)
 W(X0,XP,Z0,Z1,gmin-.6,F-gmin+.6,st);FLOORS.push({x0:X0,x1:XP,z0:Z0,z1:Z1,y:F});B((X0+XB)/2,F,ZC,XB-X0,.04,Z1-Z0,0x9b8466);
-W(X0,X0+T,Z0,Z1,F,H,wl);W(X0,XB,Z0,Z0+T,F,H,wl);W(X0,XB,Z1-T,Z1,F,H,wl);
-W(XB-T,XB,Z0,ZC-2,F,H,wl);W(XB-T,XB,ZC+2,Z1,F,H,wl);W(XB-T,XB,ZC-2,ZC+2,F+3.4,H-3.4,wl);
+{const zs=[];for(let z=Z0+1.6;z<=Z1-1.5;z+=3.2)if(Math.abs(z-ZC)>4.5)zs.push(z);
+ const G2=(a,b,c,d,ax,cs)=>glazedWall(a,b,c,d,F,H,wl,ax,cs,F+1.3,1.2,2.6),xs=[-74.5,-71.5,-68.5];
+ W(X0,X0+T,Z0,Z1,F,H,wl);G2(X0,XB,Z0,Z0+T,0,xs);G2(X0,XB,Z1-T,Z1,0,xs);
+ G2(XB-T,XB,Z0,ZC-2,1,zs);G2(XB-T,XB,ZC+2,Z1,1,zs);W(XB-T,XB,ZC-2,ZC+2,F+3.4,H-3.4,wl)}
 for(const z of[67.85,79.85]){W(X0+T,-72.7,z,z+.3,F,H,wl);W(-70.3,XB-T,z,z+.3,F,H,wl);W(-72.7,-70.3,z,z+.3,F+2.7,H-2.7,wl)}
-for(let z=Z0+1.6;z<=Z1-1.5;z+=3.2)if(Math.abs(z-ZC)>4.5)B(XB+.03,F+1.3,z,.06,2.6,1.2,0x6f8fa8);
-for(const x of[-74.5,-71.5,-68.5]){B(x,F+1.3,Z0-.03,1.2,2.6,.06,0x6f8fa8);B(x,F+1.3,Z1+.03,1.2,2.6,.06,0x6f8fa8)}
 // cubierta, friso con cartel, frontón central y torre
 W(X0-.3,XP+.3,Z0-.3,Z1+.3,F+H,.5,0x8a5a4a);B(XP+.15,F+H+.5,ZC,.3,.9,Z1-Z0+.6,st);
 {const sh=new THREE.Shape();sh.moveTo(0,0);sh.lineTo(12.6,0);sh.lineTo(6.3,2.8);sh.closePath();const g=new THREE.ExtrudeGeometry(sh,{depth:XP-XB,bevelEnabled:false});g.rotateY(-Math.PI/2);
@@ -191,16 +191,16 @@ const{cx,cz,gmin,gf,F}=pos,XA=cx-RW/2,XB=cx+RW/2,ZA=cz-RD/2,ZB=cz+RD/2,XM=XA+8.2
  W=(xa,xb,za,zb,y,h,c)=>box((xa+xb)/2,y,(za+zb)/2,xb-xa,h,zb-za,c,true),B=(x,y,z,w,h,d,c)=>box(x,y,z,w,h,d,c,false);
 // base, suelo y muros
 W(XA,XB,ZA,ZB,gmin-.6,F-gmin+.6,st);FLOORS.push({x0:XA,x1:XB,z0:ZA,z1:ZB,y:F});B(cx,F,cz,RW-2*T,.04,RD-2*T,fl);
-W(XB-T,XB,ZA,ZB,F,H,wl);W(XA,XB,ZA,ZA+T,F,H,wl);W(XA,XB,ZB-T,ZB,F,H,wl);
-W(XA,XA+T,ZA,cz-1.5,F,H,wl);W(XA,XA+T,cz+1.5,ZB,F,H,wl);W(XA,XA+T,cz-1.5,cz+1.5,F+3.2,H-3.2,wl); // fachada con puerta de 3 m
+{const zs=[];for(let z=ZA+2;z<=ZB-1.5;z+=3.2)if(Math.abs(z-cz)>2.4)zs.push(z);
+ const G2=(a,b,c,d,ax,cs,ww)=>glazedWall(a,b,c,d,F,H,wl,ax,cs,F+1.2,ww,1.6),xs=[cx-3,cx+3];
+ G2(XB-T,XB,ZA,ZB,1,[cz-8.5,cz,cz+8.5],1.6);G2(XA,XB,ZA,ZA+T,0,xs,1.3);G2(XA,XB,ZB-T,ZB,0,xs,1.3);
+ G2(XA,XA+T,ZA,cz-1.5,1,zs,1.3);G2(XA,XA+T,cz+1.5,ZB,1,zs,1.3)}
+W(XA,XA+T,cz-1.5,cz+1.5,F+3.2,H-3.2,wl); // fachada con puerta de 3 m
 // tabique entre el vestíbulo y las habitaciones (3 puertas) y divisiones entre habitaciones
 const zc=[cz-8.5,cz,cz+8.5];{let z0=ZA+T;for(const c of zc){W(XM-T/2,XM+T/2,z0,c-1.1,F,H,wl);z0=c+1.1}W(XM-T/2,XM+T/2,z0,ZB-T,F,H,wl)}
 for(const z of[cz-4.25,cz+4.25])W(XM+T/2,XB-T,z-T/2,z+T/2,F,H,wl);
 // cubierta, franja roja y ventanas
 W(XA-.3,XB+.3,ZA-.3,ZB+.3,F+H,.5,0xe8ebec);B(XA-.04,F+H-.9,cz,.08,.6,RD,rd);
-for(let z=ZA+2;z<=ZB-1.5;z+=3.2)if(Math.abs(z-cz)>2.4)B(XA-.03,F+1.2,z,.06,1.6,1.3,gl);
-for(const x of[cx-3,cx+3]){B(x,F+1.2,ZA-.03,1.3,1.6,.06,gl);B(x,F+1.2,ZB+.03,1.3,1.6,.06,gl)}
-for(const c of zc)B(XB+.03,F+1.2,c,.06,1.6,1.6,gl);
 // cartel sobre la cubierta
 {const cv=document.createElement('canvas');cv.width=1024;cv.height=128;const g=cv.getContext('2d');g.fillStyle='#ffffff';g.fillRect(0,0,1024,128);
  g.fillStyle='#c62828';g.fillRect(40,24,80,80);g.fillStyle='#ffffff';g.fillRect(70,34,20,60);g.fillRect(50,54,60,20);
@@ -222,5 +222,3 @@ BLD.push([XA,ZA,RW,RD,'#f4f6f7']);PLACES.push({x:XA-6,z:cz,key:'hospital',l:'H',
 HOSPITAL_SPAWN.x=XM+1.8;HOSPITAL_SPAWN.z=cz-.8;HOSPITAL_SPAWN.y=F;
 console.info('Hospital colocado en x='+Math.round(cx)+', z='+Math.round(cz));
 })();
-
-
