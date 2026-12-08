@@ -9,11 +9,31 @@
 // 4. EDIFICIOS
 //     Piezas para construir edificios: paredes huecas, puertas, ventanas e interiores (casas, hotel y tiendas).
 // =================================================================================================
+// ---- cristales transparentes ----
+// material de fachada con las ventanas transparentes; base es una textura de TEX
+function glassWall(base,rx,ry){const t=TEXG[TEX.indexOf(base)].clone();t.needsUpdate=true;t.repeat.set(rx,ry);
+ const m=new THREE.MeshLambertMaterial({map:t,transparent:true,emissive:0xffffff,emissiveMap:EMM.get(TEXG[TEX.indexOf(base)].image),emissiveIntensity:0});GLASSW.push(m);return m}
+// caja que no se agrupa con las estáticas, para que conserve su material transparente
+function gbox(...a){const m=box(...a);delete m.userData.st;return m}
+const PANE=new THREE.MeshLambertMaterial({color:0x9fd0ea,transparent:true,opacity:.22,depthWrite:false});
+// pared con huecos de ventana (de G+1,1 a G+2,5). ax=0: pared a lo largo de x; ax=1: a lo largo de z. hs = [[centro,ancho],...]
+function holedWall(x,y,z,sx,h,sz,c,solid,ax,hs){
+ if(!hs.length){box(x,y,z,sx,h,sz,c,solid);return}
+ const mid=ax?z:x,len=ax?sz:sx,y0=G+1.1,y1=G+2.5,P=(a,b,lo,hi)=>{if(b-a>.01&&hi-lo>.01)box(ax?x:(a+b)/2,lo,ax?(a+b)/2:z,ax?sx:b-a,hi-lo,ax?b-a:sz,c,false)};
+ let a=mid-len/2;P(a,a+len,y,y0);P(a,a+len,y1,y+h);
+ hs.slice().sort((p,q)=>p[0]-q[0]).forEach(([m,ww])=>{P(a,m-ww/2,y0,y1);a=m+ww/2});P(a,mid+len/2,y0,y1);
+ if(solid){const q={x0:x-sx/2,x1:x+sx/2,z0:z-sz/2,z1:z+sz/2,y0:y,y1:y+h};colliders.push(Object.assign({on:true},q));HB.push(q)}}
+// huecos de cada pared de un local: delante, detrás y lados
+function winHoles(cx,cz,w,d,h,dw){const sw=(w-dw)/2,low=h<4;return{
+ f:sw>2.6?[-1,1].map(k=>[cx+k*(dw/2+sw/2),Math.min(3.6,sw-1)]):[],
+ b:low?[-1,1].map(k=>[cx+k*w*.28,2.2]):[],
+ s:low&&d>=10?[-1,1].map(k=>[cz+k*d*.22,2.2]):[]}}
 function hollow(cx,cz,w,d,h,fz,wc,dw,fl,hole){
  const t=.4,zf=cz+fz*d/2,zb=cz-fz*d/2,sw=(w-dw)/2;
  box(cx,G+.01,cz,w,.03,d,fl,false);
- box(cx,G,zb,w,h,t,wc,true);box(cx-w/2+t/2,G,cz,t,h,d,wc,true);box(cx+w/2-t/2,G,cz,t,h,d,wc,true);
- box(cx-dw/2-sw/2,G,zf,sw,h,t,wc,true);box(cx+dw/2+sw/2,G,zf,sw,h,t,wc,true);
+ const H=winHoles(cx,cz,w,d,h,dw),side=x=>H.f.filter(q=>Math.abs(q[0]-x)<sw/2);
+ holedWall(cx,G,zb,w,h,t,wc,true,0,H.b);holedWall(cx-w/2+t/2,G,cz,t,h,d,wc,true,1,H.s);holedWall(cx+w/2-t/2,G,cz,t,h,d,wc,true,1,H.s);
+ [-1,1].forEach(k=>{const x=cx+k*(dw/2+sw/2);holedWall(x,G,zf,sw,h,t,wc,true,0,side(x))});
  box(cx,G+2.5,zf,dw,h-2.5,t,wc,false);if(hole){const W=w+.3,D=d+.3,xa=cx-W/2,xb=cx+W/2,za=cz-D/2,ze=cz+D/2,R=(a,b,c,e)=>box((a+b)/2,G+h,(c+e)/2,b-a,.25,e-c,0x555555,false);R(xa,hole[0],za,ze);R(hole[1],xb,za,ze);R(hole[0],hole[1],za,hole[2]);R(hole[0],hole[1],hole[3],ze)}else box(cx,G+h,cz,w+.3,.25,d+.3,0x555555,false);
  ROOMS.push({x0:cx-w/2+t,x1:cx+w/2-t,z0:cz-d/2+t,z1:cz+d/2-t,h:G+h});shell(cx,cz,w,d,h,fz,dw,hole);
  const pv=new THREE.Group();pv.position.set(cx-dw/2,G,zf);scene.add(pv);
@@ -21,10 +41,12 @@ function hollow(cx,cz,w,d,h,fz,wc,dw,fl,hole){
  const col={x0:cx-dw/2,x1:cx+dw/2,z0:zf-.15,z1:zf+.15,y1:2.7,on:true};colliders.push(col);
  const door={pv,col,x:cx,z:zf,fz,leaf:lf,open:false,ang:0};DOORS.push(door);BLD.push([cx-w/2,cz-d/2,w,d,wc]);return door}
 function shell(cx,cz,w,d,h,fz,dw,hole){const ip=pick([0xf4efe6,0xe9f0f4,0xf6ead8,0xe8f0e4]),y=G+.03,ih=h-.06,iw=w-.8,id=d-.8,zf=cz+fz*d/2,zb=cz-fz*d/2,sw=(w-dw)/2;
- const wl=(x,z,sx,sz)=>{box(x,y,z,sx,ih,sz,ip,false);box(x,y,z,sx+.02,.18,sz+.02,0x6b5a4a,false)};
- wl(cx,cz-fz*(d/2-.23),iw,.06);wl(cx-(w/2-.23),cz,.06,id);wl(cx+(w/2-.23),cz,.06,id);
+ const H=winHoles(cx,cz,w,d,h,dw),wl=(x,z,sx,sz,ax,hs)=>{holedWall(x,y,z,sx,ih,sz,ip,false,ax,hs);box(x,y,z,sx+.02,.18,sz+.02,0x6b5a4a,false)};
+ wl(cx,cz-fz*(d/2-.23),iw,.06,0,H.b);wl(cx-(w/2-.23),cz,.06,id,1,H.s);wl(cx+(w/2-.23),cz,.06,id,1,H.s);
  if(hole){const xa=cx-iw/2,xb=cx+iw/2,za=cz-id/2,ze=cz+id/2,Rc=(a,b,c,e)=>{if(b-a>.01&&e-c>.01)box((a+b)/2,G+h-.04,(c+e)/2,b-a,.04,e-c,0xffffff,false)};Rc(xa,hole[0],za,ze);Rc(hole[1],xb,za,ze);Rc(hole[0],hole[1],za,hole[2]);Rc(hole[0],hole[1],hole[3],ze)}else box(cx,G+h-.04,cz,iw,.04,id,0xffffff,false);[-1,1].forEach(k=>box(cx+k*iw*.25,G+h-.12,cz,.8,.08,.8,0xfffbe0,false));
- const win=(x,z,ax,ww,wh)=>{box(x,G+1,z,ax?.52:ww+.2,wh+.2,ax?ww+.2:.52,0xffffff,false);box(x,G+1.1,z,ax?.56:ww,wh,ax?ww:.56,0x9fd0ea,false);box(x,G+1.1,z,ax?.58:.08,wh,ax?.08:.58,0xffffff,false)};
+ const win=(x,z,ax,ww,wh)=>{const F=(o,y,a,ht,dp,c)=>box(ax?x:x+o,y,ax?z+o:z,ax?dp:a,ht,ax?a:dp,c,false);
+   F(0,G+1,ww+.2,.1,.52,0xffffff);F(0,G+1.1+wh,ww+.2,.1,.52,0xffffff);[-1,0,1].forEach(k=>F(k*(ww/2+(k?.05:0)),G+1.1,k?.1:.08,wh,k?.52:.1,0xffffff));
+   const p=F(0,G+1.1,ww,wh,.04,PANE);delete p.userData.st};
  if(sw>2.6)[-1,1].forEach(k=>win(cx+k*(dw/2+sw/2),zf,0,Math.min(3.6,sw-1),1.4));
  if(h<4){[-1,1].forEach(k=>win(cx+k*w*.28,zb,0,2.2,1.4));if(d>=10)[-1,1].forEach(k=>[-1,1].forEach(m=>win(cx+k*w/2,cz+m*d*.22,1,2.2,1.4)))}}
 function houseIn(F,L){
@@ -45,12 +67,12 @@ function houseIn(F,L){
  IA(F(6.8,0,L-.9,.45,.4,.7,0xffffff,true),'toilet');F(6.8,.4,L-.35,.45,.45,.2,0xffffff,false);IA(F(4.2,0,L-.5,.7,.85,.4,0xffffff,true),'sink');F(4.2,1.3,L-.2,.6,.7,.04,0xaadcee,false);
  IA(F(5.8,0,L-3.1,2.4,.55,.8,0xffffff,true),'bath');F(5.8,.5,L-3.1,2.2,.05,.65,0x7fc8e8,false)}
 function hotelUp(px,pz,w,d){const Y=[0,4.57,7.57,10.57,13.57],Y5=16.57,C=0xcfc8bc,
- tx=ww=>{const t=TEX[1].clone();t.needsUpdate=true;t.repeat.set(Math.round(ww/4),1);return new THREE.MeshLambertMaterial({map:t})},
+ tx=ww=>glassWall(TEX[1],Math.round(ww/4),1),
  mL=tx(w),mS=tx(d),W=px-w/2,E=px+w/2,hl=w/2-.2,hd=d/2-.2,xs=px-16.35,rw=5.96,Z0=pz-d/2,Z1=pz+d/2,e0=px+13.9,e1=px+16.2,z0=pz-5.45,z1=pz-3.25,
  rm=ROOMS.find(r=>r.x0<px&&r.x1>px&&r.z0<pz&&r.z1>pz&&!r.fl);if(rm)rm.hot=Y;
  const sl=(a,b,c,e,y,o)=>box((a+b)/2,y-.3+(o||0),(c+e)/2,b-a,.3,e-c,C,false);
  for(let L=1;L<=4;L++){const y=Y[L],o=L===1?.02:0;
-  box(px,y,pz-hd,w,3,.4,mL,true);box(px,y,pz+hd,w,3,.4,mL,true);box(px-hl,y,pz,.4,3,d,mS,true);box(px+hl,y,pz,.4,3,d,mS,true);
+  gbox(px,y,pz-hd,w,3,.4,mL,true);gbox(px,y,pz+hd,w,3,.4,mL,true);gbox(px-hl,y,pz,.4,3,d,mS,true);gbox(px+hl,y,pz,.4,3,d,mS,true);
   sl(W,e0-.15,Z0,Z1,y,o);sl(e1+.15,E,Z0,Z1,y,o);sl(e0-.15,e1+.15,Z0,z0-.15,y,o);sl(e0-.15,e1+.15,z1,Z1,y,o);
   FLOORS.push({x0:xs,x1:e0-.15,z0:pz-5.6,z1:pz+5.6,y},{x0:e1+.15,x1:px+16.35,z0:pz-5.6,z1:pz+5.6,y},{x0:e0-.15,x1:e1+.15,z0:z1,z1:pz+5.6,y});
   [-10,0,10].forEach(x=>box(px+x,y+2.9,pz-2,.8,.06,.8,0xfffbe0,false));
@@ -209,9 +231,9 @@ function addElev(px,pz,fl,o){o=o||{};const e0=o.e0!=null?o.e0:px+.5,e1=o.e1!=nul
  ELEV.push({id,fl,ys,y:0,tg:0,mv:1,cab,f,dr,e0,e1,z0,z1})}
 function apt(px,pz,fz,tall){
  const fl=tall?6+(rnd()*4|0):3+(rnd()*3|0),w=16,d=16,H=fl*3,t=.4,dw=2.8,sw=(w-dw)/2,zf=pz+fz*8,zb=pz-fz*8,base=pick(TEX);
- const mk=(ww,hh)=>{const x=base.clone();x.needsUpdate=true;x.repeat.set(Math.max(1,Math.round(ww/4)),Math.max(1,Math.round(hh/3)));return new THREE.MeshLambertMaterial({map:x})};
- box(px,G,zb,w,H,t,mk(w,H),true);box(px-w/2+t/2,G,pz,t,H,d,mk(d,H),true);box(px+w/2-t/2,G,pz,t,H,d,mk(d,H),true);
- box(px-dw/2-sw/2,G,zf,sw,H,t,mk(sw,H),true);box(px+dw/2+sw/2,G,zf,sw,H,t,mk(sw,H),true);box(px,G+2.5,zf,dw,H-2.5,t,mk(dw,H-2.5),false);
+ const mk=(ww,hh)=>glassWall(base,Math.max(1,Math.round(ww/4)),Math.max(1,Math.round(hh/3)));
+ gbox(px,G,zb,w,H,t,mk(w,H),true);gbox(px-w/2+t/2,G,pz,t,H,d,mk(d,H),true);gbox(px+w/2-t/2,G,pz,t,H,d,mk(d,H),true);
+ gbox(px-dw/2-sw/2,G,zf,sw,H,t,mk(sw,H),true);gbox(px+dw/2+sw/2,G,zf,sw,H,t,mk(sw,H),true);gbox(px,G+2.5,zf,dw,H-2.5,t,mk(dw,H-2.5),false);
  box(px,G+H,pz,w+.3,.3,d+.3,0x555555,false);box(px,G,pz,w,.03,d,0xcfc4b0,false);
  const pv=new THREE.Group();pv.position.set(px-dw/2,G,zf);scene.add(pv);const lf=box(dw/2,0,0,dw,2.5,.12,0x3a3a44,false,pv);
  const col={x0:px-dw/2,x1:px+dw/2,z0:zf-.15,z1:zf+.15,y1:2.7,on:true};colliders.push(col);DOORS.push({pv,col,x:px,z:zf,fz,leaf:lf,open:false,ang:0,apt:true,fl});
