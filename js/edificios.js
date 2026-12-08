@@ -28,6 +28,17 @@ function winHoles(cx,cz,w,d,h,dw){const sw=(w-dw)/2,low=h<4;return{
  f:sw>2.6?[-1,1].map(k=>[cx+k*(dw/2+sw/2),Math.min(3.6,sw-1)]):[],
  b:low?[-1,1].map(k=>[cx+k*w*.28,2.2]):[],
  s:low&&d>=10?[-1,1].map(k=>[cz+k*d*.22,2.2]):[]}}
+// pared maciza con ventanas transparentes (biblioteca, universidad, hospital). ax=0: a lo largo de x; ax=1: de z.
+// cs = centros de las ventanas (las que caen fuera de este tramo se ignoran); ww x wh = tamaño; wy = altura del alféizar
+function glazedWall(xa,xb,za,zb,y,h,c,ax,cs,wy,ww,wh){
+ const a0=ax?za:xa,a1=ax?zb:xb,mid=ax?(xa+xb)/2:(za+zb)/2,th=ax?xb-xa:zb-za,
+  P=(a,b,lo,hi,t,col)=>box(ax?mid:(a+b)/2,lo,ax?(a+b)/2:mid,ax?t:b-a,hi-lo,ax?b-a:t,col,false),
+  S=(a,b,lo,hi)=>{if(b-a>.01&&hi-lo>.01)P(a,b,lo,hi,th,c)},hs=cs.filter(m=>m-ww/2>=a0&&m+ww/2<=a1).sort((p,q)=>p-q);
+ if(!hs.length)S(a0,a1,y,y+h);else{S(a0,a1,y,wy);S(a0,a1,wy+wh,y+h);let a=a0;
+  hs.forEach(m=>{const l=m-ww/2,r=m+ww/2,F=(p,q,lo,hi)=>P(p,q,lo,hi,th+.08,0xffffff);S(a,l,wy,wy+wh);a=r;
+   F(l,r,wy,wy+.08);F(l,r,wy+wh-.08,wy+wh);F(l,l+.08,wy,wy+wh);F(r-.08,r,wy,wy+wh);F(m-.03,m+.03,wy,wy+wh);
+   delete P(l,r,wy,wy+wh,.04,PANE).userData.st});S(a,a1,wy,wy+wh)}
+ const q={x0:xa,x1:xb,z0:za,z1:zb,y0:y,y1:y+h};colliders.push(Object.assign({on:true},q));if(y+h>G+.6)HB.push(q)}
 function hollow(cx,cz,w,d,h,fz,wc,dw,fl,hole){
  const t=.4,zf=cz+fz*d/2,zb=cz-fz*d/2,sw=(w-dw)/2;
  box(cx,G+.01,cz,w,.03,d,fl,false);
