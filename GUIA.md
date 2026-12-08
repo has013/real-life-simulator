@@ -57,13 +57,13 @@ Estás ayudando a un chaval que no programa a hacer su juego. Usa el plan gratui
 
 > Aviso: `js/construccion.js` (unos 73 KB), `js/multijugador.js` (unos 47 KB) y `server.js` (unos 80 KB) también pasan ya de 45 KB: conviene dividirlos antes de ampliarlos mucho.
 >
-> Aviso: `js/mundo-base.js` ya pasa de 45 KB (unos 55 KB). No lo amplíes: los coches de marca nuevos van en `js/coches.js`. Si hay que tocar más cosas de coches antiguos, conviene mover también esa parte a `coches.js`.
+> Aviso: `js/mundo-base.js` ya pasa de 45 KB (unos 55 KB). No lo amplíes: los coches de marca nuevos van en `js/coches.js`. Sus modelos antiguos de utilitario, deportivo, furgoneta, camión y moto (`carMesh`, `motoMesh`) siguen ahí pero ya **no se usan** (los sustituye `coches.js`); solo `bici` y `patinete` (`bikeMesh`) se siguen dibujando desde `mundo-base.js`. Si hay que tocar más cosas de coches antiguos, conviene mover también esa parte a `coches.js`.
 
 | Fichero | Qué hay | Tócalo si quieres… |
 |---|---|---|
 | `index.html` | CSS (aspecto de HUD, ventanas, chat…), HTML (HUD, pantalla de inicio) y el cartel rojo de errores | cambiar colores o el aspecto de los menús, añadir algo al HUD |
 | `js/mundo-base.js` | configuración, terreno, escena 3D, `box`, `mat`, `rnd`, personajes (incluye aspecto: `outfitOpts`, `lookOpts`, `person`, `refreshLook`) y los coches básicos (`SPEC`, `carMesh`, `spawnCar`) | cambiar personajes, peinados o coches, añadir un modelo de coche (hay: utilitario, deportivo, furgoneta, camión, moto, bici, patinete) |
-| `js/coches.js` | coches de marca (Toiota, Volksvaguen, SIAT): tabla `CARX` (medidas, velocidad, depósito, precio, color, forma), `carMeshX` (modelo 3D) y ajustes de la Califurnia. Se carga justo después de `mundo-base.js` | añadir o cambiar un modelo de marca, sus precios o su aspecto |
+| `js/coches.js` | coches de marca (Toiota, Volksvaguen, SIAT): tabla `CARX` (medidas, velocidad, depósito, precio, color, forma), `carMeshX` (modelo 3D de reserva), fichas `CARY` (incluye ya **Utilitario, Deportivo y Califurnia**), `carMeshMoto`, `carMeshTruck` y el `carMesh` que reparte cada vehículo a su modelo. Se carga justo después de `mundo-base.js` | añadir o cambiar un modelo de marca, sus precios o su aspecto |
 | `js/edificios.js` | edificios y comercios del barrio principal, `SHOPS` (datos de cada tienda), `IA`, fábricas, ropa, peluquería y estética (menú con pestañas, 4.3) | añadir un tipo de tienda, cambiar edificios o interiores, la peluquería |
 | `js/ciudad.js` | calles, manzanas, dónde va cada comercio, señales y semáforos, dibujo de la autopista y su tráfico (12 coches y 4 camiones: `hwPos`, bloque `spawnCar(...,{hw:1,…})`; los mueve `hwStep` en `servicios-trabajos-fisica.js`) | cambiar calles o dónde está cada tienda |
 | `js/afueras.js` | biblioteca, universidad, aeropuerto y hospital (los edificios) | cambiar esos edificios |
@@ -135,6 +135,7 @@ Estás ayudando a un chaval que no programa a hacer su juego. Usa el plan gratui
 ## Ejemplo real: el camión (vehículo nuevo)
 
 - `mundo-base.js`: `SPEC.truck` (9 m de largo, 2,5 de ancho, `max:18`, `acc:4` para que arranque lento, `tank:200`, `k:.0075`, nombre «Camión») y su modelo 3D en `carMesh` (rama `else if(tr)`): cabina alta con parabrisas vertical, escalón, parachoques, faldón, retrovisores de brazo largo, caja blanca con franja del color elegido, puerta trasera doble y 6 ruedas (2 delante y 4 gemelas detrás). El resto de vehículos no cambia.
+- ⚠️ El modelo 3D del camión que se describe aquí es el **antiguo**: ahora lo dibuja `carMeshTruck` en `coches.js` (ver «Ejemplo real: vehículos con el mismo estilo»). Las medidas (`SPEC.truck`) no cambian.
 - Para un vehículo con medidas muy distintas, `carMesh` lleva su propia rama (`van`, `tr`) y se salta las ruedas, luces y parachoques comunes con `if(!tr){…}`; los faros y brillos usan su altura propia.
 - Camiones por la autopista: `ciudad.js`, justo después de los 12 coches del tráfico, crea 4 `spawnCar('truck',…)` en el carril lento (2 por sentido) con los mismos campos que los coches (`hw:1, s, dir, off, sp`) a velocidad 18. Si quieres más o menos, cambia esa lista de 4 (fracción de la vuelta, color).
 - Giro suave (`driveCar`): el volante no salta de golpe; `c.st` sigue poco a poco lo que pulsas (rapidez `sk`: camión 2,4, furgoneta 3,4, coche 4,5, moto 7) y el camión además gira más despacio (1,15 en vez de 1,7). Para cambiar lo brusco que es un vehículo, toca `sk` (más bajo = más suave).
@@ -194,3 +195,12 @@ Se hizo así (sirve de modelo para cualquier tipo de tienda nueva):
 - Los lados (piñones) del techo a 2 aguas toman el estilo de pared **Por fuera** elegido al ponerlo; volver a pulsar el techo con otro estilo lo cambia gratis en todo el tejado unido. Se guarda en `b.gs`.
 - El tejado inclinado no se dibuja en las casillas que tienen una habitación encima (`bmInside`: encerradas por paredes o con techo en la planta de arriba), y el alero no sobresale hacia ellas.
 - En las plantas de arriba, lo que se pone con la herramienta **Suelo** se ve como suelo al momento (se apunta en `b.ft`, también con el tipo 0); ya no hace falta poner nada encima. Poner **Techo** en esa casilla desde la planta de abajo la vuelve a dejar como techo.
+
+## Ejemplo real: Utilitario, Deportivo, moto, furgoneta y camión con el mismo estilo
+
+- `coches.js`: el `carMesh` de abajo del todo manda cada tipo a su modelo: `beatle` → `carMeshBeetle`, `moto` → `carMeshMoto`, `truck` → `carMeshTruck`, todo lo que tenga ficha en `CARY` → `carMeshY`, el resto de `CARX` → `carMeshX`. Bici y patinete siguen con `carMesh0` (`mundo-base.js`). Medidas, precios, velocidades y colores no cambian (siguen en `SPEC`).
+- **Utilitario (`hatch`) y Deportivo (`sport`)**: son dos fichas más de `CARY` (`hatch`: 3,8 m, hatchback con alerón; `sport`: 4,4 m, coupé bajo con alerón, difusor y escapes). Para retocarlos, cambia los números de su ficha.
+- **Furgoneta (`van`, Califurnia)**: ficha `CARY.van` (techo alto, parabrisas inclinado, barras, cromados y puerta corredera). Detalle nuevo `ex:'poptop'`: pinta el techo de claro, como el techo elevable. La franja lateral (blanca y naranja) la sigue añadiendo el `carMesh` final de `coches.js`.
+- **Moto**: `carMeshMoto(col)`. Depósito, carenado, colín y asiento hechos con `loft`, horquilla, manillar con espejos, motor, escape con silenciador, ruedas con llanta y disco, un faro y un piloto (con luz de noche). El conductor (`userData.rider`) es el mismo de siempre, en `(0,.54,-.3)`. Ruedas en `z=±.78`, radio `.34`.
+- **Camión**: `carMeshTruck(col)`. Cabina con `loft` (frontal casi vertical, deflector y visera), caja blanca con franja del color elegido y puertas traseras, chasis con largueros y depósitos, escape vertical, defensa, peldaños, retrovisores de brazo largo y 6 ruedas con llanta (2 delante, 4 gemelas detrás). Mismas medidas que antes (9 m × 2,5 m), así que la colisión no cambia.
+- Un vehículo nuevo con forma de turismo, SUV o furgoneta: añade una ficha en `CARY` (y, si es de marca, su línea en `CARX`).
