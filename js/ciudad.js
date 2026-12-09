@@ -30,6 +30,29 @@ for(let j=0;j<vs;j++)for(let i=0;i<vs;i++){const x=T0+i*S,z=T0+j*S,h=heightAt(x,
 const g=new THREE.BufferGeometry(),build=holes=>{const idx=[];for(let j=0;j<n;j++)for(let i=0;i<n;i++){const x=T0+i*S,z=T0+j*S;if(inC(x,z)||holes.some(r=>x<r.x1-.01&&x+S>r.x0+.01&&z<r.z1-.01&&z+S>r.z0+.01))continue;const a=j*vs+i,b=a+1,c=a+vs,d=c+1;idx.push(a,c,b,b,c,d)}g.setIndex(idx)};
 g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setAttribute('color',new THREE.BufferAttribute(col,3));build([]);g.computeVertexNormals();scene.add(new THREE.Mesh(g,Object.assign(new THREE.MeshLambertMaterial({vertexColors:true}),{defines:{TX:4}})));
 TERR.cut=build})();
+// ---- praderas: manchas de hierba muy fina y muy junta (geometría real, 1 dibujo por mancha) ----
+// Cada mata son 3 hojas finas. Se reparten en unas pocas manchas fuera de la ciudad, lejos de la autopista y de las zonas aplanadas.
+(function(){let sd=20240611;const R=()=>{sd=sd+0x6D2B79F5|0;let t=Math.imul(sd^sd>>>15,1|sd);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296},
+ tuft=(()=>{const pos=[],col=[],nor=[];for(let b=0;b<3;b++){const a=b*2.1+R()*.6,ca=Math.cos(a),sa=Math.sin(a),lean=.05+R()*.07,hh=.7+R()*.3,wd=.5;
+   const P=[[-wd/2,0,0],[wd/2,0,0],[lean*ca,hh,lean*sa]];P.forEach((q,i)=>{pos.push(q[0]*ca-q[2]*sa,q[1],q[0]*sa+q[2]*ca);nor.push(0,1,0);const t=q[1]/hh;col.push(.1+.4*t,.22+.42*t,.06+.14*t)})}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3));g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));return g})(),
+ mt=new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide}),
+ dens=IS_TOUCH?4:7,NP=14,m4=new THREE.Matrix4(),q=new THREE.Quaternion(),up=new THREE.Vector3(0,1,0),c=new THREE.Color(),ok=(x,z)=>{const h=heightAt(x,z);return h>.3&&h<30&&heightAt0(x,z)===h&&isl(x,z)>14&&hwNear(x,z).d>16?h:-1};
+ let made=0;
+ for(let tr=0;tr<900&&made<NP;tr++){
+  const cx=-214+R()*(N*P+428),cz=-214+R()*(N*P+428),rad=8+R()*7;
+  if(Math.max(-14-cx,cx-N*P,-14-cz,cz-N*P,0)<24)continue;
+  let good=ok(cx,cz)>=0;for(let k=0;k<8&&good;k++)good=ok(cx+Math.cos(k*.785)*(rad+4),cz+Math.sin(k*.785)*(rad+4))>=0;
+  if(!good)continue;
+  const ph=R()*6.28,pts=[];const n=Math.floor(Math.PI*rad*rad*dens);
+  for(let i=0;i<n;i++){const a=R()*6.28,r=rad*Math.sqrt(R())*(1+.22*Math.sin(3*a+ph)),x=cx+Math.cos(a)*r,z=cz+Math.sin(a)*r;
+   if(R()>1-Math.pow(r/(rad*1.2),3))continue;const h=ok(x,z);if(h>=0)pts.push([x-cx,h,z-cz])}
+  if(pts.length<50)continue;
+  const g=tuft.clone();g.boundingSphere=new THREE.Sphere(new THREE.Vector3(0,5,0),rad*1.5+10);
+  const im=new THREE.InstancedMesh(g,mt,pts.length);
+  pts.forEach((p,i)=>{q.setFromAxisAngle(up,R()*6.28);const s=.18+R()*.16,w=.8+R()*.6;m4.compose(new THREE.Vector3(p[0],p[1]-.03,p[2]),q,new THREE.Vector3(s*w,s*(1+R()*.5),s*w));im.setMatrixAt(i,m4);
+   if(im.setColorAt){const v=.8+R()*.35;c.setRGB(v*(1+R()*.12),v,v*(.85+R()*.15));im.setColorAt(i,c)}});
+  im.position.set(cx,0,cz);im.frustumCulled=true;scene.add(im);made++}})();
 const SEA=mkPlane(-1600,1900,-1600,1900,0x2e78b8,-.4,'sea'),seaTex=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d');g.fillStyle='#2e78b8';g.fillRect(0,0,64,64);g.strokeStyle='#5fa3d6';g.lineWidth=2;for(const[x,y]of[[16,16],[48,40],[10,50]]){g.beginPath();g.arc(x,y,7,Math.PI*1.1,Math.PI*1.9);g.stroke()}const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(1/20,1/20);return t})();
 SEA.material=new THREE.MeshLambertMaterial({map:seaTex});
 // mar: olas con normales procedurales, color por profundidad, reflejo del cielo, brillo del sol y espuma en la costa
