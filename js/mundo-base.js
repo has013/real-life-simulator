@@ -105,11 +105,30 @@ function skyUpd(d,tw,night,a){if(cam.far<1400){cam.far=1400;cam.updateProjection
  skyU.top.value.setHex(0x02040c).lerp(C2.set(0x4a86c8),d).lerp(C3.set(0x56527a),tw*.5).lerp(C4.set(0x6c7682).multiplyScalar(.15+.85*d),cur.gr*.85);
  skyU.sunDir.value.set(Math.cos(a),Math.sin(a),.33).normalize();skyU.sunCol.value.copy(sun.color);skyU.night.value=night;skyU.gr.value=cur.gr}
 const WINDT={value:0};
-// texturas por código del suelo, según la posición en el mundo: TX 1 = asfalto de calle, 2 = acera, 3 = asfalto de autopista (se activan con txMat)
+// texturas por código del suelo, según la posición en el mundo: TX 1 = asfalto de calle, 2 = acera, 3 = asfalto de autopista, 4 = terreno (se activan con txMat)
 const TXGL=`
 #ifdef TX
 {vec2 p=vWP.xz;float fd=clamp(1.-(1./gl_FragCoord.w)/60.,0.,1.),k=1.;
-#if TX!=2
+#if TX==4
+ // terreno: sobre el color de cada celda (hierba, arena, roca, nieve) se pinta el detalle según la posición
+ vec3 c=diffuseColor.rgb;float gw=smoothstep(.03,.1,c.g-max(c.r,c.b)),sw=smoothstep(.1,.25,c.r-c.b)*(1.-gw);
+ // manchas grandes: se ven de lejos y no parpadean
+ k+=.2*(nz(vec3(p*.035,21.))-.5)+.13*(nz(vec3(p*.17,22.))-.5);
+ vec3 tn=c;
+ tn=mix(tn,tn*vec3(1.2,1.04,.62),gw*smoothstep(.55,.78,nz(vec3(p*.06,23.)))); // hierba seca
+ tn=mix(tn,tn*vec3(.74,.9,.74),gw*smoothstep(.5,.75,nz(vec3(p*.09,24.)))); // hierba densa
+ tn=mix(tn,vec3(.43,.35,.25),gw*smoothstep(.74,.82,nz(vec3(p*.21,25.))+.1*nz(vec3(p*1.7,34.)))*.55); // tierra pelada
+ // hojas de hierba: ruido estirado en una dirección, solo de cerca
+ float bl=nz(vec3(p.x*34.,p.y*5.,26.))*.55+nz(vec3(p.x*5.,p.y*34.,27.))*.45;
+ k+=fd*gw*(.32*(bl-.5)+.2*(nz(vec3(p*70.,28.))-.5)+.1*(h31(vec3(floor(p*55.),29.))-.5));
+ // tréboles y florecillas
+ vec2 fc=floor(p*6.),ff=fract(p*6.)-.5;float fh=h31(vec3(fc,30.));
+ if(fh>.975&&length(ff)<.14)tn=mix(tn,fh>.988?vec3(.96,.93,.55):vec3(.93,.93,.9),fd*gw);
+ // arena: ondulaciones y grano; roca y nieve: grano
+ k+=sw*(.07*sin(p.x*3.+nz(vec3(p*.8,31.))*6.)+fd*.08*(nz(vec3(p*40.,32.))-.5));
+ k+=(1.-gw)*(1.-sw)*fd*.1*(nz(vec3(p*22.,33.))-.5);
+ diffuseColor.rgb=tn;
+#elif TX!=2
  // grano
  k+=fd*(.22*(nz(vec3(p*14.,1.))-.5)+.16*step(.82,h31(vec3(floor(p*22.),2.)))-.03);
  // parches de reparación, con el borde sellado
