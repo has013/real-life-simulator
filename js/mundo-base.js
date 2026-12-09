@@ -109,7 +109,7 @@ const WINDT={value:0};
 const TXGL=`
 #ifdef TX
 {vec2 p=vWP.xz;float fd=clamp(1.-(1./gl_FragCoord.w)/60.,0.,1.),k=1.;
-#if TX<3
+#if TX!=2
  // grano
  k+=fd*(.22*(nz(vec3(p*14.,1.))-.5)+.16*step(.82,h31(vec3(floor(p*22.),2.)))-.03);
  // parches de reparación, con el borde sellado
