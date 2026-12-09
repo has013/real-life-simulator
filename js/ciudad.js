@@ -175,7 +175,8 @@ function buildHighway(){
    const n=nr(po,i),sd=(cnt++%2)?1:-1,off=ring?(bk(po,i)>.35?8.9:9.4):5.4,px=p[0]+n[0]*off*sd,pz=p[1]+n[1]*off*sd,dx=-n[0]*sd,dz=-n[1]*sd,y=Yd(p),ry=Math.atan2(dx,dz);
    M(.16,4.3,.16,0x3a3f44,px,y,pz);M(.12,.1,.95,0x3a3f44,px+dx*.45,y+4.2,pz+dz*.45,ry);M(.5,.12,.5,lampMat,px+dx*.9,y+4.1,pz+dz*.9,ry);
    LAMPS.push({x:px+dx*.9,y:y+4.1,z:pz+dz*.9});const pm=new THREE.Mesh(poolGeo,poolMat);pm.rotation.x=-Math.PI/2;pm.position.set(px+dx*.9,y+.15,pz+dz*.9);pm.userData.st=1;scene.add(pm)}});
- const mk=(o,c,po)=>{const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(o.p),3));g.setIndex(o.i);g.computeVertexNormals();scene.add(new THREE.Mesh(g,new THREE.MeshLambertMaterial({color:c,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:po,polygonOffsetUnits:po})))};
+ const mk=(o,c,po)=>{const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(o.p),3));g.setIndex(o.i);g.computeVertexNormals();const mt=new THREE.MeshLambertMaterial({color:c,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:po,polygonOffsetUnits:po});if(c===0x3b3b40)mt.defines={TX:3}; // asfalto de la autopista: misma textura que las calles, sin las rodadas de la cuadrícula
+ scene.add(new THREE.Mesh(g,mt))};
  mk(A,0x3b3b40,-1);mk(W,0xe8e8e8,-3);mk(Y,0xe0b020,-3);mk(R,0xa9aeb5,0);mk(C,0x8d9096,-1);
  const d=new THREE.Object3D(),im=new THREE.InstancedMesh(new THREE.BoxGeometry(.12,.7,.12),mat(0x777c82),posts.length);posts.forEach((q,i)=>{d.position.set(q[0],q[1]+.35,q[2]);d.updateMatrix();im.setMatrixAt(i,d.matrix)});scene.add(im);
  const ic=new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1),mat(0x8d9096),cols.length);d.rotation.set(0,0,0);cols.forEach((q,i)=>{d.position.set(q[0],q[1]+q[3]/2,q[2]);d.scale.set(.6,q[3],.6);d.updateMatrix();ic.setMatrixAt(i,d.matrix)});scene.add(ic)}
