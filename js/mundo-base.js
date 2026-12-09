@@ -105,11 +105,11 @@ function skyUpd(d,tw,night,a){if(cam.far<1400){cam.far=1400;cam.updateProjection
  skyU.top.value.setHex(0x02040c).lerp(C2.set(0x4a86c8),d).lerp(C3.set(0x56527a),tw*.5).lerp(C4.set(0x6c7682).multiplyScalar(.15+.85*d),cur.gr*.85);
  skyU.sunDir.value.set(Math.cos(a),Math.sin(a),.33).normalize();skyU.sunCol.value.copy(sun.color);skyU.night.value=night;skyU.gr.value=cur.gr}
 const WINDT={value:0};
-// texturas por código del suelo, según la posición en el mundo: TX 1 = asfalto, TX 2 = acera (se activan con txMat)
+// texturas por código del suelo, según la posición en el mundo: TX 1 = asfalto de calle, 2 = acera, 3 = asfalto de autopista (se activan con txMat)
 const TXGL=`
 #ifdef TX
 {vec2 p=vWP.xz;float fd=clamp(1.-(1./gl_FragCoord.w)/60.,0.,1.),k=1.;
-#if TX==1
+#if TX<3
  // grano
  k+=fd*(.22*(nz(vec3(p*14.,1.))-.5)+.16*step(.82,h31(vec3(floor(p*22.),2.)))-.03);
  // parches de reparación, con el borde sellado
@@ -118,9 +118,11 @@ const TXGL=`
  // grietas
  float cr=abs(nz(vec3(p*.55,7.))+.25*nz(vec3(p*2.3,8.))-.62);
  k*=1.-.4*fd*(1.-smoothstep(.004,.014,cr))*smoothstep(.5,.7,nz(vec3(p*.13,9.)));
- // rodadas: solo en tramos rectos, no en los cruces
+ // rodadas: solo en las calles de la ciudad (la autopista no sigue la cuadrícula)
+#if TX==1
  vec2 s=mod(p+14.,54.);bool ax=s.x<14.,az=s.y<14.;
  if(ax!=az){float l=abs((ax?s.x:s.y)-7.),w=abs(abs(l-3.5)-.85);k*=1.-.13*(1.-smoothstep(.15,.65,w));k*=1.-.08*(1.-smoothstep(.1,.5,abs(l-3.5)))*nz(vec3(p*.8,3.));}
+#endif
 #else
  vec2 q=mod(p,54.);float d=min(min(q.x,40.-q.x),min(q.y,40.-q.y)),j=0.;
  if(d<.3){ // bordillo: piezas de 1 m
