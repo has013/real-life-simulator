@@ -28,7 +28,7 @@ for(let j=0;j<vs;j++)for(let i=0;i<vs;i++){const x=T0+i*S,z=T0+j*S,h=heightAt(x,
  pos[k]=x;pos[k+1]=h;pos[k+2]=z;for(let c=0;c<3;c++)col[k+c]=((((gr[c]*(1-w)+sa[c]*w)*sh)*(1-rk)+.48*rk)*(1-sn)+.95*sn)}
 // índice de triángulos: se salta la ciudad y las celdas que tapan un hueco (bocas de metro, ver TERR.cut)
 const g=new THREE.BufferGeometry(),build=holes=>{const idx=[];for(let j=0;j<n;j++)for(let i=0;i<n;i++){const x=T0+i*S,z=T0+j*S;if(inC(x,z)||holes.some(r=>x<r.x1-.01&&x+S>r.x0+.01&&z<r.z1-.01&&z+S>r.z0+.01))continue;const a=j*vs+i,b=a+1,c=a+vs,d=c+1;idx.push(a,c,b,b,c,d)}g.setIndex(idx)};
-g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setAttribute('color',new THREE.BufferAttribute(col,3));build([]);g.computeVertexNormals();scene.add(new THREE.Mesh(g,new THREE.MeshLambertMaterial({vertexColors:true})));
+g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setAttribute('color',new THREE.BufferAttribute(col,3));build([]);g.computeVertexNormals();scene.add(new THREE.Mesh(g,Object.assign(new THREE.MeshLambertMaterial({vertexColors:true}),{defines:{TX:4}})));
 TERR.cut=build})();
 const SEA=mkPlane(-1600,1900,-1600,1900,0x2e78b8,-.4,'sea'),seaTex=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d');g.fillStyle='#2e78b8';g.fillRect(0,0,64,64);g.strokeStyle='#5fa3d6';g.lineWidth=2;for(const[x,y]of[[16,16],[48,40],[10,50]]){g.beginPath();g.arc(x,y,7,Math.PI*1.1,Math.PI*1.9);g.stroke()}const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(1/20,1/20);return t})();
 SEA.material=new THREE.MeshLambertMaterial({map:seaTex});
