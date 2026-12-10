@@ -221,7 +221,7 @@ Se hizo así (sirve de modelo para cualquier tipo de tienda nueva):
 Una fase por chat. Suelo, paredes y techo no se tocan.
 
 1. ✅ Mover los interiores a `js/muebles.js` (sin cambios visibles).
-2. ✅ Piezas básicas (estantería, mostrador, caja, nevera) en el supermercado y las tiendas con pasillos. Hecho con `shopBasics(F,L,w,big,col)` en `muebles.js`: pantalla, cajón, cinta y lector en el mostrador, soporte de bolsas, carteles de pasillo (color de la tienda), neveras en las paredes laterales (solo si no tocan los pasillos), cestas y carrito junto a la puerta. Se llama desde `shopIn` solo para las tiendas con pasillos (la misma condición que las estructuras de estantería). Usa colores fijos y no gasta `cl()`/`pick()`. Para retocarlo, cambia los números de esa función.
+2. ✅ Piezas básicas (estantería, mostrador, caja, nevera) en el supermercado y las tiendas con pasillos. Hecho con `shopBasics(F,L,w,big,col)` en `muebles.js`: pantalla, cajón, cinta y lector en el mostrador, soporte de bolsas, carteles de pasillo (color de la tienda), neveras en las paredes laterales (solo si no tocan los pasillos), cestas y carrito junto a la puerta. Se llama desde `shopIn` solo para las tiendas con pasillos (la misma condición que las estructuras de estantería). Usa colores fijos y no gasta `cl()`/`pick()`. Para retocarlo, cambia los números de esa función. Además, las estanterías de los pasillos ya no llevan paneles cerrados a los lados: `aisleSides(F,x)` pone postes en los extremos, un listón de precios y filas de envases de colores (colores fijos) en cada balda, visibles desde el pasillo, como una góndola real.
 3. Bar, hamburguesería, pizzería y heladería.
 4. Tienda de ropa y peluquería.
 5. Tienda de muebles e inmobiliaria.
