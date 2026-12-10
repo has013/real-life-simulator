@@ -105,7 +105,7 @@ function skyUpd(d,tw,night,a){if(cam.far<1400){cam.far=1400;cam.updateProjection
  skyU.top.value.setHex(0x02040c).lerp(C2.set(0x4a86c8),d).lerp(C3.set(0x56527a),tw*.5).lerp(C4.set(0x6c7682).multiplyScalar(.15+.85*d),cur.gr*.85);
  skyU.sunDir.value.set(Math.cos(a),Math.sin(a),.33).normalize();skyU.sunCol.value.copy(sun.color);skyU.night.value=night;skyU.gr.value=cur.gr}
 const WINDT={value:0};
-// texturas por código del suelo, según la posición en el mundo: TX 1 = asfalto de calle, 2 = acera, 3 = asfalto de autopista, 4 = terreno (se activan con txMat)
+// texturas por código del suelo, según la posición en el mundo: TX 1 = asfalto de calle, 2 = acera, 3 = asfalto de autopista, 4 = terreno, 5 = suelo interior, 6 = pared interior, 7 = techo (se activan con txMat)
 const TXGL=`
 #ifdef TX
 {vec2 p=vWP.xz;float fd=clamp(1.-(1./gl_FragCoord.w)/60.,0.,1.),k=1.;
@@ -128,6 +128,23 @@ const TXGL=`
  k+=sw*(.07*sin(p.x*3.+nz(vec3(p*.8,31.))*6.)+fd*.08*(nz(vec3(p*40.,32.))-.5));
  k+=(1.-gw)*(1.-sw)*fd*.1*(nz(vec3(p*22.,33.))-.5);
  diffuseColor.rgb=tn;
+#elif TX==5
+ // suelo interior: tarima si el color es cálido, baldosas si no
+ vec3 c=diffuseColor.rgb;float wm=smoothstep(.03,.12,c.r-c.b),j=0.;
+ if(wm>.5){float pr=p.y/.16,rw=floor(pr),u=(p.x+h31(vec3(rw,1.,2.))*1.4)/1.4;k=.84+.24*h31(vec3(floor(u),rw,3.));if(fract(pr)<.035||fract(u)<.009)j=1.;k*=1.-.07*nz(vec3(p.x*2.5,p.y*70.,rw));}
+ else{vec2 g=p/.6,id=floor(g),f=fract(g)*.6;k=.94+.09*h31(vec3(id,4.));if(mod(id.x+id.y,2.)<1.)k*=.965;if(min(f.x,f.y)<.013)j=1.;}
+ k*=1.-j*.3;k*=1.-.12*smoothstep(.55,.85,nz(vec3(p*.45,41.)));k+=fd*.05*(nz(vec3(p*25.,42.))-.5);
+#elif TX==6
+ // pared interior: yeso con manchas suaves, zócalo más oscuro con moldura y suciedad junto al suelo
+ float y=vWP.y-.12;
+ k=.97+.05*(nz(vWP*1.1)-.5)+.04*(nz(vWP*5.)-.5);
+ if(y<1.05)k*=.9;
+ k*=1.-.25*(1.-smoothstep(0.,.04,abs(y-1.05)));
+ k*=.8+.2*smoothstep(.08,.9,y);
+ k*=1.-.1*smoothstep(.6,.9,nz(vWP*.7));
+#elif TX==7
+ // techo: placas de 60 cm con junta
+ vec2 g=p/.6,f=fract(g)*.6;k=.97+.05*h31(vec3(floor(g),5.));if(min(f.x,f.y)<.012)k*=.78;k+=.04*(nz(vec3(p*35.,43.))-.5);
 #elif TX!=2
  // grano
  k+=fd*(.22*(nz(vec3(p*14.,1.))-.5)+.16*step(.82,h31(vec3(floor(p*22.),2.)))-.03);
