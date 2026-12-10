@@ -18,8 +18,8 @@ function gbox(...a){const m=box(...a);delete m.userData.st;return m}
 const PANE=new THREE.MeshLambertMaterial({color:0x9fd0ea,transparent:true,opacity:.22,depthWrite:false});
 // pared con huecos de ventana (de G+1,1 a G+2,5). ax=0: pared a lo largo de x; ax=1: a lo largo de z. hs = [[centro,ancho],...]
 function holedWall(x,y,z,sx,h,sz,c,solid,ax,hs){
- if(!hs.length){box(x,y,z,sx,h,sz,c,solid);return}
- const mid=ax?z:x,len=ax?sz:sx,y0=G+1.1,y1=G+2.5,P=(a,b,lo,hi)=>{if(b-a>.01&&hi-lo>.01)box(ax?x:(a+b)/2,lo,ax?(a+b)/2:z,ax?sx:b-a,hi-lo,ax?b-a:sz,c,false)};
+ if(!hs.length){const m=box(x,y,z,sx,h,sz,c,solid);if(typeof c==='object')nst(m);return}
+ const mid=ax?z:x,len=ax?sz:sx,y0=G+1.1,y1=G+2.5,P=(a,b,lo,hi)=>{if(b-a>.01&&hi-lo>.01){const m=box(ax?x:(a+b)/2,lo,ax?(a+b)/2:z,ax?sx:b-a,hi-lo,ax?b-a:sz,c,false);if(typeof c==='object')nst(m)}};
  let a=mid-len/2;P(a,a+len,y,y0);P(a,a+len,y1,y+h);
  hs.slice().sort((p,q)=>p[0]-q[0]).forEach(([m,ww])=>{P(a,m-ww/2,y0,y1);a=m+ww/2});P(a,mid+len/2,y0,y1);
  if(solid){const q={x0:x-sx/2,x1:x+sx/2,z0:z-sz/2,z1:z+sz/2,y0:y,y1:y+h};colliders.push(Object.assign({on:true},q));HB.push(q)}}
@@ -39,9 +39,13 @@ function glazedWall(xa,xb,za,zb,y,h,c,ax,cs,wy,ww,wh){
    F(l,r,wy,wy+.08);F(l,r,wy+wh-.08,wy+wh);F(l,l+.08,wy,wy+wh);F(r-.08,r,wy,wy+wh);F(m-.03,m+.03,wy,wy+wh);
    delete P(l,r,wy,wy+wh,.04,PANE).userData.st});S(a,a1,wy,wy+wh)}
  const q={x0:xa,x1:xb,z0:za,z1:zb,y0:y,y1:y+h};colliders.push(Object.assign({on:true},q));if(y+h>G+.6)HB.push(q)}
+// materiales de interior: suelo (tarima o baldosa), pared con zócalo, techo de placas y paneles de luz
+const IFLM={},IWLM={},TXM=(c,t)=>Object.assign(new THREE.MeshLambertMaterial({color:c}),{defines:{TX:t}}),
+ ifl=c=>typeof c==='object'?c:IFLM[c]||(IFLM[c]=TXM(c,5)),iwl=c=>IWLM[c]||(IWLM[c]=TXM(c,6)),CEILM=TXM(0xffffff,7),PANELM=new THREE.MeshBasicMaterial({color:0xfff6d8}),
+ nst=m=>{delete m.userData.st;return m};
 function hollow(cx,cz,w,d,h,fz,wc,dw,fl,hole){
  const t=.4,zf=cz+fz*d/2,zb=cz-fz*d/2,sw=(w-dw)/2;
- box(cx,G+.01,cz,w,.03,d,fl,false);
+ nst(box(cx,G+.01,cz,w,.03,d,ifl(fl),false));
  const H=winHoles(cx,cz,w,d,h,dw),side=x=>H.f.filter(q=>Math.abs(q[0]-x)<sw/2);
  holedWall(cx,G,zb,w,h,t,wc,true,0,H.b);holedWall(cx-w/2+t/2,G,cz,t,h,d,wc,true,1,H.s);holedWall(cx+w/2-t/2,G,cz,t,h,d,wc,true,1,H.s);
  [-1,1].forEach(k=>{const x=cx+k*(dw/2+sw/2);holedWall(x,G,zf,sw,h,t,wc,true,0,side(x))});
@@ -52,9 +56,11 @@ function hollow(cx,cz,w,d,h,fz,wc,dw,fl,hole){
  const col={x0:cx-dw/2,x1:cx+dw/2,z0:zf-.15,z1:zf+.15,y1:2.7,on:true};colliders.push(col);
  const door={pv,col,x:cx,z:zf,fz,leaf:lf,open:false,ang:0};DOORS.push(door);BLD.push([cx-w/2,cz-d/2,w,d,wc]);return door}
 function shell(cx,cz,w,d,h,fz,dw,hole){const ip=pick([0xf4efe6,0xe9f0f4,0xf6ead8,0xe8f0e4]),y=G+.03,ih=h-.06,iw=w-.8,id=d-.8,zf=cz+fz*d/2,zb=cz-fz*d/2,sw=(w-dw)/2;
- const H=winHoles(cx,cz,w,d,h,dw),wl=(x,z,sx,sz,ax,hs)=>{holedWall(x,y,z,sx,ih,sz,ip,false,ax,hs);box(x,y,z,sx+.02,.18,sz+.02,0x6b5a4a,false)};
+ const H=winHoles(cx,cz,w,d,h,dw),wl=(x,z,sx,sz,ax,hs)=>{holedWall(x,y,z,sx,ih,sz,iwl(ip),false,ax,hs);box(x,y,z,sx+.02,.18,sz+.02,0x6b5a4a,false)};
  wl(cx,cz-fz*(d/2-.23),iw,.06,0,H.b);wl(cx-(w/2-.23),cz,.06,id,1,H.s);wl(cx+(w/2-.23),cz,.06,id,1,H.s);
- if(hole){const xa=cx-iw/2,xb=cx+iw/2,za=cz-id/2,ze=cz+id/2,Rc=(a,b,c,e)=>{if(b-a>.01&&e-c>.01)box((a+b)/2,G+h-.04,(c+e)/2,b-a,.04,e-c,0xffffff,false)};Rc(xa,hole[0],za,ze);Rc(hole[1],xb,za,ze);Rc(hole[0],hole[1],za,hole[2]);Rc(hole[0],hole[1],hole[3],ze)}else box(cx,G+h-.04,cz,iw,.04,id,0xffffff,false);[-1,1].forEach(k=>box(cx+k*iw*.25,G+h-.12,cz,.8,.08,.8,0xfffbe0,false));
+ if(hole){const xa=cx-iw/2,xb=cx+iw/2,za=cz-id/2,ze=cz+id/2,Rc=(a,b,c,e)=>{if(b-a>.01&&e-c>.01)nst(box((a+b)/2,G+h-.04,(c+e)/2,b-a,.04,e-c,CEILM,false))};Rc(xa,hole[0],za,ze);Rc(hole[1],xb,za,ze);Rc(hole[0],hole[1],za,hole[2]);Rc(hole[0],hole[1],hole[3],ze)}else nst(box(cx,G+h-.04,cz,iw,.04,id,CEILM,false));
+ {const nx=Math.max(2,Math.round(iw/6)),nz=Math.max(1,Math.round(id/6));for(let i=0;i<nx;i++)for(let j=0;j<nz;j++){const x=cx-iw/2+(i+.5)*iw/nx,z=cz-id/2+(j+.5)*id/nz; // paneles de luz en rejilla
+   if(hole&&x+.7>hole[0]&&x-.7<hole[1]&&z+.4>hole[2]&&z-.4<hole[3])continue;nst(box(x,G+h-.085,z,1.3,.045,.7,0xcfd2d4,false));nst(box(x,G+h-.1,z,1.2,.03,.6,PANELM,false))}}
  const win=(x,z,ax,ww,wh)=>{const F=(o,y,a,ht,dp,c)=>box(ax?x:x+o,y,ax?z+o:z,ax?dp:a,ht,ax?a:dp,c,false);
    F(0,G+1,ww+.2,.1,.52,0xffffff);F(0,G+1.1+wh,ww+.2,.1,.52,0xffffff);[-1,0,1].forEach(k=>F(k*(ww/2+(k?.05:0)),G+1.1,k?.1:.08,wh,k?.52:.1,0xffffff));
    const p=F(0,G+1.1,ww,wh,.04,PANE);delete p.userData.st};
@@ -120,6 +126,12 @@ function shopIn(key,cx,cz,fz,w,d,zf){
   [-2.5,2.5].forEach(x=>{const m=person(0xdddddd);m.position.set(cx+x,G+.03,cz+fz*4);scene.add(m)})}
  else if(hair)hairIn(F,L,w,cl);
  else if(!gym)(big?[-14,-10,-6,6,10,14]:[-6,-3.6,3.6,6]).forEach(x=>{F(x,0,.8,1,.1,6,0x999999,false);for(let r=0;r<3;r++)for(let q=0;q<2;q++){const m=F(x,.1+r*.6,-.7+q*3.1,.95,.4,2.8,cl(),true);if(r===1)IA(m,'shelf',key)}});
+ // detalles: estructura de las estanterías, baldas del fondo, felpudo y plantas (sin números aleatorios, para no mover nada del mapa)
+ if(!gym){for(let r=0;r<4;r++)F(0,.33+r*.55,-L+.85,w-3.6,.03,.42,0xb0b3b6,false)}
+ if(!(gym||hair||bar||key==='dealer'||key==='furn'||key==='garage'||key==='estate'||key==='shop'))(big?[-14,-10,-6,6,10,14]:[-6,-3.6,3.6,6]).forEach(x=>{
+  F(x-.52,0,.8,.04,1.85,6.1,0xb8bcc0,false);F(x+.52,0,.8,.04,1.85,6.1,0xb8bcc0,false);F(x,1.85,.8,1.08,.04,6.1,0xb8bcc0,false);for(let r=0;r<3;r++)F(x,.08+r*.6,.8,1,.03,6.1,0xc4c7ca,false)});
+ if(key!=='dealer'&&key!=='garage'){F(0,0,L-.35,1.8,.02,.8,0x34383c,false);
+  if(typeof tree==='function')[-1,1].forEach(k=>{const px=k*(w/2-1.1),pz=L-.9;F(px,0,pz,.5,.4,.5,0xa65a3a,false);nst(tree(cx+px,G+.43,cz+fz*pz,.3,0,k>0?1:2))})}
 }
 // Interior del gimnasio (local de 16x16 que antes era una inmobiliaria). Coordenadas como en shopIn: x a lo ancho, l hacia la puerta (l=-L es la pared del fondo).
 // Mostrador de recepción y monitora: los pone shopIn. Aquí: cintas (oeste), bancos de pesas (centro), sacos (este), tablón del monitor y espejo.
