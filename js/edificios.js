@@ -1,7 +1,7 @@
 /* ===============================================================================================
    FICHA · edificios.js
    Qué hay:          Edificios del barrio principal (sección 4): comercios, casas y sus interiores, fábricas de las afueras (4.1) e imágenes de la tienda de ropa (4.2).
-   Tócalo si quieres: añadir o cambiar un edificio o comercio del barrio principal, cambiar interiores de casas, la peluquería (4.3)
+   Tócalo si quieres: añadir o cambiar un edificio o comercio del barrio principal, cambiar interiores de casas, el menú de la peluquería (4.3)
    Este fichero se carga en el orden de la lista de <script> de index.html y comparte variables con todos los demás.
    =============================================================================================== */
 'use strict';
@@ -100,111 +100,7 @@ function hotelUp(px,pz,w,d){const Y=[0,4.57,7.57,10.57,13.57],Y5=16.57,C=0xcfc8b
    box(x0+3.4,y,pz+5.2,.6,.5,.6,0x6b4a2b,false);box(xc,y+2.9,pz+3.5,.8,.06,.8,0xfffbe0,false)}}
  sl(W,E,Z0,Z1,Y5);box(px,Y5,pz,w+.3,.3,d+.3,0x555555,false);
  addElev(px,pz,5,{e0,e1,z0,z1,ys:Y,H:Y5-.3-G,bx:e0-.5})}
-function shopIn(key,cx,cz,fz,w,d,zf){
- const S=SHOPS[key],L=d/2-.4,F=(x,y,l,sx,sy,sz,c,s)=>box(cx+x,G+.03+y,cz+fz*l,sx,sy,sz,c,s),big=w>20,bar=key==='bar'||key==='burger'||key==='pizza'||key==='ice',cl=()=>pick([0xd9473a,0x3a9ad9,0xe0b020,0x4aa35a,0xe8e8e8,0xff8a3a]);
- const gym=key==='gym',hair=key==='hair';F(0,0,-L+3.3,bar?9:5,1,.9,gym?0x2b2f33:0x8b5a2b,true);F(0,1,-L+3.3,bar?9.2:5.2,.06,1.05,gym?0xf39c12:0x2f2f2f,false);if(!gym)F(1.5,1.06,-L+3.3,.6,.35,.45,0x222222,false);
- if(gym)gymIn(F,L,w,cl); // gimnasio: sin estanterías (gymIn gasta los mismos números aleatorios que una tienda, para no alterar el mapa)
- else{F(0,0,-L+.35,w-3,2.4,.5,0xd7dbde,true);for(let r=0;r<4;r++)for(let x=-(w-4)/2;x<=(w-4)/2;x+=1.2)F(x,.35+r*.55,-L+.85,.9,.4,.3,cl(),false)}
- const wk=person(0x2255aa),wz=cz+fz*(-L+1.8);wk.position.set(cx,G+.03,wz);wk.rotation.y=fz>0?0:Math.PI;scene.add(wk);
- WORKERS.push({x:cx,z:wz,key,name:S.worker,sp:{x:cx,z:zf+fz*4.8}});
- F(0,1.5,-L+.02,big?10:6,.5,.04,parseInt(S.col.slice(1),16),false);
- if(key==='dealer'){[-12,-5,5,12].forEach((x,i)=>{const c=carMesh(['hatch','sport','van','moto'][i],[0x3a7bd5,0xd11f1f,0xeeeeee,0xffcc00][i]),zc=cz+fz*1.5;F(x,0,1.5,3.2,.1,5.8,0xe4e4e4,false);
-  c.position.set(cx+x,G+.13,zc);c.rotation.y=fz>0?0:Math.PI;scene.add(c);colliders.push({x0:cx+x-1.3,x1:cx+x+1.3,z0:zc-2.8,z1:zc+2.8,y1:2,on:true})});
-  F(-15,0,-L+1.5,2.4,.75,1.2,0x8b5a2b,true);F(-15,.75,-L+1.5,.8,.5,.06,0x111111,false)}
- else if(bar){[-3.5,-1.75,0,1.75,3.5].forEach(x=>{IA(F(x,0,-L+4.5,.4,.65,.4,0xaa3333,false),'sit')});
-  [[-5,1],[5,1],[-5,4],[5,4]].forEach(a=>{F(a[0],0,a[1],1.2,.75,1.2,0x6b4a2b,true);[[1,0],[-1,0],[0,1],[0,-1]].forEach(o=>IA(F(a[0]+o[0]*1,0,a[1]+o[1]*1,.45,.5,.45,0x3a2a1a,false),'sit'))})}
- else if(key==='furn'){[[-5,0x3b6ea5],[5,0xa53b3b]].forEach(a=>{IA(F(a[0],0,1,3,.45,1.2,a[1],true),'sit');F(a[0],.45,1.6,3,.6,.3,a[1],false);F(a[0],0,-1,1.4,.4,.8,0x6b4a2b,true);
-   IA(F(a[0],0,4.6,2,.4,3.2,0xdddddd,true),'bed');F(a[0],.4,4.6,1.8,.25,3,0xf4f4f4,false);F(a[0],.65,5.6,1.6,.15,.4,0xffffff,false)});F(0,0,5,1.6,2.2,.8,0x7a5a3a,true)}
- else if(key==='garage'){F(-4,0,1.5,3.6,.1,6,0x4a4f55,false);const c=carMesh('hatch',0xc0392b),zc=cz+fz*1.5;c.position.set(cx-4,G+.13,zc);c.rotation.y=fz>0?0:Math.PI;scene.add(c);colliders.push({x0:cx-4.9,x1:cx-3.1,z0:zc-2.2,z1:zc+2.2,y1:2,on:true});
-  F(-4,.1,-2.2,3.6,.9,.15,0x6a6f75,false);F(-4,.1,5.2,3.6,.9,.15,0x6a6f75,false);
-  F(5.5,0,1,1.4,.9,.7,0xc0392b,true);F(5.5,.9,1,1.5,.08,.8,0x333333,false);F(5.5,.45,.62,.9,.05,.05,0xdddddd,false);
-  [0,1,2].forEach(i=>F(5.6,i*.3,4,.9,.3,.9,0x151515,false));[0,1].forEach(i=>F(6.6,i*.3,3.2,.9,.3,.9,0x151515,false));
-  PALETTE_GARAGE.forEach((a,i)=>{F(-6.6+i*1.2,2.5,-L+.4,.5,.4,.1,a[1],false);F(6.2-i*.6,0,-L+3.2,.4,.45,.4,a[1],false)});
-  F(-w/2+.6,0,-L+1.5,.8,1.6,.9,0x7a7f85,true)}
- else if(key==='estate'){[-5,5].forEach(x=>{F(x,0,1.5,2.4,.8,1.2,0x9c7a55,true);F(x,.8,1.5,.8,.5,.06,0x111111,false);F(x,0,3,.5,.5,.5,0x333333,false)});F(-6.5,1.2,L-.1,2.5,1.6,.05,0xdfe6ee,false);F(-6.5,1.2,L-.12,2,1.2,.05,0x4a8a5a,false)}
- else if(key==='shop'){[-5,5].forEach(x=>{F(x,1.5,1,2.4,.05,.05,0x888888,false);F(x-.9,0,1,.05,1.5,.05,0x888888,false);F(x+.9,0,1,.05,1.5,.05,0x888888,false);for(let i=-2;i<=2;i++)F(x+i*.4,.8,1,.25,.7,.1,cl(),false)});
-  [-2.5,2.5].forEach(x=>{const m=person(0xdddddd);m.position.set(cx+x,G+.03,cz+fz*4);scene.add(m)})}
- else if(hair)hairIn(F,L,w,cl);
- else if(!gym)(big?[-14,-10,-6,6,10,14]:[-6,-3.6,3.6,6]).forEach(x=>{F(x,0,.8,1,.1,6,0x999999,false);for(let r=0;r<3;r++)for(let q=0;q<2;q++){const m=F(x,.1+r*.6,-.7+q*3.1,.95,.4,2.8,cl(),true);if(r===1)IA(m,'shelf',key)}});
- // detalles: estructura de las estanterías, baldas del fondo, felpudo y plantas (sin números aleatorios, para no mover nada del mapa)
- if(!gym){for(let r=0;r<4;r++)F(0,.33+r*.55,-L+.85,w-3.6,.03,.42,0xb0b3b6,false)}
- if(!(gym||hair||bar||key==='dealer'||key==='furn'||key==='garage'||key==='estate'||key==='shop'))(big?[-14,-10,-6,6,10,14]:[-6,-3.6,3.6,6]).forEach(x=>{
-  F(x-.52,0,.8,.04,1.85,6.1,0xb8bcc0,false);F(x+.52,0,.8,.04,1.85,6.1,0xb8bcc0,false);F(x,1.85,.8,1.08,.04,6.1,0xb8bcc0,false);for(let r=0;r<3;r++)F(x,.08+r*.6,.8,1,.03,6.1,0xc4c7ca,false)});
- if(key!=='dealer'&&key!=='garage'){F(0,0,L-.35,1.8,.02,.8,0x34383c,false);
-  if(typeof tree==='function')[-1,1].forEach(k=>{const px=k*(w/2-1.1),pz=L-.9;F(px,0,pz,.5,.4,.5,0xa65a3a,false);nst(tree(cx+px,G+.43,cz+fz*pz,.3,0,k>0?1:2))})}
-}
-// Interior del gimnasio (local de 16x16 que antes era una inmobiliaria). Coordenadas como en shopIn: x a lo ancho, l hacia la puerta (l=-L es la pared del fondo).
-// Mostrador de recepción y monitora: los pone shopIn. Aquí: cintas (oeste), bancos de pesas (centro), sacos (este), tablón del monitor y espejo.
-// Las actividades están en «Gimnasio, parte 2». OJO: no usar rnd()/pick(). Al principio se gastan en vacío los mismos cl() que una tienda normal
-// (estantería del fondo + pasillos de estanterías) para que lo que se construye después no cambie de sitio.
-function gymIn(F,L,w,cl){const mt=0x2b2f33,ch=0xb0b6bb,ac=0xf39c12,
- cyl=(r,h,x,y,l,c,rz)=>{const m=F(x,y,l,.01,.01,.01,c,false);m.geometry.dispose();m.geometry=new THREE.CylinderGeometry(r,r,h,16);m.position.y=G+.03+y;if(rz)m.rotation.z=rz;return m};
- for(let r=0;r<4;r++)for(let x=-(w-4)/2;x<=(w-4)/2;x+=1.2)cl();for(let i=0;i<(w>20?6:4)*3*2;i++)cl();
- F(0,0,0,w-.8,.02,2*L,0x3a3f45,false);
- for(const l of[-3.6,-1.2,1.2]){F(-6.4,0,l,2,.22,.85,mt,false);F(-6.4,.22,l,1.7,.02,.55,0x111111,false);
-  for(const s of[-1,1])F(-7.35,.22,l+s*.38,.06,1.05,.06,ch,false);IA(F(-7.35,1.27,l,.12,.28,.8,0x1e88e5,false),'gymrun')}
- for(const x of[-2.6,2.2]){const l=3.6;F(x,.38,l,.45,.08,1.4,0x1b1b1b,false);F(x,0,l-.4,.08,.38,.08,ch,false);F(x,0,l+.4,.08,.38,.08,ch,false);
-  for(const s of[-1,1])F(x+s*.6,0,l-.65,.07,1.15,.07,ch,false);IA(cyl(.03,2,x,1.12,l-.65,ch,Math.PI/2),'gymlift');for(const s of[-1,1])cyl(.24,.1,x+s*.82,1.12,l-.65,0x111111,Math.PI/2)}
- F(5.6,0,-1.2,3.6,.03,5.6,0xc0392b,false);
- for(const l of[-3,.6]){const x=5.8;F(x,2.05,l,.04,2.1,.04,0x888888,false);const b=IA(cyl(.26,1.2,x,1.45,l,0x8e1b1b),'gymbox');
-  colliders.push({x0:b.position.x-.26,x1:b.position.x+.26,z0:b.position.z-.26,z1:b.position.z+.26,y0:G+.9,y1:G+2.1,on:true})}
- F(7.55,1.1,3,.05,1.2,1.8,0xffffff,false);F(7.52,1.65,3,.03,.12,1.4,ac,false);IA(F(7.25,.8,3,.3,.3,.5,ac,false),'gymtips');
- F(-7.55,.4,4,.04,2,3,0xcfe8f5,false)}
-// Interior de la peluquería: sillones con espejo (oeste), lavacabezas y sala de espera (este). El fondo (estantería con productos) lo pone shopIn.
-// OJO: no usar rnd()/pick(). Se gastan en vacío los mismos cl() que los pasillos de una tienda normal para no mover lo que se construye después.
-function hairIn(F,L,w,cl){for(let i=0;i<(w>20?6:4)*3*2;i++)cl();
- [-.5,3.2].forEach(l=>{F(-7.55,1,l,.05,1.3,2.2,0xcfe8f5,false);F(-7.5,.9,l,.06,.05,2.3,0xd4af37,false);
-  F(-5.6,0,l,.3,.35,.3,0x9a9a9a,true);IA(F(-5.6,.35,l,.9,.15,.9,0x1a1a1a,false),'hairchair');F(-5.2,.5,l,.15,.8,.9,0x1a1a1a,false);F(-6.2,.2,l,.5,.05,.8,0x777777,false)});
- F(5.8,0,-1.2,1.2,.9,1.6,0xeeeeee,true);F(5.8,.9,-1.2,1,.06,1.4,0xcfd8dc,false);F(6.3,.9,-1.2,.1,.4,.1,0x888888,false);
- [2.4,4.2].forEach(l=>IA(F(5.8,0,l,.6,.5,.6,0xc2185b,false),'sit'));F(6.9,0,3.3,.5,.5,.9,0x6b4a2b,true);
- F(0,2.55,-L+.05,6,.5,.05,0xec407a,false);F(-3.3,0,L-1.2,.8,1.2,.8,0x4a8a5a,true)}
-// Interior de tienda para los locales comerciales: quita los muebles de casa y monta una tienda
-const LTYPES={super:{n:'SUPERMERCADO',i:'🛒',c:'#27ae60',m:1.15,fl:0xe9e9e4,d:'Pasillos con productos, neveras y caja.'},
- bar:{n:'BAR',i:'🍺',c:'#a0522d',m:1.1,fl:0x8a6a48,d:'Barra con taburetes, botellas, mesas y gramola.'},
- ropa:{n:'BOUTIQUE',i:'👕',c:'#8a2be2',m:1,fl:0xdcd4e4,d:'Percheros, maniquíes, probadores y espejo.'},
- muebles:{n:'MUEBLES',i:'🛋️',c:'#2980b9',m:1.2,fl:0xcdb892,d:'Sofás, camas, mesas y armarios de exposición.'},
- pan:{n:'PANADERÍA',i:'🥖',c:'#d68910',m:.95,fl:0xe8d3a8,d:'Horno, vitrina de pan y mesitas.'}};
-// Interior del local comercial: vacío al comprarlo; al elegir negocio se monta según el tipo (se reconstruye al mejorar)
-function localIn(h,t){const q=h.inner;if(!q)return;
- const rm=(ms,cs,is)=>{ms.forEach(m=>{scene.remove(m);if(m.geometry)m.geometry.dispose()});const C=new Set(cs),I=new Set(is);
-  for(let i=colliders.length-1;i>=0;i--)if(C.has(colliders[i]))colliders.splice(i,1);for(let i=INTERACTS.length-1;i>=0;i--)if(I.has(INTERACTS[i])||I.has(INTERACTS[i].m))INTERACTS.splice(i,1)};
- if(!h.lcl)rm(q.meshes,q.cols,q.meshes);else rm(h.lcl.m,h.lcl.c,h.lcl.i);
- const s0=scene.children.length,c0=colliders.length,i0=INTERACTS.length,T=LTYPES[t]||null,lv=h.lv||1;
- const cx=q.cx,cz=q.cz,fz=q.fz,w=q.w,L=q.d/2-.4,F=(x,y,l,sx,sy,sz,c,s)=>box(cx+x,G+.03+y,cz+fz*l,sx,sy,sz,c,s),cl=()=>pick([0xd9473a,0x3a9ad9,0xe0b020,0x4aa35a,0xe8e8e8,0xff8a3a]),
- P=(x,l,col)=>{const p=person(col);p.position.set(cx+x,G+.03,cz+fz*l);p.rotation.y=fz>0?0:Math.PI;scene.add(p);return p},
- backRows=(c0,n,fn)=>{for(let r=0;r<n;r++)for(let x=-(w-4)/2;x<=(w-4)/2;x+=1.2)F(x,.35+r*.55,-L+.85,.9,.4,.3,fn(),false)},
- till=(x,l)=>{F(x,1.06,l,.6,.35,.45,0x222222,false);F(x-2.4,1.06,l,.5,.3,.4,0xffffff,false)};
- F(0,0,0,w-.8,.02,q.d-.8,T?T.fl:0xe6e1d6,false);
- if(T){let wx=0,wl=-L+1.9;
-  if(t==='super'){F(0,0,-L+.35,w-3,2.4,.5,0xcfe6f2,true);backRows(0,4,cl);F(0,2.55,-L+.02,6,.4,.04,0x27ae60,false);
-   F(0,0,-L+3.3,5,1,.9,0x8b5a2b,true);F(0,1,-L+3.3,5.2,.06,1.05,0x2f2f2f,false);till(1.5,-L+3.3);
-   [-6,-3.6,3.6,6].forEach(x=>{F(x,0,.8,1,.1,6,0x999999,false);for(let r=0;r<3;r++)for(let k=0;k<2;k++){const m=F(x,.1+r*.6,-.7+k*3.1,.95,.4,2.8,cl(),true)}});
-   [-2.2,-1.4].forEach(x=>F(x,0,L-.8,.7,.4,.5,0xd9473a,false));F(2.2,0,L-.8,.9,.8,.6,0x999999,false)}
-  else if(t==='bar'){wl=-L+1.8;F(0,0,-L+.35,w-3,2.4,.5,0x3a2a1a,true);backRows(0,3,()=>pick([0x2e8b57,0xc0392b,0xe0b020,0x8e44ad,0xdcdcdc]));
-   F(0,2.55,-L+.02,7,.2,.04,0xff4d6d,false);F(-5.5,1.6,-L+.05,1.6,.9,.05,0x111111,false);F(5.5,1.6,-L+.05,1.6,.9,.05,0x111111,false);
-   F(0,0,-L+3.3,9,1.05,.9,0x5a3a1e,true);F(0,1.05,-L+3.3,9.3,.07,1.1,0x2a1a0e,false);till(1.5,-L+3.3);
-   [-3.5,-1.75,0,1.75,3.5].forEach(x=>IA(F(x,0,-L+4.5,.4,.65,.4,0xaa3333,false),'sit'));
-   [[-5.5,.8],[5.5,.8],[-5.5,2.8],[5.5,2.8]].forEach(a=>{F(a[0],0,a[1],1.1,.75,1.1,0x6b4a2b,true);[[1,0],[-1,0]].forEach(o=>IA(F(a[0]+o[0]*.95,0,a[1],.45,.5,.45,0x3a2a1a,false),'sit'))});
-   F(w/2-1.2,0,L-1,.9,1.5,.5,0x8e44ad,true);F(w/2-1.2,.9,L-1.27,.6,.4,.05,0xffe066,false)}
-  else if(t==='ropa'){wx=0;wl=-L+1.3;F(0,0,-L+.35,w-3,2.4,.5,0xf0e8f5,true);backRows(0,4,cl);F(0,2.55,-L+.02,6,.4,.04,0x8a2be2,false);
-   F(0,0,-L+2.4,4,1,.9,0xf2f2f2,true);till(.8,-L+2.4);
-   [-3.5,3.5].forEach(x=>[.5,2.8].forEach(l=>{F(x,1.5,l,2.4,.05,.05,0x888888,false);F(x-1.1,0,l,.05,1.5,.05,0x888888,false);F(x+1.1,0,l,.05,1.5,.05,0x888888,false);for(let i=-2;i<=2;i++)F(x+i*.45,.8,l,.25,.7,.1,cl(),false)}));
-   [-2,2].forEach(x=>P(x,1.5,0xdddddd));
-   [-1.5,1.5].forEach(l=>{F(-6.4,0,l,1.5,2.3,1.5,0xb48ad8,true);F(-5.65,0,l,.06,2.1,1.3,0xe9d5f7,false)});F(w/2-1,.3,L-2.5,.1,1.8,1.2,0xdfe6ee,false)}
-  else if(t==='muebles'){wx=w/2-1.5;wl=L-2.6;
-   [[-5,0x3b6ea5],[5,0xa53b3b]].forEach(a=>{IA(F(a[0],0,1.6,3,.45,1.2,a[1],true),'sit');F(a[0],.45,2.2,3,.6,.3,a[1],false);F(a[0],0,-.2,1.4,.4,.8,0x6b4a2b,true);
-    IA(F(a[0],0,-L+2,2,.4,3.2,0xdddddd,true),'bed');F(a[0],.4,-L+2,1.8,.25,3,0xf4f4f4,false);F(a[0],.65,-L+3,1.6,.15,.4,0xffffff,false)});
-   F(0,0,-L+.6,3,2.2,.8,0x7a5a3a,true);F(-2.4,0,-L+.6,.3,1.6,.3,0xfffbe0,false);F(2.4,0,-L+.6,.3,1.6,.3,0xfffbe0,false);
-   F(0,0,.2,2.4,.8,1.4,0x7a5a3a,true);[[-1.6,.2],[1.6,.2]].forEach(a=>IA(F(a[0],0,a[1],.5,.5,.5,0x3a2a1a,false),'sit'));F(0,.02,.2,3.6,.02,2.4,0xc0584a,false);
-   F(wx,0,L-1.2,2,1,.8,0x8b5a2b,true);till(wx+1,L-1.2)}
-  else if(t==='pan'){wl=-L+2.3;F(0,0,-L+.7,5,2,1.2,0x9c4a2b,true);F(0,.5,-L+1.32,3,.8,.05,0x1a1a1a,false);F(0,.6,-L+1.35,2.6,.5,.03,0xff9933,false);
-   [-5.5,5.5].forEach(x=>{F(x,0,-L+.5,3.5,2.2,.7,0xc08a4a,true);for(let r=0;r<4;r++)for(let i=-1;i<=1;i++)F(x+i*1.1,.3+r*.5,-L+.9,.8,.3,.3,pick([0xc98a4b,0xe0b070,0xa8672b]),false)});
-   F(0,0,-L+3.6,5.5,1,.9,0xcfe8f0,true);for(let i=-2;i<=2;i++)F(i*1,1,-L+3.6,.7,.25,.5,pick([0xc98a4b,0xe0b070,0xa8672b]),false);F(0,1.3,-L+3.6,5.7,.05,1,0xeeeeee,false);till(2,-L+3.6);
-   [[-5,.8],[5,.8],[-5,2.9],[5,2.9]].forEach(a=>{F(a[0],0,a[1],.9,.75,.9,0xe8d3a8,true);IA(F(a[0]-.9,0,a[1],.4,.5,.4,0x8a5a2b,false),'sit');IA(F(a[0]+.9,0,a[1],.4,.5,.4,0x8a5a2b,false),'sit')})}
-  P(wx,wl,0x2255aa);
-  const sp=[[-2,1],[2,2.5],[-2,3.3],[2,0],[-2,-.8]];for(let i=0;i<Math.min(lv+1,5);i++)P(sp[i][0],Math.min(sp[i][1],L-.8),pick([0xd9473a,0x3a9ad9,0xe0b020,0x4aa35a,0x888888]));
-  sign(T.n,cx,G+3,cz+fz*q.d/2,5,fz,T.c)}
- h.lcl={m:scene.children.slice(s0),c:colliders.slice(c0),i:INTERACTS.slice(i0)}}
+// Los interiores de tiendas y locales (shopIn, gymIn, hairIn, LTYPES, localIn) están en js/muebles.js
 const PALETTE_GARAGE=[['Rojo',0xc0392b],['Azul',0x2980b9],['Verde',0x27ae60],['Amarillo',0xf1c40f],['Naranja',0xe67e22],['Blanco',0xecf0f1],['Negro',0x1c1c1c],['Gris',0x7f8c8d],['Rosa',0xe84393],['Morado',0x8e44ad],['Turquesa',0x1abc9c],['Marrón',0x6d4c41]],PAINT_PRICE={hatch:150,sport:300,van:250,moto:80,bici:20,patinete:15};
 function facade(cx,cz,w,d,y0,fl,solid){const t=pick(TEX).clone();t.needsUpdate=true;t.repeat.set(Math.max(1,Math.round(w/4)),fl);
  box(cx,y0,cz,w,fl*3,d,new THREE.MeshLambertMaterial({map:t}),solid);box(cx,y0+fl*3,cz,w+.3,.3,d+.3,0x555555,false)}
