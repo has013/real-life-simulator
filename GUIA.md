@@ -64,7 +64,8 @@ Estás ayudando a un chaval que no programa a hacer su juego. Usa el plan gratui
 | `index.html` | CSS (aspecto de HUD, ventanas, chat…), HTML (HUD, pantalla de inicio) y el cartel rojo de errores | cambiar colores o el aspecto de los menús, añadir algo al HUD |
 | `js/mundo-base.js` | configuración, terreno, escena 3D, `box`, `mat`, `rnd`, personajes (incluye aspecto: `outfitOpts`, `lookOpts`, `person`, `refreshLook`) y los coches básicos (`SPEC`, `carMesh`, `spawnCar`) | cambiar personajes, peinados o coches, añadir un modelo de coche (hay: utilitario, deportivo, furgoneta, camión, moto, bici, patinete) |
 | `js/coches.js` | coches de marca (Toiota, Volksvaguen, SIAT): tabla `CARX` (medidas, velocidad, depósito, precio, color, forma), `carMeshX` (modelo 3D de reserva), fichas `CARY` (incluye ya **Utilitario, Deportivo y Califurnia**), `carMeshMoto`, `carMeshTruck` y el `carMesh` que reparte cada vehículo a su modelo. Se carga justo después de `mundo-base.js` | añadir o cambiar un modelo de marca, sus precios o su aspecto |
-| `js/edificios.js` | edificios y comercios del barrio principal, `SHOPS` (datos de cada tienda), `IA`, fábricas, ropa, peluquería y estética (menú con pestañas, 4.3) | añadir un tipo de tienda, cambiar edificios o interiores, la peluquería |
+| `js/edificios.js` | edificios y comercios del barrio principal, `SHOPS` (datos de cada tienda), `IA`, fábricas, ropa, peluquería y estética (menú con pestañas, 4.3) | añadir un tipo de tienda, cambiar edificios o interiores de casas, el menú de la peluquería |
+| `js/muebles.js` | interiores y muebles de las tiendas (`shopIn`), gimnasio (`gymIn`), peluquería (`hairIn`) y locales propios (`LTYPES`, `localIn`). Se carga justo después de `edificios.js` | cambiar muebles o decoración de tiendas y negocios |
 | `js/ciudad.js` | calles, manzanas, dónde va cada comercio, señales y semáforos, dibujo de la autopista y su tráfico (12 coches y 4 camiones: `hwPos`, bloque `spawnCar(...,{hw:1,…})`; los mueve `hwStep` en `servicios-trabajos-fisica.js`) | cambiar calles o dónde está cada tienda |
 | `js/afueras.js` | biblioteca, universidad, aeropuerto y hospital (los edificios) | cambiar esos edificios |
 | `js/puerto.js` | puerto, barcos, navegar y pesca | barcos, pesca, lonja |
@@ -89,6 +90,7 @@ Estás ayudando a un chaval que no programa a hacer su juego. Usa el plan gratui
 |---|---|
 | un objeto nuevo con E en un sitio que ya existe | el fichero donde está ese sitio |
 | un edificio o lugar nuevo en el mapa | el fichero de la zona (`edificios.js`, `afueras.js`, `isla-grande-metro.js`…) |
+| cambiar los muebles de una tienda o negocio | `muebles.js` |
 | un producto o precio nuevo en una tienda | `edificios.js` (`SHOPS`) |
 | un **tipo** de tienda nuevo (como la hamburguesería) | `edificios.js` + `ciudad.js` + `tiendas-negocios.js` |
 | un trabajo básico nuevo en una tienda | `edificios.js` (`job` en `SHOPS`) + `tiendas-negocios.js` (habilidades que pide) |
@@ -176,7 +178,7 @@ Se hizo así (sirve de modelo para cualquier tipo de tienda nueva):
 
 ## Ejemplo real: la peluquería
 
-- `edificios.js`: `SHOPS.hair`, su interior `hairIn` (sillones con `IA(...,'hairchair')`) y el menú `hairMenu` con `IDEF.hairchair`. El horario `HRS.hair` se añade desde ahí al terminar de cargar (pendiente de moverlo a `tiendas-negocios.js`).
+- `muebles.js`: su interior `hairIn` (sillones con `IA(...,'hairchair')`). `edificios.js`: `SHOPS.hair` y el menú `hairMenu` con `IDEF.hairchair`. El horario `HRS.hair` se añade desde ahí al terminar de cargar (pendiente de moverlo a `tiendas-negocios.js`).
 - `ciudad.js`: la 2.ª tienda de moda del barrio (`petT`) es la peluquería.
 - `mundo-base.js`: `outfitOpts()` lee `flags.look` y `person()` dibuja peinados, piel, ojos, nariz, boca, pecas, sombra de ojos y barba. `lookOpts()` traduce `flags.look` a opciones.
 - `multijugador.js` (`mpOpts`) y `server.js` (`cleanLook`): el aspecto viaja con el estado del jugador para que lo vean los demás. Si añades un campo nuevo a `flags.look`, hay que añadirlo en `lookOpts`, en el menú (`HLIST`/`HDEF`) y en `cleanLook`.
@@ -213,3 +215,20 @@ Se hizo así (sirve de modelo para cualquier tipo de tienda nueva):
 - **Parpadeo:** la cabeza lleva dos párpados del color de la piel (`u.lids`, ocultos). `animPerson` los muestra ~0,13 s cada 3,7 s y, a veces, uno doble a los 5,9 s (cada personaje con su desfase `ph0`).
 - **Reposo:** quieto solo hay respiración, un leve balanceo de brazos y la cabeza mirando a los lados. **No hay cambio de peso de una pierna a otra** (se probó y se quitó).
 - `u` (`g.userData.P`) tiene ahora además `fP`, `fM` y `lids`. `redress` los conserva porque coge todo el modelo nuevo.
+
+## Plan en marcha: mejorar los muebles de las tiendas
+
+Una fase por chat. Suelo, paredes y techo no se tocan.
+
+1. ✅ Mover los interiores a `js/muebles.js` (sin cambios visibles).
+2. Piezas básicas (estantería, mostrador, caja, nevera) en el supermercado y las tiendas con pasillos.
+3. Bar, hamburguesería, pizzería y heladería.
+4. Tienda de ropa y peluquería.
+5. Tienda de muebles e inmobiliaria.
+6. Concesionario, taller y gimnasio.
+7. Negocios propios (`localIn`).
+
+Reglas para estas fases:
+- Solo hace falta `muebles.js` (y esta guía).
+- `shopIn` se ejecuta al cargar el mapa y `cl()` usa `pick()`: hay que llamar a `cl()` **exactamente las mismas veces y en el mismo orden** que ahora (si un mueble desaparece, se llama en vacío, como hacen `gymIn` y `hairIn`). Las piezas nuevas llevan colores fijos.
+- No quitar los `IA(...)` (`sit`, `bed`, `shelf`, `hairchair`, `gym…`).
