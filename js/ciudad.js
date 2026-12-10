@@ -5,6 +5,28 @@
    Este fichero se carga en el orden de la lista de <script> de index.html y comparte variables con todos los demás.
    =============================================================================================== */
 'use strict';
+// ---- árboles: tronco con raíces y ramas, y copa de varios bloques irregulares con color por cara ----
+// kind 0 = frondoso, 1 = ovalado, 2 = pino. v = variante (0 a 2). Cada combinación se construye una vez y se comparte.
+const TRM=new THREE.MeshLambertMaterial({vertexColors:true}),TRG={};
+function treeGeo(kind,v){const key=kind+'_'+v;if(TRG[key])return TRG[key];let sd=1234+kind*97+v*31;const R=()=>(sd=sd*16807%2147483647)/2147483647,
+ hs=(x,y,z)=>{const n=Math.sin(x*12.9898+y*78.233+z*37.719)*43758.5453;return n-Math.floor(n)},
+ P=[],C=[],add=(g,fn)=>{g=g.index?g.toNonIndexed():g;const a=g.attributes.position;for(let i=0;i<a.count;i+=3){const cx=(a.getX(i)+a.getX(i+1)+a.getX(i+2))/3,cy=(a.getY(i)+a.getY(i+1)+a.getY(i+2))/3,cz=(a.getZ(i)+a.getZ(i+1)+a.getZ(i+2))/3,c=fn(cx,cy,cz,R());
+   for(let k=0;k<3;k++){P.push(a.getX(i+k),a.getY(i+k),a.getZ(i+k));C.push(c[0],c[1],c[2])}}},
+ blob=(r,x,y,z,pal,sq)=>{const g=new THREE.IcosahedronGeometry(r,1),a=g.attributes.position;for(let i=0;i<a.count;i++){const d=1+(hs(a.getX(i)+x,a.getY(i)+y,a.getZ(i)+z+v)-.5)*.34;a.setXYZ(i,a.getX(i)*d,a.getY(i)*d*sq,a.getZ(i)*d)}g.translate(x,y,z);
+  add(g,(px,py,pz,q)=>{const up=Math.max(0,Math.min(1,(py-y)/r*.5+.5)),b=(.62+.5*up)*(.9+q*.2)*(.8+.3*Math.max(0,Math.min(1,(py-2.4)/3)));return[pal[0]*b,pal[1]*b,pal[2]*b]})},
+ bark=(px,py,pz,q)=>{const b=(.55+.45*Math.min(1,py/2.5))*(.8+q*.4);return[.34*b,.23*b,.15*b]},
+ trunk=(h,r0,r1,bend)=>{const g=new THREE.CylinderGeometry(r1,r0,h,8,5),a=g.attributes.position;for(let i=0;i<a.count;i++){const t=(a.getY(i)+h/2)/h;a.setX(i,a.getX(i)+Math.sin(t*2.4+v*2)*bend*t);a.setZ(i,a.getZ(i)+Math.cos(t*1.9+v)*bend*.6*t)}g.translate(0,h/2,0);add(g,bark)},
+ pals=[[.18,.5,.2],[.24,.58,.22],[.15,.44,.19]],pal=pals[v%3];
+ if(kind===2){trunk(3.6,.2,.08,.05);for(let i=0;i<6;i++){const r=1.75-i*.27,g=new THREE.CylinderGeometry(0,r,1.7-i*.1,9,1),a=g.attributes.position;
+   for(let k=0;k<a.count;k++){const d=1+(hs(a.getX(k)*3,a.getY(k)*3+i,a.getZ(k)*3+v)-.5)*.28;a.setX(k,a.getX(k)*d);a.setZ(k,a.getZ(k)*d)}g.translate(0,1.5+i*.88,0);
+   add(g,(px,py,pz,q)=>{const b=(.62+.38*(py-1)/6)*(.88+q*.24);return[.09*b+.04,.3*b,.14*b]})}}
+ else{const tall=kind===1,th=tall?3.4:2.7;trunk(th,.34,.13,.12);
+  for(let i=0;i<3;i++){const g=new THREE.CylinderGeometry(.04,.09,1.5,5);g.translate(0,.75,0);g.rotateZ(.55+R()*.3);g.rotateY(i*2.1+R());g.translate(0,th-.5-i*.25,0);add(g,bark)}
+  const n=tall?6:7;for(let i=0;i<n;i++){const a=R()*6.28,d=R()*(tall?.65:1.15),r=(tall?.75:.9)+R()*.55,y=(tall?3.4:2.9)+(i/n)*(tall?2.4:1.5)+R()*.4;
+   blob(r,Math.cos(a)*d,y,Math.sin(a)*d,[pal[0]*(.9+R()*.25),pal[1]*(.9+R()*.2),pal[2]*(.9+R()*.25)],tall?1.15:.85)}}
+ const G2=new THREE.BufferGeometry();G2.setAttribute('position',new THREE.Float32BufferAttribute(P,3));G2.setAttribute('color',new THREE.Float32BufferAttribute(C,3));G2.computeVertexNormals();return TRG[key]=G2}
+function tree(x,y,z,s,kind,v){const m=new THREE.Mesh(treeGeo(kind||0,v||0),TRM);m.position.set(x,y,z);m.scale.setScalar(s||1);m.rotation.y=(x*7.3+z*3.1)%6.28;scene.add(m);return m}
+
 // =================================================================================================
 // 5. CIUDAD
 //     Calles, manzanas, mar, aparcamientos y edificios del barrio principal, con sus señales y semáforos.
@@ -106,8 +128,7 @@ function makeParking(bx,bz){
  BLD.push([bx+3,bz+3,34,34,'#55555c']);PLACES.push({x:bx+11,z:bz-3,key:'park',l:'P',c:'#2a6fd6'});
  place('apt',bx+28.5,bz+11.5,-1);place('shop:food',bx+11.5,bz+28.5,1);place('tower',bx+28.5,bz+28.5,1);
  IA(box(bx+17,G,bz+8,.8,.45,2.4,0x8b5a2b,true),'sit');
- [[5.5,10],[5.5,15],[17,14]].forEach(p=>{const t=new THREE.Mesh(new THREE.CylinderGeometry(.2,.25,2.4,6),mat(0x6b4a2b));t.position.set(bx+p[0],G+1.2,bz+p[1]);scene.add(t);
-  const f=new THREE.Mesh(new THREE.SphereGeometry(1.6,8,6),mat(0x2f8a3a));f.position.set(bx+p[0],G+3.4,bz+p[1]);scene.add(f);colliders.push({x0:bx+p[0]-.3,x1:bx+p[0]+.3,z0:bz+p[1]-.3,z1:bz+p[1]+.3,y1:3,on:true})})}
+ [[5.5,10],[5.5,15],[17,14]].forEach((p,i)=>{tree(bx+p[0],G,bz+p[1],1+i*.08,i===2?2:0,i);colliders.push({x0:bx+p[0]-.3,x1:bx+p[0]+.3,z0:bz+p[1]-.3,z1:bz+p[1]+.3,y1:3,on:true})})}
 let SPR=null,SPRP=null;
 function civicIn(key,cx,cz,fz,w,d,zf){const S=SHOPS[key],L=d/2-.4,hot=key==='hotel',F=(x,y,l,sx,sy,sz,c,s)=>box(cx+x,G+.03+y,cz+fz*l,sx,sy,sz,c,s);
  F(0,0,-L+3.3,7,1,.9,hot?0x5a3b22:0x8b5a2b,true);F(0,1,-L+3.3,7.2,.06,1.05,0x2f2f2f,false);F(2,1.06,-L+3.3,.6,.35,.45,0x222222,false);
@@ -121,8 +142,7 @@ function makePlaza(x0,z0){const cx=x0+20,cz=z0+20,mh=GHOLE.city[0]; // mh: boca 
  boxHole(cx,G,cz,34,.03,34,0xcfc6b0,mh);boxHole(cx,G+.02,cz,34,.02,10,0xbfb6a0,mh);
  shop('town',cx,z0+9,1,33.5,12);shop('hotel',cx,z0+31,-1,33.5,12);
  [-8,8].forEach(k=>IA(box(cx+k,G,cz,.8,.45,2.4,0x8b5a2b,true),'sit'));
- [-14,14].forEach(k=>{const t=new THREE.Mesh(new THREE.CylinderGeometry(.2,.25,2.4,6),mat(0x6b4a2b));t.position.set(cx+k,G+1.2,cz);scene.add(t);
-  const f=new THREE.Mesh(new THREE.SphereGeometry(1.8,8,6),mat(0x2f8a3a));f.position.set(cx+k,G+3.6,cz);scene.add(f);colliders.push({x0:cx+k-.3,x1:cx+k+.3,z0:cz-.3,z1:cz+.3,y1:3,on:true})});
+ [-14,14].forEach((k,i)=>{tree(cx+k,G,cz,1.1,i?1:0,i+1);colliders.push({x0:cx+k-.3,x1:cx+k+.3,z0:cz-.3,z1:cz+.3,y1:3,on:true})});
  const cy=(r,h,y,c)=>{const m=new THREE.Mesh(new THREE.CylinderGeometry(r,r,h,24),mat(c));m.position.set(cx,G+y,cz);scene.add(m)};
  cy(3.2,.5,.25,0xb9b4a8);cy(2.8,.1,.5,0x4aa3d8);cy(.5,1.8,.9,0xb9b4a8);cy(1.3,.25,1.7,0xb9b4a8);cy(1.1,.08,1.85,0x4aa3d8);
  colliders.push({x0:cx-3.2,x1:cx+3.2,z0:cz-3.2,z1:cz+3.2,y1:2,on:true});
