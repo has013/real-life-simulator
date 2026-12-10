@@ -34,11 +34,18 @@ function shopIn(key,cx,cz,fz,w,d,zf){
  // detalles: estructura de las estanterías, baldas del fondo, felpudo y plantas (sin números aleatorios, para no mover nada del mapa)
  if(!gym){for(let r=0;r<4;r++)F(0,.33+r*.55,-L+.85,w-3.6,.03,.42,0xb0b3b6,false)}
  if(!(gym||hair||bar||key==='dealer'||key==='furn'||key==='garage'||key==='estate'||key==='shop'))(big?[-14,-10,-6,6,10,14]:[-6,-3.6,3.6,6]).forEach(x=>{
-  F(x-.52,0,.8,.04,1.85,6.1,0xb8bcc0,false);F(x+.52,0,.8,.04,1.85,6.1,0xb8bcc0,false);F(x,1.85,.8,1.08,.04,6.1,0xb8bcc0,false);for(let r=0;r<3;r++)F(x,.08+r*.6,.8,1,.03,6.1,0xc4c7ca,false)});
+  aisleSides(F,x);F(x,1.85,.8,1.08,.04,6.1,0xb8bcc0,false);for(let r=0;r<3;r++)F(x,.08+r*.6,.8,1,.03,6.1,0xc4c7ca,false)});
  if(!(gym||hair||bar||key==='dealer'||key==='furn'||key==='garage'||key==='estate'||key==='shop'))shopBasics(F,L,w,big,parseInt(S.col.slice(1),16));
  if(key!=='dealer'&&key!=='garage'){F(0,0,L-.35,1.8,.02,.8,0x34383c,false);
   if(typeof tree==='function')[-1,1].forEach(k=>{const px=k*(w/2-1.1),pz=L-.9;F(px,0,pz,.5,.4,.5,0xa65a3a,false);nst(tree(cx+px,G+.43,cz+fz*pz,.3,0,k>0?1:2))})}
 }
+// Estantería abierta por los lados (como una góndola de supermercado): postes en los extremos, listón de precios y filas de botellas/envases visibles en cada balda.
+// Colores fijos, sin cl()/pick(), para no mover lo que se construye después en el mapa.
+function aisleSides(F,x){const pc=[0xe0b020,0xd9473a,0x3a9ad9,0x4aa35a,0xff8a3a,0xe8e8e8,0x2e8b57,0xc0392b];
+ [-1,1].forEach(sx=>{[-2.15,.85,3.85].forEach(l=>F(x+sx*.52,0,l,.05,1.88,.05,0xd9dcdf,false));
+  for(let r=0;r<3;r++){F(x+sx*.535,.05+r*.6,.8,.03,.05,6,0xf2f2f2,false);
+   for(let q=0;q<2;q++)for(let k=0;k<3;k++){const l=-.7+q*3.1-1.4+.467+k*.933,c=pc[(r*3+q*5+k*2+(sx>0?1:0)*3)%8];
+    F(x+sx*.5,.12+r*.6,l,.05,.34,.88,c,false);F(x+sx*.5,.46+r*.6,l,.05,.04,.88,0xf4f4f4,false)}}})}
 // Piezas básicas del supermercado y las tiendas con pasillos (fase 2): caja con pantalla y cinta, carteles de pasillo, neveras, cestas y carrito.
 // OJO: no usar rnd()/pick()/cl() aquí (colores fijos), para no mover lo que se construye después en el mapa.
 function shopBasics(F,L,w,big,col){const ax=big?14:6;
