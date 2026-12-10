@@ -35,9 +35,32 @@ function shopIn(key,cx,cz,fz,w,d,zf){
  if(!gym){for(let r=0;r<4;r++)F(0,.33+r*.55,-L+.85,w-3.6,.03,.42,0xb0b3b6,false)}
  if(!(gym||hair||bar||key==='dealer'||key==='furn'||key==='garage'||key==='estate'||key==='shop'))(big?[-14,-10,-6,6,10,14]:[-6,-3.6,3.6,6]).forEach(x=>{
   F(x-.52,0,.8,.04,1.85,6.1,0xb8bcc0,false);F(x+.52,0,.8,.04,1.85,6.1,0xb8bcc0,false);F(x,1.85,.8,1.08,.04,6.1,0xb8bcc0,false);for(let r=0;r<3;r++)F(x,.08+r*.6,.8,1,.03,6.1,0xc4c7ca,false)});
+ if(!(gym||hair||bar||key==='dealer'||key==='furn'||key==='garage'||key==='estate'||key==='shop'))shopBasics(F,L,w,big,parseInt(S.col.slice(1),16));
  if(key!=='dealer'&&key!=='garage'){F(0,0,L-.35,1.8,.02,.8,0x34383c,false);
   if(typeof tree==='function')[-1,1].forEach(k=>{const px=k*(w/2-1.1),pz=L-.9;F(px,0,pz,.5,.4,.5,0xa65a3a,false);nst(tree(cx+px,G+.43,cz+fz*pz,.3,0,k>0?1:2))})}
 }
+// Piezas básicas del supermercado y las tiendas con pasillos (fase 2): caja con pantalla y cinta, carteles de pasillo, neveras, cestas y carrito.
+// OJO: no usar rnd()/pick()/cl() aquí (colores fijos), para no mover lo que se construye después en el mapa.
+function shopBasics(F,L,w,big,col){const ax=big?14:6;
+ // caja del mostrador (el mostrador y la caja registradora los pone shopIn, en x=0 y x=1.5, l=-L+3.3)
+ F(1.5,1.4,-L+3.1,.42,.3,.04,0x1b3a4b,false);F(1.5,1.06,-L+3.1,.12,.34,.12,0x333333,false); // pantalla y pie
+ F(1.5,1.06,-L+3.55,.5,.06,.2,0x888888,false);                                      // cajón del dinero
+ F(-1.4,1.06,-L+3.3,2,.04,.7,0x222222,false);F(-2.45,1.06,-L+3.3,.05,.08,.7,0x555555,false);F(-.35,1.06,-L+3.3,.05,.08,.7,0x555555,false); // cinta y topes
+ F(.4,1.06,-L+3.1,.12,.1,.25,0x111111,false);                                       // lector de códigos
+ F(2.2,0,-L+3.3,.5,.7,.5,0xd9d2c0,false);F(2.2,.7,-L+3.3,.5,.04,.5,0x777777,false);  // soporte de bolsas
+ F(0,.02,-L+3.3-.7,4.6,.01,.5,0x2f3438,false);                                       // alfombrilla del cajero
+ // carteles colgados sobre cada pasillo, mirando a la puerta
+ (big?[-14,-10,-6,6,10,14]:[-6,-3.6,3.6,6]).forEach(x=>{F(x,2.05,3.9,.9,.28,.04,col,false);F(x,1.95,3.9,.04,.12,.04,0x888888,false)});
+ // neveras de bebidas y lácteos en las paredes laterales (solo si no tocan los pasillos)
+ if(w/2-.9>ax+.6)[-1,1].forEach(sx=>[L-3.4,L-4.7].forEach(l=>{const x=sx*(w/2-.6);
+  F(x,0,l,.6,1.9,1.2,0xe8eef2,true);F(x-sx*.31,.12,l,.04,1.5,1.05,0x9fc5d6,false);F(x-sx*.33,1.72,l,.04,.14,1.05,0x3a9ad9,false);
+  [0,1,2].forEach(r=>F(x-sx*.34,.3+r*.5,l,.04,.28,.9,[0xe0b020,0x3a9ad9,0xd9473a][(r+(sx>0?1:0))%3],false))}));
+ // cestas apiladas junto a la puerta
+ [0,1,2].forEach(i=>F(-1.8,.04+i*.2,L-.8,.7-i*.04,.2,.5-i*.03,0xd9473a,false));F(-1.8,0,L-.8,.5,.04,.35,0x8e1b1b,false);
+ // carrito
+ F(2.6,.3,L-1.3,.6,.04,.9,0x9aa0a5,false);F(2.31,.3,L-1.3,.03,.5,.9,0xb4babf,false);F(2.89,.3,L-1.3,.03,.5,.9,0xb4babf,false);
+ F(2.6,.3,L-.85,.6,.5,.03,0xb4babf,false);F(2.6,.85,L-1.78,.6,.04,.04,0x333333,false);F(2.6,.3,L-1.75,.6,.5,.03,0xb4babf,false);
+ [[2.35,-.45],[2.85,-.45],[2.35,.45],[2.85,.45]].forEach(a=>F(a[0],0,L-1.3+a[1],.06,.1,.06,0x111111,false))}
 // Interior del gimnasio (local de 16x16 que antes era una inmobiliaria). Coordenadas como en shopIn: x a lo ancho, l hacia la puerta (l=-L es la pared del fondo).
 // Mostrador de recepción y monitora: los pone shopIn. Aquí: cintas (oeste), bancos de pesas (centro), sacos (este), tablón del monitor y espejo.
 // Las actividades están en «Gimnasio, parte 2». OJO: no usar rnd()/pick(). Al principio se gastan en vacío los mismos cl() que una tienda normal
