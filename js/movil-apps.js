@@ -7,6 +7,11 @@
 'use strict';
 (function(){
 const $p=id=>document.getElementById(id);
+// desplegables del móvil (los usan Gestoría y Empleados): recuerdan si están abiertos aunque la app se repinte
+const ABIERTO={};
+window.phFold=(id,titulo,cuerpo)=>'<details data-fold="'+id+'"'+(ABIERTO[id]?' open':'')+' style="background:#ffffff14;border-radius:12px;padding:0 9px 1px;margin-bottom:9px"><summary style="cursor:pointer;font-weight:700;padding:13px 2px">'+titulo+'</summary>'+cuerpo+'</details>';
+window.phFoldOn=b=>b.querySelectorAll('[data-fold]').forEach(d=>d.addEventListener('toggle',()=>{if(d.isConnected)ABIERTO[d.dataset.fold]=d.open}));
+window.phFoldAbrir=id=>{ABIERTO[id]=true};
 // app del banco: saldo, préstamo y alquileres/hipotecas. Paga aquí mismo (no usa loanPay1, que abriría la ventana del banco)
 let bankMsg='';
 const bankNext=()=>loan.n<=1?loan.left:Math.min(loan.cuota,loan.left);
@@ -197,7 +202,7 @@ function gesPasar(dir){const E=gesMig();if(!E)return;const n=Math.floor(Number(g
  if(n>hay){gesMsg=dir>0?'❌ No tienes suficiente dinero':'❌ La empresa no tiene tanto saldo';renderGes();return}
  money-=dir*n;gesMov(E,dir>0?'Ingreso tuyo':'Retirada a tu dinero',dir*n);gesImp='';gesMsg=dir>0?'✅ Ingresado: €'+n:'✅ Retirado: €'+n;sfx.cash();saveGame();renderGes()}
 function gesCuentaHtml(E){const btn=(a,t,c)=>'<button class="phOpt" data-cta="'+a+'" style="margin:0;justify-content:center;background:'+c+'"><span>'+t+'</span></button>';
- return'<div style="margin:6px 0"><small>💶 Cuenta de la empresa</small></div><div style="background:#ffffff1f;border-radius:12px;padding:12px;margin-bottom:9px;text-align:center"><div style="font:700 30px system-ui">€'+(E.cta||0)+'</div><small>Aquí ingresan solas tus sucursales · Tu dinero: €'+money+'</small></div>'
+ return'<div style="background:#ffffff1f;border-radius:12px;padding:12px;margin-bottom:9px;text-align:center"><div style="font:700 30px system-ui">€'+(E.cta||0)+'</div><small>Aquí ingresan solas tus sucursales · Tu dinero: €'+money+'</small></div>'
   +'<input id="gesImp" type="number" inputmode="numeric" min="1" placeholder="Importe €" value="'+gesEsc(gesImp)+'" style="width:100%;box-sizing:border-box;padding:11px;border-radius:10px;border:0;font:16px system-ui;margin-bottom:6px">'
   +'<div style="display:flex;gap:6px;margin-bottom:9px">'+btn('in','⬆️ Ingresar','#2f7fe0')+btn('out','⬇️ Sacar','#27ae60')+'</div>'
   +((E.mov||[]).length?'<div style="background:#ffffff1f;border-radius:12px;padding:10px;margin-bottom:9px"><small>'+E.mov.map(m=>'<div style="display:flex;justify-content:space-between;gap:8px"><span>'+gesEsc(m[0])+' · '+gesEsc(m[1])+'</span><b>'+(m[2]<0?'-':'+')+'€'+Math.abs(m[2])+'</b></div>').join('')+'</small></div>':'')}
@@ -214,14 +219,14 @@ function gesSites(){const L=[];if(!gesMig())return L;
  return L}
 const gesIK=s=>{const i=s?gesSucInfo(s):null;return i?(i.T?i.T.n:'-')+'.'+i.lv+'.'+i.till:'x'};
 const gesKey=()=>{const E=gesMig();if(!E)return'n|'+gesAmb;
- return['e',E.n,E.a,E.cta||0,money,E.sede?gesIK(E.sede):'-',E.s.map(gesIK).join(),E.sede?'':gesSites().map(x=>x.t+x.id+x.ok).join()].join('|')};
+ return['e',E.n,E.a,(E.emp||[]).map(e=>e.n+e.st+e.task+(e.debe||0)).join(),E.cta||0,money,E.sede?gesIK(E.sede):'-',E.s.map(gesIK).join(),E.sede?'':gesSites().map(x=>x.t+x.id+x.ok).join()].join('|')};
 function renderGes(){const b=$p('phAppBody'),E=gesMig(),box=h=>'<div style="background:#ffffff1f;border-radius:12px;padding:12px;margin-bottom:9px;text-align:center">'+h+'</div>';
  if(E){const A=gesFind(E.a)||['','🏢','Otros',0],tp=(GES_TIPOS[E.a]||[]).filter(k=>LTYPES[k]);
   let h=box('<small>Tu empresa</small><div style="font:700 24px system-ui;margin:6px 0">'+A[1]+' '+gesEsc(E.n)+'</div><small>'+A[2]+' · creada el '+gesEsc(E.d)+'</small>');
   if(gesMsg)h+='<div style="margin-bottom:9px;font-weight:700;text-align:center">'+gesMsg+'</div>';
-  h+=gesCuentaHtml(E);
+  h+=phFold('cta','💶 Dinero · €'+(E.cta||0),gesCuentaHtml(E));
   // --- sede principal ---
-  h+='<div style="margin:6px 0"><small>🏛️ Sede principal</small></div>';
+  const cab=h;h='';
   const si=E.sede?gesSucInfo(E.sede):null;
   if(si)h+=box('<b>'+si.n+'</b><br><small>Aquí no se montan negocios: es el sitio central de tu empresa.</small>')
    +'<button class="phOpt" data-map="sede"><span>📍 Marcar en el mapa</span></button><button class="phOpt" data-nosede="1"><span>Cambiar de sede</span><b class="off">✕</b></button>';
@@ -231,16 +236,20 @@ function renderGes(){const b=$p('phAppBody'),E=gesMig(),box=h=>'<div style="back
    else{h+='<div style="margin-bottom:6px"><small>Elige un sitio tuyo y sin negocio:</small></div>';
     S.forEach(x=>{h+=x.ok?'<button class="phOpt" data-sede="'+x.t+':'+x.id+'"><span>'+x.n+'</span><b>Hacer sede</b></button>'
      :'<div style="opacity:.75;margin-bottom:8px"><small>'+x.n+': termina el edificio (suelo, techo, paredes y puerta) para poder elegirlo</small></div>'})}}
+  const sede=phFold('sede','🏛️ Sede principal',h);h='';
   // --- sucursales ---
-  h+='<div style="margin:10px 0 6px"><small>🏢 Sucursales</small></div>';
   const L=E.s.map(s=>({s,i:gesSucInfo(s)})).filter(o=>o.i);
   if(!L.length)h+=box('Todavía no tienes sucursales.<br><small>Ve a otro local o terreno tuyo, pulsa L y elige «Convertir en sucursal».</small>');
   L.forEach(o=>{const i=o.i,k=o.s.t+':'+o.s.id;
    h+=box('<b>'+i.n+'</b><br>'+(i.T?gesTy(i.T)+' · nivel '+i.lv+'<br>Ingresa en la cuenta de la empresa<br><small>Pulsa L junto a su puerta para gestionarla.</small>'
      :tp.length?'Sin negocio montado<br><small>Pulsa L junto a su puerta y monta uno de tu ámbito.</small>':'Sucursal creada<br><small>Tu ámbito aún no tiene negocios que montar (llegarán pronto).</small>'))
     +'<button class="phOpt" data-map="'+k+'"><span>📍 Marcar en el mapa</span></button><button class="phOpt" data-del="'+k+'"><span>Quitar sucursal</span><b class="off">✕</b></button>'});
+  h=cab+sede+phFold('suc','🏢 Sucursales ('+L.length+')',h);
+  // --- empleados (solo para verlos: se gestionan en la app Empleados) ---
+  const P=E.emp||[];
+  h+=phFold('emp','👷 Empleados ('+P.length+')',P.length?P.map(e=>box('<b>'+gesEsc(e.n)+'</b><br><small>'+gesEsc(window.empTarea?empTarea(e):'')+'<br>'+gesEsc(e.st||'Descansando')+(e.debe?' · se le deben €'+e.debe:'')+'</small>')).join(''):box('Todavía no tienes empleados.<br><small>Contrátalos en la app Empleados.</small>'));
   const foco=document.activeElement&&document.activeElement.id==='gesImp';
-  b.innerHTML=h;
+  b.innerHTML=h;phFoldOn(b);
   const imp=b.querySelector('#gesImp');
   imp.addEventListener('input',()=>{gesImp=imp.value});
   ['keydown','keyup','keypress'].forEach(t=>imp.addEventListener(t,e=>e.stopPropagation()));
