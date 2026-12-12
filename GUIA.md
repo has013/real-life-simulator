@@ -82,7 +82,8 @@ Estás ayudando a un chaval que no programa a hacer su juego. Usa el plan gratui
 | `js/multijugador.js` | conexión, chat, mensajes privados, transferencias, cuentas, llaves | chat, transferencias, cuentas (casi siempre con `server.js`) |
 | `js/bucle-mascotas-gobierno.js` | bucle principal (cada fotograma), mascotas, gobierno y elecciones, propiedades de otros jugadores | mascotas, gobierno, algo que pase en cada fotograma |
 | `js/mapa-satelite.js` | imagen «de satélite» del mundo (`satBuild`). No está en `index.html`: se carga solo la primera vez que se pide la vista satélite | cambiar colores o dibujo de la vista satélite |
-| `js/guardado-sonido-movil.js` | guardar y cargar partida, sonidos y radio, móvil del jugador dentro del juego (apps: chat, mapa, banco, comida, opciones), arranque | sonidos, apps del móvil del juego, guardado |
+| `js/guardado-sonido-movil.js` | guardar y cargar partida, sonidos y radio, móvil del jugador dentro del juego (apps propias: chat, mapa y opciones), arranque | sonidos, apps del móvil del juego, guardado |
+| `js/movil-apps.js` | apps del móvil del juego: banco, comida a domicilio (repartidor) y taxi. Lo carga `guardado-sonido-movil.js` | cambiar o añadir apps del móvil |
 | `js/pantalla-tactil.js` | joystick y botones para móvil, ajustes de pantalla | controles de móvil |
 | `server.js` | servidor: cuentas, partidas, chat, hora y clima compartidos, negocios, casas de terrenos, elecciones… | cualquier cosa compartida entre jugadores |
 
@@ -101,7 +102,7 @@ Estás ayudando a un chaval que no programa a hacer su juego. Usa el plan gratui
 | un coche de marca nuevo | `coches.js` (una línea en `CARX`; el concesionario lo vende solo) |
 | un vehículo de otro tipo (barco, tractor…) | `mundo-base.js` (+ `tiendas-negocios.js` si se vende, + `transporte.js` si hay unidades aparcadas) |
 | un minijuego nuevo | el fichero del sitio donde se juega |
-| una app nueva en el móvil del juego | `guardado-sonido-movil.js` |
+| una app nueva en el móvil del juego | `movil-apps.js` |
 | algo en el chat o entre jugadores | `multijugador.js` + `server.js` |
 | cambiar colores o el aspecto de menús | `index.html` |
 
@@ -219,16 +220,16 @@ Se hizo así (sirve de modelo para cualquier tipo de tienda nueva):
 - **Reposo:** quieto solo hay respiración, un leve balanceo de brazos y la cabeza mirando a los lados. **No hay cambio de peso de una pierna a otra** (se probó y se quitó).
 - `u` (`g.userData.P`) tiene ahora además `fP`, `fM` y `lids`. `redress` los conserva porque coge todo el modelo nuevo.
 
-## Ejemplo real: la app del Banco en el móvil
+## Ejemplo real: apps del móvil (`js/movil-apps.js`)
 
-- `guardado-sonido-movil.js`: la app está en la lista `APPS` (`k:'bank'`). `renderBank()` pinta el dinero, el préstamo (`loan`) y los alquileres/hipotecas (`houseInfoHtml()` de `banco-casas.js`). `bankPay(all)` paga una cuota o todo. Se refresca sola si cambia algo. Pedir préstamos sigue siendo solo en el banco.
-- No llames a `loanPay1`/`loanPayAll` desde el móvil: llaman a `bankRefresh()`, que puede abrir la ventana del banco encima.
-- Para una app nueva: añade una línea en `APPS`, su función de pintar y su caso en `showApp`.
+- Cada app se registra con `phoneAdd({k,n,e,c,render,key,open,tick})`: `render()` pinta en `#phAppBody`, `key()` devuelve un texto (si cambia, se repinta), `open()` al entrar y `tick()` cada 0,5 s aunque el móvil esté cerrado. Para una app nueva solo hace falta este fichero.
+- **Banco:** dinero, préstamo y alquileres/hipotecas. No llames a `loanPay1`/`loanPayAll` desde el móvil: llaman a `bankRefresh()`, que puede abrir la ventana del banco encima.
+- **Taxi:** destino de la lista o marcado en el mapa de la app (`taxiMapRender`, dibuja `stat`). La ruta sale de `taxiRoute` (usa `navInit`, `navSnap`, `navAStar` de `interaccion-mapa-clima.js`); no cruza el mar. Viene por la calle, se sube con E y viajas como acompañante: se pone `pax={id:'taxi',…}` y se envuelve `paxStep`, así valen la cámara de coche y la E para bajar. Se cobra al subir (`TAXI_BASE` + 1 € cada `TAXI_M` metros).
 
 ## Ejemplo real: la app de Comida a domicilio y el repartidor
 
-- `guardado-sonido-movil.js` (`k:'food'`): carta de `SHOPS.burger`, `pizza` e `ice`, con sus horarios. Se elige dónde entregar entre lo que es tuyo (`foodPlaces()`: casas, pisos, locales y terrenos). El pedido va en `flags.order` y se marca la ruta en el mapa. Se puede cancelar (devuelve el dinero).
-- Repartidor: `dlvSpawn` crea la moto (`carMeshMoto` + caja amarilla), viene en línea recta por el lado más despejado (`dlvClear` mira `colliders`), espera y con la E (`IDEF.pedido`) da la comida; luego se va. No sigue las calles.
+- `movil-apps.js` (`k:'food'`): carta de `SHOPS.burger`, `pizza` e `ice`, con sus horarios. Se elige dónde entregar entre lo que es tuyo (`foodPlaces()`: casas, pisos, locales y terrenos). El pedido va en `flags.order` y se marca la ruta en el mapa. Se puede cancelar (devuelve el dinero).
+- Repartidor: `dlvSpawn` crea la moto (`carMeshMoto` + caja amarilla), viene en línea recta por el lado más despejado (`dlvClear` mira `colliders`), espera y con la E (`IDEF.pedido`) da la comida; luego se va. No sigue las calles. En terrenos, `dlvDoor(t)` busca la puerta de la planta baja que más da a la calle (`DOORS` con `plot` y `col`).
 - Ejemplo de objeto con E que se crea y se quita durante el juego: `IA(m,'tipo')`, guardar `INTERACTS[INTERACTS.length-1]` y quitarlo con `splice`.
 - Envío `FOOD_FEE`, espera `FOOD_WAIT`, velocidad `FOOD_SPEED`, sitios `FOOD_AT`.
 
