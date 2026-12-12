@@ -18,8 +18,13 @@ const rgbOf=c=>{if(typeof c==='number')return[(c>>16)&255,(c>>8)&255,c&255];if(t
 const HOUSEW=[0xe8dcc4,0xd9b99b,0xc8d4c0,0xe3c9c9,0xcfd8e3],ROOFS=[[138,59,43],[106,74,58],[85,90,96]];
 const SKIP_SH={'#cdb98a':1,'#bfb59a':1}; // losas del suelo de la isla pequeña: sin sombra
 
+// mar abierto: el fondo del mar está a 2,4 m (heightRaw en mundo-base.js). Cerca del borde de la imagen el agua se va
+// igualando a SEA, que es el color con el que drawMap() rellena lo que queda fuera (así no se nota el corte)
+const DEEP=-2.4,SEA=[44,141,167],FADE=80;
+
 window.satBuild=function(done,prog){
  const W=MS*SC,cv=document.createElement('canvas');cv.width=cv.height=W;const ctx=cv.getContext('2d');
+ cv.sea='rgb('+Math.round(SEA[0]*1.02)+','+SEA[1]+','+Math.round(SEA[2]*.97)+')';
  // 1) cuadrícula de alturas (cada 2 m) para el relieve
  const GS=2,GN=Math.ceil((LAND1-LAND0)/GS)+3,gh=new Float32Array(GN*GN),gi=new Float32Array(GN*GN);let HM=1,gj=0;
  const LIM=LAND0+(GN-2)*GS,band=16;let im=null,py=0,y0=0,phase=0;
@@ -39,17 +44,16 @@ window.satBuild=function(done,prog){
   if(phase<2)setTimeout(loop,0);else{overlay();prog&&prog(100);done(cv)}};
  const row=(y,o)=>{const d=im.data,wz=y/SC-MOFF+.25;
   for(let px=0;px<W;px++,o+=4){const wx=px/SC-MOFF+.25;let r,g,b;
-   if(wx<LAND0||wz<LAND0||wx>=LIM||wz>=LIM){ // mar abierto
-    const m=.9+fb(wx*.3+wz*.07,wz*.3-wx*.05)*.2;r=9*m;g=52*m;b=98*m}
-   else{
+   {const out=wx<LAND0||wz<LAND0||wx>=LIM||wz>=LIM; // fuera de la cuadrícula de alturas: mar abierto
     const gx=(wx-LAND0)/GS,gz=(wz-LAND0)/GS,i=gx|0,j=gz|0,fx=gx-i,fz=gz-j,k=j*GN+i,h00=gh[k],h10=gh[k+1],h01=gh[k+GN],h11=gh[k+GN+1];
-    const h=h00*(1-fx)*(1-fz)+h10*fx*(1-fz)+h01*(1-fx)*fz+h11*fx*fz+(vn(wx*.55,wz*.55)-.5)*.3; // costa algo irregular
+    const h=out?DEEP:h00*(1-fx)*(1-fz)+h10*fx*(1-fz)+h01*(1-fx)*fz+h11*fx*fz+(vn(wx*.55,wz*.55)-.5)*.3; // costa algo irregular
     if(h<-.25){ // ---- agua: turquesa en lo poco profundo, azul oscuro en lo hondo ----
      const dp=-h,t=cl(dp/16,0,1);
      if(t<.3){const u=t/.3;r=62+(26-62)*u;g=170+(110-170)*u;b=172+(160-172)*u}else{const u=(t-.3)/.7;r=26+(9-26)*u;g=110+(52-110)*u;b=160+(98-160)*u}
      const m=.88+fb(wx*.3+wz*.07,wz*.3-wx*.05)*.26;r*=m;g*=m;b*=m;
      if(vn(wx*1.7,wz*1.7)>.9){r+=16;g+=20;b+=24}
      const f=cl((1.1-dp)/.9,0,1);if(f>0){const fo=f*(.3+.7*vn(wx*2.4,wz*2.4));r+=(228-r)*fo;g+=(240-g)*fo;b+=(240-b)*fo}
+     const e=cl(Math.min(px,y,W-1-px,W-1-y)/SC/FADE,0,1);r=SEA[0]+(r-SEA[0])*e;g=SEA[1]+(g-SEA[1])*e;b=SEA[2]+(b-SEA[2])*e;
     }else{
      const dhx=((h10-h00)*(1-fz)+(h11-h01)*fz)/GS,dhz=((h01-h00)*(1-fx)+(h11-h10)*fx)/GS,sl=Math.sqrt(dhx*dhx+dhz*dhz);
      const ex=1.8,lit=(.55*dhx*ex+.65+.55*dhz*ex)/Math.sqrt(1+dhx*dhx*ex*ex+dhz*dhz*ex*ex)/.641,sh=1+(cl(lit,.4,1.6)-1)*.9;
