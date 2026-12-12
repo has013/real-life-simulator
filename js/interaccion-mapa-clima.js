@@ -150,7 +150,7 @@ function drawMap(){const s=mm.width,sh=mm.height,W=big?MS/mz:90,Hz=W*sh/s,t=clam
  const sat=big&&flags.mapSat&&mvImg,bg=sat||stat;
  // El mapa (que vive en el móvil) gira para que «delante» (hacia donde mira la cámara/coche) quede arriba. Con la vista completa (zoom 1, botón ⟲) vuelve al norte arriba.
  const rot=(big&&mz<1.05)?0:yaw-Math.PI,cr=Math.cos(rot),sr=Math.sin(rot);NAVV.rot=rot;
- ctx.fillStyle=sat?'#093462':'#2e78b8';ctx.fillRect(0,0,s,sh); // mar: lo que queda fuera del mapa (esquinas al girar, bordes) se ve como mar, no como un borde
+ ctx.fillStyle=sat?sat.sea:'#2e78b8';ctx.fillRect(0,0,s,sh); // mar: lo que queda fuera del mapa (esquinas al girar, bordes) se ve como mar, no como un borde
  if(rot){const R=Math.hypot(s,sh)/2,r=R/k;ctx.save();ctx.translate(s/2,sh/2);ctx.rotate(rot);ctx.drawImage(bg,(cx-r+MOFF)*SC,(cz-r+MOFF)*SC,2*r*SC,2*r*SC,-R,-R,2*R,2*R);ctx.restore()}
  else ctx.drawImage(bg,(cx-W/2+MOFF)*SC,(cz-Hz/2+MOFF)*SC,W*SC,Hz*SC,0,0,s,sh);
  const tf=rot?(x,z)=>{const u=(x-cx)*k,v=(z-cz)*k;return[u*cr-v*sr+s/2,u*sr+v*cr+sh/2]}:(x,z)=>[(x-cx)*k+s/2,(z-cz)*k+sh/2],ob=objective()[1];
