@@ -83,11 +83,14 @@ const sedeHtml=()=>'<h2>🏛️ Sede principal</h2><p>Este es el sitio central d
 // fila «Convertir en sucursal» (ty = negocio ya montado, si lo hay: tiene que ser de tu ámbito)
 function sucOffer(t,id,ty){const E=gesMig();if(!E||sedeEs(t,id)||sucEs(t,id))return'';const tp=(GES_TIPOS[E.a]||[]).filter(k=>LTYPES[k]);if(ty&&!tp.includes(ty))return'';
  return'<div class="r"><i class="ic">🏢</i><span>Convertir en sucursal de «'+sucEsc(E.n)+'»<br><small>Gratis. Solo podrás montar negocios de tu ámbito'+(tp.length?'':' (de momento no hay ninguno)')+'.</small></span><button onclick="sucConv(\''+t+'\','+id+')">Convertir</button></div>'}
+// nombre de la empresa si ese local es sucursal (lo usa localIn para el letrero) y repintado de los letreros que no están al día
+const sucEmp=h=>{const E=gesMig();return E&&sucEs('l',h.id)?E.n:''};
+function sucSignFix(){HOUSES.forEach(h=>{if(!h.local||!h.owned||!h.ty||!h.inner)return;const w=sucEmp(h);if((h.signEmp||'')!==w){h.signEmp=w;localIn(h,h.ty)}})}
 const sucOfferH=h=>h.ty?sucOffer(h.id>=100000?'t':'l',h.id>=100000?h.id-100000:h.id,h.ty):'';
 function sucConv(t,id){const E=gesMig(),q=t==='l'?HOUSES[id]:TERRENOS.find(r=>r.id===id);
  if(!E||!q||!q.owned||(t==='l'&&!q.local)||sedeEs(t,id)||sucEs(t,id))return;
  const ty=t==='l'?q.ty:(q.biz&&q.biz.ty);if(ty&&!(GES_TIPOS[E.a]||[]).includes(ty)){toast('Ese negocio no es de tu ámbito');return}
- E.s.push({t,id});toast('🏢 Ya es una sucursal de «'+E.n+'»');saveGame();if(t==='l')bizOpen(id);else terrBizOpen(q)}
+ E.s.push({t,id});toast('🏢 Ya es una sucursal de «'+E.n+'»');saveGame();if(t==='l')sucSignFix();if(t==='l')bizOpen(id);else terrBizOpen(q)}
 const bizInc=(h,lv)=>Math.round(BIZINC[lv||h.lv||1]*(h.mul||1)*(h.ty&&LTYPES[h.ty]?LTYPES[h.ty].m:1));
 // Productos [nombre, coste unidad, precio venta, icono]. La panadería aún no usa stock.
 const PRODS={super:[['Agua',.4,1,'💧'],['Leche',.8,1.6,'🥛'],['Pan',.7,1.5,'🍞'],['Fruta',1,2.2,'🍎'],['Carne',3,6,'🥩'],['Snacks',.9,2,'🍫'],['Limpieza',1.5,3,'🧴']],
