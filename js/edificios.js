@@ -165,8 +165,29 @@ function apt(px,pz,fz,tall){
    FLOORS.push(...elPieces(px,pz,sx0).map(r=>Object.assign(r,{y})),{x0:sx0,x1:sx1,z0:pz-7.6,z1:pz-5,y},{x0:sx0,x1:sx1,z0:pz+5,z1:pz+7.6,y})}
   else box((sx0+sx1)/2,y-.3,pz,2.4,.3,15.2,0xcfc8bc,false)}
  for(let m=0;m<fl;m++)aptLevel(px,pz,m);addElev(px,pz,fl)}
+// ---- puertas correderas de doble hoja, transparentes (tiendas) ----
+// Dos hojas de cristal con marco de aluminio que se deslizan hacia los lados por fuera de la pared. La puerta de siempre (dr.leaf) se oculta pero sigue existiendo:
+// la tecla E y el colisionador funcionan igual. Las hojas siguen a dr.open. Además se abren solas al acercarte (si la tienda está abierta) y se cierran al alejarte.
+const SLIDERS=[];
+function slideDoor(dr,dw){const lw=dw/2,sd=dw/2-.1,alu=0xc9ced2,zo=dr.z+dr.fz*.27;dr.leaf.visible=false;
+ const mk=side=>{const g=new THREE.Group();scene.add(g);const h=side<0?lw/2-.1:-(lw/2-.1);
+  box(0,.1,0,lw-.1,2.3,.03,PANE,false,g);box(0,0,0,lw,.1,.06,alu,false,g);box(0,2.4,0,lw,.1,.06,alu,false,g);
+  [-1,1].forEach(k=>box(k*(lw/2-.04),0,0,.08,2.5,.06,alu,false,g));box(h,.9,.05,.03,.9,.04,0x777777,false,g);box(0,1.1,.03,lw-.1,.08,.035,0xffffff,false,g);
+  g.traverse(m=>{if(m.userData)delete m.userData.st});return g},
+  L=mk(-1),R=mk(1),T=new THREE.Group();scene.add(T);T.position.set(dr.x,G,zo);box(0,2.5,0,dw*2,.1,.1,alu,false,T);box(0,2.42,0,.3,.08,.08,0x222222,false,T);T.traverse(m=>{if(m.userData)delete m.userData.st});
+ const o={dr,dw,sd,L,R,zo,s:0};SLIDERS.push(o);slidePos(o)}
+function slidePos(o){const d=o.dr,y=G,k=o.s*o.sd;o.L.position.set(d.x-o.dw/4-k,y,o.zo);o.R.position.set(d.x+o.dw/4+k,y,o.zo)}
+let slT=0;
+function slideTick(t){requestAnimationFrame(slideTick);const dt=Math.min(.1,Math.max(0,(t-slT)/1000));slT=t;
+ for(const o of SLIDERS){const d=o.dr;try{
+  if(typeof pl!=='undefined'&&typeof pl.x==='number'){const dx=Math.abs(pl.x-d.x),dz=(pl.z-d.z)*d.fz;
+   if(!d.open){let ok=true;try{ok=!d.shop||isOpen(d.shop)!==false}catch(e){}try{if(typeof lockedFor==='function'&&lockedFor(d))ok=false}catch(e){}
+    if(ok&&dx<o.dw/2+1.2&&dz>-3.5&&dz<4){d.open=true;d.auto=true;if(d.col)d.col.on=false;try{sfx.door()}catch(e){}}}
+   else if(d.auto&&(dx>o.dw/2+2.4||dz<-5||dz>5.5)){d.open=false;d.auto=false;if(d.col)d.col.on=true}}
+  const tg=d.open?1:0;if(o.s!==tg){o.s+=Math.max(-dt*2.2,Math.min(dt*2.2,tg-o.s));slidePos(o)}}catch(e){}}}
+requestAnimationFrame(slideTick);
 function shop(key,px,pz,fz,w,dd){const S=SHOPS[key],d=dd||16,big=w>20,dw=big?6:3.2;
- const dr=hollow(px,pz,w,d,4.2,fz,S.wall,dw,S.floor,key==='hotel'?[px+13.75,px+16.35,pz-5.6,pz-3.25]:0),zf=pz+fz*d/2;dr.shop=key;
+ const dr=hollow(px,pz,w,d,4.2,fz,S.wall,dw,S.floor,key==='hotel'?[px+13.75,px+16.35,pz-5.6,pz-3.25]:0),zf=pz+fz*d/2;dr.shop=key;slideDoor(dr,dw);
  sign(S.n,px,G+3.35,zf,big?10:6,fz,S.c);if(key==='hotel'||key==='town'||key==='bank')civicIn(key,px,pz,fz,w,d,zf);else shopIn(key,px,pz,fz,w,d,zf);
  PLACES.push({x:px,z:zf+fz*3,key,l:S.L,c:S.col});
  if(!big)facade(px,pz,w,d,G+4.45,1+(rnd()*2|0),false);if(key==='hotel')hotelUp(px,pz,w,d);if(key==='town'){facade(px,pz,w,d,G+4.45,1,false);facade(px,pz,6,6,G+7.75,3,false);pyramid(px,pz,6,G+17.05,0x555a60)}}
