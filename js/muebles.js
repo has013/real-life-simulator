@@ -190,8 +190,9 @@ function shopSign(key,S,x,y,z,w,fz){const W=1024,H=256,c=document.createElement(
   case 'pet':grad('#ff9ec4','#e0457b');g.fillStyle='rgba(255,255,255,.3)';for(let i=0;i<7;i++){const a=190+i*100,b=i%2?40:210;g.beginPath();g.arc(a,b,12,0,7);g.arc(a+22,b-10,8,0,7);g.arc(a-20,b-10,8,0,7);g.fill()}frame('#fff',8);txt('bold 108px "Comic Sans MS", cursive, sans-serif','#fff',{st:'#b0285a'});break;
   default:g.fillStyle=S.c;g.fillRect(0,0,W,H);txt('bold 110px sans-serif','#fff')}
  if(E[key])ico(E[key],key==='hotel'?100:120);
- const h=w/4,tex=new THREE.CanvasTexture(c);tex.anisotropy=4;const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map:tex}));
- m.position.set(x,y,z+fz*.43);if(fz<0)m.rotation.y=Math.PI;scene.add(m);box(x,y-h/2-.08,z+fz*.32,w+.2,h+.16,.2,0x2b2f33,false)}
+ const ww=w>8?7.2:w*.8,h=ww/4,yc=G+2.83+h/2,tex=new THREE.CanvasTexture(c);tex.anisotropy=4; // más pequeño y subido: el borde de abajo queda por encima del raíl de la puerta (G+2.6)
+ const m=new THREE.Mesh(new THREE.PlaneGeometry(ww,h),new THREE.MeshBasicMaterial({map:tex}));
+ m.position.set(x,yc,z+fz*.43);if(fz<0)m.rotation.y=Math.PI;scene.add(m);box(x,yc-h/2-.08,z+fz*.32,ww+.2,h+.16,.2,0x2b2f33,false)}
 // Piezas básicas del supermercado y las tiendas con pasillos (fase 2): caja con pantalla y cinta, carteles de pasillo, neveras, cestas y carrito.
 // OJO: no usar rnd()/pick()/cl() aquí (colores fijos), para no mover lo que se construye después en el mapa.
 function shopBasics(F,L,w,big,col){const ax=big?14:6;
