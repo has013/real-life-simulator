@@ -1,6 +1,6 @@
 /* ===============================================================================================
    FICHA · tiendas-negocios.js
-   Qué hay:          Estado del jugador, avisos (toast) y ventanas de diálogo (13.1), taller (13.2), compras en tiendas y concesionario (13.3), negocios propios (13.4 y 13.5, con las sucursales de la empresa), panel de administrador (14), habilidades (15.1) y dormir (15.2).
+   Qué hay:          Estado del jugador, avisos (toast) y ventanas de diálogo (13.1), taller (13.2), compras en tiendas y concesionario (13.3), negocios propios (13.4 y 13.5, con la sede y las sucursales de la empresa), panel de administrador (14), habilidades (15.1) y dormir (15.2).
    Tócalo si quieres: cambiar tiendas, precios, el taller, los negocios propios, las habilidades o el panel de administrador
    Este fichero se carga en el orden de la lista de <script> de index.html y comparte variables con todos los demás.
    =============================================================================================== */
@@ -64,14 +64,30 @@ function buyCar(i){const c=dealerCars()[i],w=WORKERS.find(x=>x.key==='dealer');i
 
 // ---------- 13.4 Negocios propios (locales): productos, almacén, obrador de pan, caja y mejoras ----------
 const BIZN=['','Kiosco','Tienda','Tienda grande','Comercio','Gran comercio'],BIZINC=[0,600,1300,2400,4000,6500],BIZUP=[0,3000,7000,14000,26000];
-// ---------- Sucursales de la empresa (app Gestoría, movil-apps.js) ----------
-// flags.empresa.s = [{t:'l'|'t',id}]: locales (t:'l', id = HOUSES[id]) y terrenos (t:'t', id = nº de terreno) tuyos registrados como sucursal.
-// GES_TIPOS: clave de ámbito (GES_AMB de movil-apps.js) → claves de LTYPES que puede montar. Ámbito sin lista = la sucursal se registra pero aún no hay negocio que montar.
+// ---------- Empresa: sede principal y sucursales (app Gestoría en movil-apps.js; la sucursal se crea desde la L de cada local o terreno) ----------
+// flags.empresa={n,a,d,sede,s}: sede = sede principal {t,id} o null (aquí NO se monta ningún negocio); s = sucursales [{t,id}] (aquí solo se montan negocios del ámbito).
+// t:'l' = local (id = HOUSES[id]); t:'t' = terreno (id = nº de terreno). Convertir en sucursal es gratis: lo que se paga es montar el negocio.
+// GES_TIPOS: clave de ámbito (GES_AMB de movil-apps.js) → claves de LTYPES que puede montar. Ámbito sin lista = la sucursal se crea pero aún no hay negocio que montar.
 const GES_TIPOS={com:['super','ropa','muebles'],res:['bar','pan']};
-const sucEs=(t,id)=>!!(flags.empresa&&(flags.empresa.s||[]).some(s=>s.t===t&&s.id===id));
-// claves de LTYPES que se pueden montar en ese sitio: todas si no es sucursal; solo las de su ámbito si lo es
-const sucKeys=(t,id)=>sucEs(t,id)?(GES_TIPOS[flags.empresa.a]||[]).filter(k=>LTYPES[k]):Object.keys(LTYPES);
-const sucNone=(t,id)=>sucEs(t,id)?'<p><small>🏛️ Es una sucursal de tu empresa: solo puede montar negocios de su ámbito'+(sucKeys(t,id).length?'.':', y de momento no hay ninguno disponible.')+'</small></p>':'';
+// devuelve la empresa; si es de la versión anterior (sin `sede`), el primer sitio registrado sin negocio pasa a ser la sede
+function gesMig(){const E=flags.empresa;if(!E)return null;E.s=E.s||[];if(E.sede!==undefined)return E;E.sede=null;
+ const i=E.s.findIndex(s=>{const q=s.t==='l'?HOUSES[s.id]:TERRENOS.find(r=>r.id===s.id);return q&&(s.t==='l'?!q.ty:!q.biz)});
+ if(i>=0)E.sede=E.s.splice(i,1)[0];return E}
+const sedeEs=(t,id)=>{const E=gesMig();return!!(E&&E.sede&&E.sede.t===t&&E.sede.id===id)};
+const sucEs=(t,id)=>{const E=gesMig();return!!(E&&E.s.some(s=>s.t===t&&s.id===id))};
+const sucEsc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+// claves de LTYPES que se pueden montar en ese sitio: ninguna en la sede, solo las del ámbito en una sucursal y todas si no es de la empresa
+const sucKeys=(t,id)=>sedeEs(t,id)?[]:sucEs(t,id)?(GES_TIPOS[flags.empresa.a]||[]).filter(k=>LTYPES[k]):Object.keys(LTYPES);
+const sucNone=(t,id)=>sucEs(t,id)?'<p><small>🏢 Es una sucursal de tu empresa: solo puede montar negocios de su ámbito'+(sucKeys(t,id).length?'.':', y de momento no hay ninguno disponible.')+'</small></p>':'';
+const sedeHtml=()=>'<h2>🏛️ Sede principal</h2><p>Este es el sitio central de <b>'+sucEsc(gesMig().n)+'</b>. Aquí no se puede montar ningún negocio: para eso convierte otros locales o terrenos tuyos en sucursales.</p><div><button onclick="closeDlg()" style="background:#666">Salir</button></div>';
+// fila «Convertir en sucursal» (ty = negocio ya montado, si lo hay: tiene que ser de tu ámbito)
+function sucOffer(t,id,ty){const E=gesMig();if(!E||sedeEs(t,id)||sucEs(t,id))return'';const tp=(GES_TIPOS[E.a]||[]).filter(k=>LTYPES[k]);if(ty&&!tp.includes(ty))return'';
+ return'<div class="r"><i class="ic">🏢</i><span>Convertir en sucursal de «'+sucEsc(E.n)+'»<br><small>Gratis. Solo podrás montar negocios de tu ámbito'+(tp.length?'':' (de momento no hay ninguno)')+'.</small></span><button onclick="sucConv(\''+t+'\','+id+')">Convertir</button></div>'}
+const sucOfferH=h=>h.ty?sucOffer(h.id>=100000?'t':'l',h.id>=100000?h.id-100000:h.id,h.ty):'';
+function sucConv(t,id){const E=gesMig(),q=t==='l'?HOUSES[id]:TERRENOS.find(r=>r.id===id);
+ if(!E||!q||!q.owned||(t==='l'&&!q.local)||sedeEs(t,id)||sucEs(t,id))return;
+ const ty=t==='l'?q.ty:(q.biz&&q.biz.ty);if(ty&&!(GES_TIPOS[E.a]||[]).includes(ty)){toast('Ese negocio no es de tu ámbito');return}
+ E.s.push({t,id});toast('🏢 Ya es una sucursal de «'+E.n+'»');saveGame();if(t==='l')bizOpen(id);else terrBizOpen(q)}
 const bizInc=(h,lv)=>Math.round(BIZINC[lv||h.lv||1]*(h.mul||1)*(h.ty&&LTYPES[h.ty]?LTYPES[h.ty].m:1));
 // Productos [nombre, coste unidad, precio venta, icono]. La panadería aún no usa stock.
 const PRODS={super:[['Agua',.4,1,'💧'],['Leche',.8,1.6,'🥛'],['Pan',.7,1.5,'🍞'],['Fruta',1,2.2,'🍎'],['Carne',3,6,'🥩'],['Snacks',.9,2,'🍫'],['Limpieza',1.5,3,'🧴']],
@@ -105,14 +121,14 @@ function bizDay(h,msg){if(!h.ty){msg.push('tu local está vacío: elige qué neg
   P.forEach(q=>{const want=Math.round(D*(.7+Math.random()*.6)),have=h.stock[q[0]]||0,n=Math.min(want,have);h.stock[q[0]]=have-n;g+=n*q[2];if(have-n<=0)out.push(q[0])});g=Math.round(g);
   if(out.length)msg.push('local sin stock de '+out.join(', '))}
  else g=Math.round(bizInc(h,lv)*(.8+Math.random()*.4));h.till=Math.min(bizInc(h,lv)*3,(h.till||0)+g);msg.push('local +€'+g+' en caja')}
-function bizPick(h){let t='<h2>🏪 Tu local nuevo</h2><p>Está vacío. Elige qué negocio montar (no se puede cambiar después):</p>'+sucNone('l',h.id);
+function bizPick(h){if(sedeEs('l',h.id))return sedeHtml();let t='<h2>🏪 Tu local nuevo</h2><p>Está vacío. Elige qué negocio montar (no se puede cambiar después):</p>'+sucNone('l',h.id)+sucOffer('l',h.id);
  sucKeys('l',h.id).forEach(k=>{const T=LTYPES[k];t+=`<div class="r"><i class="ic">${T.i}</i><span>${T.n[0]+T.n.slice(1).toLowerCase()}<br><small>${T.d} ≈ €${Math.round(BIZINC[1]*T.m*(h.mul||1))}/día de inicio</small></span><button onclick="bizChoose(${h.id},'${k}')">Montar</button></div>`});
  return t+'<div><button onclick="closeDlg()" style="background:#666">Salir</button></div>'}
 function bizChoose(id,k){const h=HOUSES[id];if(!h||h.ty||!LTYPES[k]||!sucKeys('l',id).includes(k))return;if(!confirm('¿Montar '+LTYPES[k].n.toLowerCase()+'? No se podrá cambiar.'))return;h.ty=k;localIn(h,k);sfx.cash();toast('¡'+LTYPES[k].n+' montado!');bizOpen(id)}
 function bizHtml(h){if(!h.ty)return bizPick(h);const T=LTYPES[h.ty],lv=h.lv||1,till=Math.round(h.till||0),cap=bizInc(h,lv)*3;
  let t=`<h2>${T.i} ${T.n[0]+T.n.slice(1).toLowerCase()}: ${BIZN[lv]} (nivel ${lv}/5)</h2><p>Ingresos: unos €${bizInc(h,lv)} al día. La caja se llena cada medianoche y guarda como máximo 3 días de ingresos.</p><div class="r"><span>Caja</span><b>€${till} / €${cap}</b><button onclick="bizCollect(${h.id})">Recoger</button></div>`;
  t+=lv<5?`<div class="r"><span>Mejorar a ${BIZN[lv+1]} (€${bizInc(h,lv+1)}/día)</span><b>€${BIZUP[lv]}</b><button onclick="bizUp(${h.id})">Mejorar</button></div>`:'<p>Nivel máximo alcanzado.</p>';
- return t+bizStock(h)+`<div><button onclick="closeDlg()" style="background:#666">Salir</button></div>`}
+ return t+bizStock(h)+sucOfferH(h)+`<div><button onclick="closeDlg()" style="background:#666">Salir</button></div>`}
 function bizOpen(id){const h=BO(id);if(!h)return;openDlg();dlg.innerHTML=bizHtml(h)}
 function bizCollect(id){const h=BO(id),c=Math.round(h.till||0);if(c<=0){toast('La caja está vacía');return}h.till=0;money+=taxNet(c);sfx.cash();toast('Has recogido €'+c+' de la caja');bizOpen(id)}
 function bizUp(id){const h=BO(id),lv=h.lv||1;if(lv>=5||!pay(BIZUP[lv]))return;h.lv=lv+1;if(h.ty)localIn(h,h.ty);toast('¡Local mejorado a '+BIZN[lv+1]+'!');bizOpen(id)}
@@ -129,10 +145,10 @@ function BO(id){return id>=100000?((TERRENOS.find(q=>q.id===id-100000)||{}).biz|
 function terrBizCheck(t){const b=t.b,c={f:0,r:0,w:0,d:0};if(b){c.f=b.f.size;c.r=b.r.size;for(const v of b.e.values()){if(v===1||v===2||v===3)c.w++;if(v===2||v===5)c.d++}}
  c.ok=c.f>=TBIZ_MIN.f&&c.r>=TBIZ_MIN.r&&c.w>=TBIZ_MIN.w&&c.d>=TBIZ_MIN.d;return c}
 function terrBizNear(){return TERRENOS.find(t=>t.owned&&Math.abs(pl.x-t.x)<=t.w/2+6&&Math.abs(pl.z-t.z)<=t.d/2+6)||null}
-function terrBizHtml(t){const c=terrBizCheck(t),li=(n,v,m)=>'<div>'+(v>=m?'✅':'❌')+' '+n+' <small>('+v+' / '+m+')</small></div>';
+function terrBizHtml(t){if(sedeEs('t',t.id))return sedeHtml();const c=terrBizCheck(t),li=(n,v,m)=>'<div>'+(v>=m?'✅':'❌')+' '+n+' <small>('+v+' / '+m+')</small></div>';
  let h='<h2>🏪 Convertir en negocio · Terreno nº '+t.id+'</h2><p>Convierte tu construcción en un negocio. Licencia: <b>€'+TBIZ_FEE+'</b>. El tipo de negocio no se puede cambiar después.</p><p><b>Requisitos del edificio (planta baja):</b></p>'+li('Casillas de suelo',c.f,TBIZ_MIN.f)+li('Casillas con techo',c.r,TBIZ_MIN.r)+li('Paredes, puertas y ventanas',c.w,TBIZ_MIN.w)+li('Puerta de entrada',c.d,TBIZ_MIN.d);
  if(!c.ok)return h+'<p><small>Termina tu edificio en el modo construcción (E) y vuelve a pulsar L.</small></p><div><button onclick="closeDlg()" style="background:#666">Salir</button></div>';
- h+='<p>Elige qué negocio montar:</p>'+sucNone('t',t.id);
+ h+='<p>Elige qué negocio montar:</p>'+sucNone('t',t.id)+sucOffer('t',t.id);
  sucKeys('t',t.id).forEach(k=>{const T=LTYPES[k];h+='<div class="r"><i class="ic">'+T.i+'</i><span>'+T.n[0]+T.n.slice(1).toLowerCase()+'<br><small>'+T.d+' ≈ €'+Math.round(BIZINC[1]*T.m)+'/día de inicio</small></span><button onclick="terrBizChoose('+t.id+',\''+k+'\')">Montar</button></div>'});
  return h+'<div><button onclick="closeDlg()" style="background:#666">Salir</button></div>'}
 function terrBizOpen(t){if(!t||!t.owned)return;if(t.biz&&t.biz.ty){bizOpen(t.biz.id);return}openDlg();dlg.innerHTML=terrBizHtml(t)}
