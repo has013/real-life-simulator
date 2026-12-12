@@ -97,10 +97,11 @@ function bucle(now){const dt=ult?Math.min(.05,(now-ult)/1000):0;ult=now;
 requestAnimationFrame(bucle);
 // ---------- la app ----------
 const tareaTxt=e=>!e.task?'Descansar':e.task==='all'?'Reponer todas mis tiendas':'Reponer '+((tiendas().find(t=>t.k===e.task)||{}).n||'(tienda que ya no está)');
+window.empTarea=tareaTxt; // la Gestoría lo usa para enseñar los empleados
 function contratar(){const E=emp();if(!E||E.emp.length>=EMP_MAX)return;
  if(E.cta<EMP_ALTA){empMsg='❌ La cuenta de la empresa necesita €'+EMP_ALTA+' (ingresa dinero en Gestoría)';render();return}
  const id=E.emp.reduce((m,e)=>Math.max(m,e.id),0)+1,n=NOMBRES.find(x=>!E.emp.some(e=>e.n===x))||'Empleado '+id;
- mov(E,'Alta de '+n,-EMP_ALTA);E.emp.push({id,n,task:''});empMsg='✅ Has contratado a '+n+'. Ponle una tarea.';sfx.cash();saveGame();render()}
+ mov(E,'Alta de '+n,-EMP_ALTA);E.emp.push({id,n,task:''});phFoldAbrir('e'+id);empMsg='✅ Has contratado a '+n+'. Ponle una tarea.';sfx.cash();saveGame();render()}
 function cambiar(id){const E=emp(),e=E&&E.emp.find(q=>q.id===id);if(!e)return;delete PAUSA[id];
  const op=['','all'].concat(tiendas().map(t=>t.k));e.task=op[(op.indexOf(e.task)+1)%op.length];
  if(!e.carga){quitar(id);delete e.dest}empMsg='';saveGame();render()}
@@ -115,10 +116,10 @@ function render(){const b=document.getElementById('phAppBody'),E=emp();
  let h=box('<small>Cuenta de la empresa</small><div style="font:700 26px system-ui">€'+E.cta+'</div><small>Sueldo: €'+EMP_SUELDO+' al día por empleado</small>');
  if(empMsg)h+='<div style="margin-bottom:9px;font-weight:700;text-align:center">'+empMsg+'</div>';
  if(!tiendas().length)h+=box('Aún no tienes tiendas que reponer.<br><small>Convierte un local o terreno en sucursal y monta un negocio.</small>');
- E.emp.forEach(e=>{h+=box('👷 <b>'+esc(e.n)+'</b><br><small>'+esc(e.st||'Descansando')+(e.debe?' · se le deben €'+e.debe:'')+'</small>')
-  +'<button class="phOpt" data-task="'+e.id+'"><span>📋 '+tareaTxt(e)+'</span><b>Cambiar</b></button><button class="phOpt" data-fire="'+e.id+'"><span>Despedir</span><b class="off">✕</b></button>'});
+ E.emp.forEach(e=>{h+=phFold('e'+e.id,'👷 '+esc(e.n),box('<small>'+esc(e.st||'Descansando')+(e.debe?' · se le deben €'+e.debe:'')+'</small>')
+  +'<button class="phOpt" data-task="'+e.id+'"><span>📋 '+tareaTxt(e)+'</span><b>Cambiar</b></button><button class="phOpt" data-fire="'+e.id+'"><span>Despedir</span><b class="off">✕</b></button>')});
  h+=E.emp.length<EMP_MAX?'<button class="phOpt" data-hire="1" style="background:#27ae60"><span>➕ Contratar empleado</span><b>€'+EMP_ALTA+'</b></button>':box('Has llegado al máximo de '+EMP_MAX+' empleados.');
- b.innerHTML=h;
+ b.innerHTML=h;phFoldOn(b);
  const on=(q,f)=>b.querySelectorAll(q).forEach(x=>x.addEventListener('click',()=>f(x)));
  on('[data-hire]',contratar);on('[data-task]',x=>cambiar(+x.dataset.task));on('[data-fire]',x=>despedir(+x.dataset.fire))}
 const key=()=>{const E=emp();return E?[E.cta,tiendas().length,E.emp.map(e=>e.id+e.task+e.st+(e.debe||0)).join()].join('|'):'n'};
