@@ -132,8 +132,12 @@ setMap();
 function drawMap(){const s=mm.width,sh=mm.height,W=big?MS/mz:90,Hz=W*sh/s,t=clamp((mz-1)/1.5,0,1);mapPanStep(W);let cx=big?MC+(pl.x-MC)*t+mox:pl.x,cz=big?MC+(pl.z-MC)*t+moz:pl.z;
  if(big){const lo=MC-MS/2+W/2,hi=MC+MS/2-W/2;cx=clamp(cx,lo,hi);{const loz=MC-MS/2+Hz/2,hiz=MC+MS/2-Hz/2;cz=loz>hiz?MC:clamp(cz,loz,hiz)}if(mz>1){mox=cx-(MC+(pl.x-MC)*t);moz=cz-(MC+(pl.z-MC)*t)}}
  const k=s/W;NAVV={cx,cz,k,s,sh};
- ctx.clearRect(0,0,s,sh);ctx.drawImage(stat,(cx-W/2+MOFF)*SC,(cz-Hz/2+MOFF)*SC,W*SC,Hz*SC,0,0,s,sh);
- const tf=(x,z)=>[(x-cx)*k+s/2,(z-cz)*k+sh/2],ob=objective()[1];
+ // minimapa pequeño: gira para que «delante» (hacia donde mira la cámara/coche) quede siempre arriba. El mapa grande y el del móvil siguen con el norte arriba.
+ const pml=document.getElementById('phMapLayer'),rot=(big||(pml&&pml.style.display==='flex'))?0:yaw-Math.PI,cr=Math.cos(rot),sr=Math.sin(rot);
+ ctx.clearRect(0,0,s,sh);
+ if(rot){const R=Math.hypot(s,sh)/2,r=R/k;ctx.save();ctx.translate(s/2,sh/2);ctx.rotate(rot);ctx.drawImage(stat,(cx-r+MOFF)*SC,(cz-r+MOFF)*SC,2*r*SC,2*r*SC,-R,-R,2*R,2*R);ctx.restore()}
+ else ctx.drawImage(stat,(cx-W/2+MOFF)*SC,(cz-Hz/2+MOFF)*SC,W*SC,Hz*SC,0,0,s,sh);
+ const tf=rot?(x,z)=>{const u=(x-cx)*k,v=(z-cz)*k;return[u*cr-v*sr+s/2,u*sr+v*cr+sh/2]}:(x,z)=>[(x-cx)*k+s/2,(z-cz)*k+sh/2],ob=objective()[1];
  ctx.font='bold '+(big?15:11)+'px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
  PLACES.forEach(p=>{const q=tf(p.x,p.z);if(q[0]<-10||q[1]<-10||q[0]>s+10||q[1]>sh+10)return;
   if(p.key===ob){ctx.strokeStyle='#fff';ctx.lineWidth=3;ctx.beginPath();ctx.arc(q[0],q[1],big?15:11,0,7);ctx.stroke()}
@@ -145,13 +149,14 @@ function drawMap(){const s=mm.width,sh=mm.height,W=big?MS/mz:90,Hz=W*sh/s,t=clam
  HOUSES.filter(h=>h.owned).forEach(h=>{const q=tf(h.x,h.z);ctx.fillStyle=h.local?'#fc0':'#2c2';ctx.fillRect(q[0]-4,q[1]-4,8,8)});
 // terrenos de la isla principal (contorno blanco; el número solo en el mapa grande)
  ctx.save();ctx.strokeStyle='rgba(255,255,255,.9)';ctx.lineWidth=big?2:1;ctx.font='bold '+(big?13:9)+'px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
- TERRENOS.forEach(t=>{const q=tf(t.x,t.z),w=t.w*k,h=t.d*k;if(q[0]<-w||q[1]<-h||q[0]>s+w||q[1]>sh+h)return;ctx.fillStyle=t.owned?'rgba(44,200,44,.55)':t.rem?'rgba(230,140,40,.55)':'rgba(255,255,255,.22)';ctx.fillRect(q[0]-w/2,q[1]-h/2,w,h);ctx.strokeRect(q[0]-w/2,q[1]-h/2,w,h);if(big||w>14){ctx.fillStyle='#fff';ctx.fillText(String(t.id),q[0],q[1]+1)}});ctx.restore();
+ TERRENOS.forEach(t=>{const q=tf(t.x,t.z),w=t.w*k,h=t.d*k;const M=Math.max(w,h);if(q[0]<-M||q[1]<-M||q[0]>s+M||q[1]>sh+M)return;ctx.fillStyle=t.owned?'rgba(44,200,44,.55)':t.rem?'rgba(230,140,40,.55)':'rgba(255,255,255,.22)';ctx.save();ctx.translate(q[0],q[1]);ctx.rotate(rot);ctx.fillRect(-w/2,-h/2,w,h);ctx.strokeRect(-w/2,-h/2,w,h);ctx.restore();if(big||w>14){ctx.fillStyle='#fff';ctx.fillText(String(t.id),q[0],q[1]+1)}});ctx.restore();
  // otros jugadores (multijugador): flecha del color de su personaje, con el nombre en el mapa grande
  if(typeof MP!=='undefined'&&MP.players&&MP.players.size){ctx.save();for(const [pid,rp] of MP.players){const pos=rp.mesh.position,q=tf(pos.x,pos.z);if(q[0]<-14||q[1]<-14||q[0]>s+14||q[1]>sh+14)continue;
   const hue=(Math.abs(String(pid).split('').reduce((a,c)=>a+c.charCodeAt(0),0))*47)%360,r=big?1.15:.9;
-  ctx.save();ctx.translate(q[0],q[1]);ctx.rotate(Math.PI-(rp.yaw||0));ctx.fillStyle='hsl('+hue+',70%,55%)';ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(0,-9*r);ctx.lineTo(6*r,7*r);ctx.lineTo(-6*r,7*r);ctx.closePath();ctx.stroke();ctx.fill();ctx.restore();
+  ctx.save();ctx.translate(q[0],q[1]);ctx.rotate(Math.PI-(rp.yaw||0)+rot);ctx.fillStyle='hsl('+hue+',70%,55%)';ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(0,-9*r);ctx.lineTo(6*r,7*r);ctx.lineTo(-6*r,7*r);ctx.closePath();ctx.stroke();ctx.fill();ctx.restore();
   if(big&&rp.name){ctx.font='bold 13px sans-serif';ctx.textAlign='center';ctx.textBaseline='alphabetic';ctx.lineWidth=3;ctx.strokeStyle='rgba(0,0,0,.75)';ctx.fillStyle='#fff';ctx.strokeText(rp.name,q[0],q[1]-14);ctx.fillText(rp.name,q[0],q[1]-14)}}ctx.restore()}
- navDraw(tf);jobMap(tf);const q=tf(pl.x,pl.z);ctx.save();ctx.translate(q[0],q[1]);ctx.rotate(Math.PI-yaw);ctx.fillStyle='#ff3';ctx.strokeStyle='#000';ctx.beginPath();ctx.moveTo(0,-9);ctx.lineTo(6,7);ctx.lineTo(-6,7);ctx.closePath();ctx.fill();ctx.stroke();ctx.restore();
+ navDraw(tf);jobMap(tf);const q=tf(pl.x,pl.z);ctx.save();ctx.translate(q[0],q[1]);ctx.rotate(Math.PI-yaw+rot);ctx.fillStyle='#ff3';ctx.strokeStyle='#000';ctx.beginPath();ctx.moveTo(0,-9);ctx.lineTo(6,7);ctx.lineTo(-6,7);ctx.closePath();ctx.fill();ctx.stroke();ctx.restore();
+ if(rot){const R=Math.min(s,sh)/2-10,nx=s/2+Math.sin(rot)*R,ny=sh/2-Math.cos(rot)*R;ctx.save();ctx.fillStyle='#d32f2f';ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.beginPath();ctx.arc(nx,ny,8,0,7);ctx.fill();ctx.stroke();ctx.fillStyle='#fff';ctx.font='bold 10px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('N',nx,ny+.5);ctx.restore()}
  if(big){ctx.font='bold 13px sans-serif';ctx.textAlign='left';ctx.textBaseline='alphabetic';const tx='Zoom ×'+mz.toFixed(1);ctx.fillStyle='rgba(0,0,0,.55)';ctx.fillRect(6,sh-26,ctx.measureText(tx).width+12,20);ctx.fillStyle='#fff';ctx.fillText(tx,12,sh-12)}}
 
 // ---------- 22.2 Rutas en el mapa (tipo Google Maps) ----------
