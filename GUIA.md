@@ -273,6 +273,11 @@ Una fase por chat. Se hace paso a paso; no se empieza una fase hasta que el usua
 - **Sueldos:** se apuntan al cambiar de día; sin saldo, el empleado no sale hasta cobrar.
 - Solo local: los demás jugadores no ven las furgonetas. Para una tarea nueva, añádela en `cambiar`, `tareaTxt` y `paso`.
 
+## Ejemplo real: desplegables en el móvil
+
+- `movil-apps.js` define `phFold(id,titulo,cuerpo)` (devuelve el HTML), `phFoldOn(b)` (llamarlo después de `b.innerHTML=…`) y `phFoldAbrir(id)`. Recuerdan qué está abierto aunque la app se repinte.
+- **Gestoría:** desplegables de Dinero, Sede principal, Sucursales y Empleados (estos solo se ven; `empTarea(e)` de `empleados.js` da el texto de su tarea). **Empleados:** un desplegable por empleado.
+
 ## Ejemplo real: el nombre de la empresa en el letrero
 
 - Cuando un **local** es sucursal de tu empresa y tiene un negocio montado, su letrero lleva el **nombre de la empresa pequeño, abajo a la derecha**. `muebles.js`: `signE(text,x,y,z,w,fz,col,emp)` hace lo mismo que `sign` (`mundo-base.js`, que no se ha tocado) pero con el lienzo al doble de resolución (512×128) y, si `emp` no está vacío, sube un poco el nombre del negocio y escribe `emp` en pequeño (`bold 22px`, esquina inferior derecha, color blanco algo transparente). `localIn` lo usa en lugar de `sign` y apunta en `h.signEmp` el nombre con el que dibujó el letrero.
