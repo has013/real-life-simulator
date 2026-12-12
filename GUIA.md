@@ -273,6 +273,7 @@ Reglas para estas fases:
 
 ## Ejemplo real: vista sencilla o satélite en el mapa del móvil
 
-- `interaccion-mapa-clima.js`: `mvButton()` (lo llama `drawMap()`) pone el botón **🛰️ Vista satélite / 🗺️ Vista sencilla** en `#phMapLayer`, a la izquierda (`left:8px;top:40%`). La elección se guarda en `flags.mapSat`.
+- `interaccion-mapa-clima.js`: `mvButton()` (lo llama `drawMap()`) pone el botón **🛰️ Vista satélite / 🗺️ Vista sencilla** en `#phMapLayer`, arriba a la derecha (`right:10px;top:26px`). La elección se guarda en `flags.mapSat`.
 - `mvLoad()` carga `js/mapa-satelite.js` la primera vez y llama a `satBuild(alTerminar,alAvanzar)`. La imagen queda en `mvImg`; mientras se genera se sigue viendo el mapa sencillo y el botón muestra el porcentaje.
 - `drawMap()` dibuja `mvImg` en lugar de `stat`. `stat` no se modifica (las rutas lo usan para saber dónde hay agua).
+- **Mar sin bordes en satélite:** `satBuild` guarda en `mvImg.sea` el color del mar abierto y `drawMap()` rellena con él lo que queda fuera. En `mapa-satelite.js`: `SEA` (color), `DEEP` (profundidad del fondo) y `FADE` (metros en los que el agua se iguala a `SEA` junto al borde de la imagen).
