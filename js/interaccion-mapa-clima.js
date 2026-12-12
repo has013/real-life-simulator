@@ -140,7 +140,7 @@ function mvLoad(){if(mvImg||mvPct>=0)return;mvPct=0;mvText();
  if(window.satBuild){go();return}
  const sc=document.createElement('script');sc.src='js/mapa-satelite.js';sc.onload=go;sc.onerror=()=>{sc.remove();mvFail()};document.head.appendChild(sc)}
 function mvButton(){const h=document.getElementById('phMapLayer');if(!h)return;
- if(!mvBtn){mvBtn=document.createElement('button');mvBtn.style.cssText='position:absolute;left:8px;top:40%;z-index:7;background:rgba(10,20,31,.9);border:1px solid #ffffff66;border-radius:14px;color:#fff;font:600 12px system-ui;padding:7px 10px;cursor:pointer';
+ if(!mvBtn){mvBtn=document.createElement('button');mvBtn.style.cssText='position:absolute;right:10px;top:26px;z-index:7;background:rgba(10,20,31,.9);border:1px solid #ffffff66;border-radius:14px;color:#fff;font:600 12px system-ui;padding:7px 10px;cursor:pointer';
   mvBtn.onclick=e=>{e.stopPropagation();mvBtn.blur();flags.mapSat=!flags.mapSat;mvText();if(flags.mapSat)mvLoad()};h.appendChild(mvBtn);mvText()}
  if(flags.mapSat&&!mvImg)mvLoad()}
 function drawMap(){const s=mm.width,sh=mm.height,W=big?MS/mz:90,Hz=W*sh/s,t=clamp((mz-1)/1.5,0,1);mapPanStep(W);let cx=big?MC+(pl.x-MC)*t+mox:pl.x,cz=big?MC+(pl.z-MC)*t+moz:pl.z;
