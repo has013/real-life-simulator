@@ -246,10 +246,14 @@ const LTYPES={super:{n:'SUPERMERCADO',i:'🛒',c:'#27ae60',m:1.15,fl:0xe9e9e4,d:
  ropa:{n:'BOUTIQUE',i:'👕',c:'#8a2be2',m:1,fl:0xdcd4e4,d:'Percheros, maniquíes, probadores y espejo.'},
  muebles:{n:'MUEBLES',i:'🛋️',c:'#2980b9',m:1.2,fl:0xcdb892,d:'Sofás, camas, mesas y armarios de exposición.'},
  pan:{n:'PANADERÍA',i:'🥖',c:'#d68910',m:.95,fl:0xe8d3a8,d:'Horno, vitrina de pan y mesitas.'}};
-// Letrero de un local propio: como `sign` (mundo-base.js) pero a doble resolución y, si el local es sucursal de una empresa (emp), con su nombre pequeño abajo a la derecha
+// Letrero de un local propio: como `sign` (mundo-base.js) pero a doble resolución y, si el local es sucursal de una empresa (emp), con su nombre en una etiqueta pequeña abajo a la derecha
 function signE(text,x,y,z,w,fz,col,emp){const c=document.createElement('canvas');c.width=512;c.height=128;const g=c.getContext('2d');
- g.fillStyle=col;g.fillRect(0,0,512,128);g.fillStyle='#fff';g.font='bold 60px sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(text,256,emp?58:68,488);
- if(emp){g.font='bold 22px sans-serif';g.textAlign='right';g.textBaseline='bottom';g.fillStyle='rgba(255,255,255,.88)';g.fillText(emp,500,122,300)}
+ g.fillStyle=col;g.fillRect(0,0,512,128);g.fillStyle='#fff';g.font='bold 60px sans-serif';g.textAlign='center';g.textBaseline='middle';
+ if(emp){g.font='bold 56px sans-serif';g.fillText(text,256,42,488); // con empresa: nombre del negocio arriba y, debajo a la derecha (por encima del marco de la puerta), una etiqueta con la empresa
+  g.font='bold 26px sans-serif';const tw=Math.min(300,g.measureText(emp).width),x1=498,x0=x1-tw-24,y0=72,y1=104,r=10;
+  g.fillStyle='rgba(0,0,0,.28)';g.beginPath();g.moveTo(x0+r,y0);g.arcTo(x1,y0,x1,y1,r);g.arcTo(x1,y1,x0,y1,r);g.arcTo(x0,y1,x0,y0,r);g.arcTo(x0,y0,x1,y0,r);g.fill();
+  g.fillStyle='#fff';g.textAlign='right';g.textBaseline='middle';g.fillText(emp,x1-12,y0+17,300)}
+ else g.fillText(text,256,68,488);
  const m=new THREE.Mesh(new THREE.PlaneGeometry(w,w/4),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c)}));
  m.position.set(x,y,z+fz*.3);if(fz<0)m.rotation.y=Math.PI;scene.add(m)}
 // Interior del local comercial: vacío al comprarlo; al elegir negocio se monta según el tipo (se reconstruye al mejorar)
