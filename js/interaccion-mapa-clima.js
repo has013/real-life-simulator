@@ -103,7 +103,9 @@ function setMap(){const s=big?Math.min(600,innerHeight-60,innerWidth-30):(IS_TOU
 // zoom del mapa grande: rueda o +/- ; con zoom el mapa sigue al jugador ; arrastrar (si el ratón está libre) para desplazar ; 0 = restablecer
 let mz=1,mox=0,moz=0,mdrag=null,mmoved=false;const MZMAX=20,MKP={};let mpT=0;
 // desplazar el mapa grande con las flechas (velocidad proporcional al zoom: ~70% del ancho visible por segundo)
-function mapPanStep(W){const now=performance.now(),dt=Math.min(.1,(now-mpT)/1000);mpT=now;if(!big||mz<=1)return;const dx=(MKP.ArrowRight?1:0)-(MKP.ArrowLeft?1:0),dz=(MKP.ArrowDown?1:0)-(MKP.ArrowUp?1:0);if(dx||dz){const sp=W*.7*dt;mox+=dx*sp;moz+=dz*sp}}
+// desplazar el mapa con el mapa girado: el movimiento de pantalla (dx,dy) se pasa a ejes del mundo
+function mapPan(dx,dy,k){const r=(NAVV&&NAVV.rot)||0,c=Math.cos(r),n=Math.sin(r);mox-=(dx*c+dy*n)/k;moz-=(-dx*n+dy*c)/k}
+function mapPanStep(W){const now=performance.now(),dt=Math.min(.1,(now-mpT)/1000);mpT=now;if(!big||mz<=1)return;const dx=(MKP.ArrowRight?1:0)-(MKP.ArrowLeft?1:0),dz=(MKP.ArrowDown?1:0)-(MKP.ArrowUp?1:0);if(dx||dz){const sp=W*.7*dt,r=(NAVV&&NAVV.rot)||0,c=Math.cos(r),n=Math.sin(r);mox+=(dx*c+dz*n)*sp;moz+=(-dx*n+dz*c)*sp}}
 addEventListener('keydown',e=>{if(!big||!started||dlgOpen||window.phDocked||e.code.indexOf('Arrow')!==0)return;MKP[e.code]=true;e.preventDefault()});
 addEventListener('keyup',e=>{delete MKP[e.code]});
 addEventListener('blur',()=>{for(const c in MKP)delete MKP[c]});
@@ -113,7 +115,7 @@ mm.addEventListener('click',e=>{if(mmoved){mmoved=false;return}const ml=document
 addEventListener('wheel',e=>{if(!big||!started||window.phDocked)return;e.preventDefault();mapZoom(e.deltaY<0?1.25:.8)},{passive:false});
 addEventListener('keydown',e=>{if(!big||!started||dlgOpen||window.phDocked||e.repeat&&false)return;if(e.key==='+'||e.key==='='||e.code==='NumpadAdd'){mapZoom(1.25)}else if(e.key==='-'||e.code==='NumpadSubtract'){mapZoom(.8)}else if(e.key==='0'||e.code==='Numpad0'){mz=1;mox=moz=0}});
 mm.addEventListener('mousedown',e=>{if(big&&e.button===0){mdrag={x:e.clientX,y:e.clientY};mmoved=false}});
-addEventListener('mousemove',e=>{if(!mdrag||!big)return;const dx=e.clientX-mdrag.x,dy=e.clientY-mdrag.y;if(Math.abs(dx)+Math.abs(dy)>3)mmoved=true;if(!mmoved)return;const k=mm.width/(MS/mz);mox-=dx/k;moz-=dy/k;mdrag.x=e.clientX;mdrag.y=e.clientY});
+addEventListener('mousemove',e=>{if(!mdrag||!big)return;const dx=e.clientX-mdrag.x,dy=e.clientY-mdrag.y;if(Math.abs(dx)+Math.abs(dy)>3)mmoved=true;if(!mmoved)return;const k=mm.width/(MS/mz);mapPan(dx,dy,k);mdrag.x=e.clientX;mdrag.y=e.clientY});
 addEventListener('mouseup',()=>{mdrag=null});
 // táctil: un dedo desliza el mapa, dos dedos (pellizco) lo amplían o reducen; un toque sin mover sigue eligiendo destino
 (function(){let tp=null,pd=0,tmoved=false;const dist=t=>Math.hypot(t[0].clientX-t[1].clientX,t[0].clientY-t[1].clientY);
@@ -122,7 +124,7 @@ addEventListener('mouseup',()=>{mdrag=null});
   if(e.touches.length===2){const d=dist(e.touches);if(pd>0)mapZoom(d/pd);pd=d;tmoved=true;return}
   if(e.touches.length!==1||!tp)return;const t=e.touches[0],dx=t.clientX-tp.x,dy=t.clientY-tp.y;
   if(!tmoved&&Math.abs(dx)+Math.abs(dy)<8)return;tmoved=true;
-  if(mz>1){const r=mm.getBoundingClientRect(),f=mm.width/r.width,k=mm.width/(MS/mz);mox-=dx*f/k;moz-=dy*f/k}
+  if(mz>1){const r=mm.getBoundingClientRect(),f=mm.width/r.width,k=mm.width/(MS/mz);mapPan(dx*f,dy*f,k)}
   tp.x=t.clientX;tp.y=t.clientY},{passive:false});
  const end=e=>{if(e.touches.length===1){tp={x:e.touches[0].clientX,y:e.touches[0].clientY};pd=0;return}
   if(e.touches.length===0){if(tmoved&&e.cancelable)e.preventDefault();tp=null;pd=0;tmoved=false}};
@@ -132,8 +134,8 @@ setMap();
 function drawMap(){const s=mm.width,sh=mm.height,W=big?MS/mz:90,Hz=W*sh/s,t=clamp((mz-1)/1.5,0,1);mapPanStep(W);let cx=big?MC+(pl.x-MC)*t+mox:pl.x,cz=big?MC+(pl.z-MC)*t+moz:pl.z;
  if(big){const lo=MC-MS/2+W/2,hi=MC+MS/2-W/2;cx=clamp(cx,lo,hi);{const loz=MC-MS/2+Hz/2,hiz=MC+MS/2-Hz/2;cz=loz>hiz?MC:clamp(cz,loz,hiz)}if(mz>1){mox=cx-(MC+(pl.x-MC)*t);moz=cz-(MC+(pl.z-MC)*t)}}
  const k=s/W;NAVV={cx,cz,k,s,sh};
- // minimapa pequeño: gira para que «delante» (hacia donde mira la cámara/coche) quede siempre arriba. El mapa grande y el del móvil siguen con el norte arriba.
- const pml=document.getElementById('phMapLayer'),rot=(big||(pml&&pml.style.display==='flex'))?0:yaw-Math.PI,cr=Math.cos(rot),sr=Math.sin(rot);
+ // El mapa (que vive en el móvil) gira para que «delante» (hacia donde mira la cámara/coche) quede arriba. Con la vista completa (zoom 1, botón ⟲) vuelve al norte arriba.
+ const rot=(big&&mz<1.05)?0:yaw-Math.PI,cr=Math.cos(rot),sr=Math.sin(rot);NAVV.rot=rot;
  ctx.clearRect(0,0,s,sh);
  if(rot){const R=Math.hypot(s,sh)/2,r=R/k;ctx.save();ctx.translate(s/2,sh/2);ctx.rotate(rot);ctx.drawImage(stat,(cx-r+MOFF)*SC,(cz-r+MOFF)*SC,2*r*SC,2*r*SC,-R,-R,2*R,2*R);ctx.restore()}
  else ctx.drawImage(stat,(cx-W/2+MOFF)*SC,(cz-Hz/2+MOFF)*SC,W*SC,Hz*SC,0,0,s,sh);
@@ -267,8 +269,9 @@ function navRe(){if(NAV.dest)navPlan(NAV.dest)}
 function navPlaceName(p){return({airport:'el Aeropuerto',port:'el Puerto',gas:'Gasolinera',park:'Parking',airstrip:'el aeródromo de la isla'})[p.key]||(SHOPS[p.key]&&SHOPS[p.key].n)||'el destino'}
 function navPick(e){const V=NAVV;if(!V)return;
  const r=mm.getBoundingClientRect(),px=(e.clientX-r.left)*mm.width/r.width,py=(e.clientY-r.top)*mm.height/r.height;
- let x=(px-V.s/2)/V.k+V.cx,z=(py-V.sh/2)/V.k+V.cz,name='el punto elegido',bd=18*18;
- for(const p of PLACES){const qx=(p.x-V.cx)*V.k+V.s/2,qy=(p.z-V.cz)*V.k+V.sh/2,d=(qx-px)*(qx-px)+(qy-py)*(qy-py);if(d<bd){bd=d;x=p.x;z=p.z;name=navPlaceName(p)}}
+ const ro=V.rot||0,rc=Math.cos(ro),rs=Math.sin(ro),u=px-V.s/2,v=py-V.sh/2;
+ let x=(u*rc+v*rs)/V.k+V.cx,z=(-u*rs+v*rc)/V.k+V.cz,name='el punto elegido',bd=18*18;
+ for(const p of PLACES){const a=(p.x-V.cx)*V.k,b=(p.z-V.cz)*V.k,qx=a*rc-b*rs+V.s/2,qy=a*rs+b*rc+V.sh/2,d=(qx-px)*(qx-px)+(qy-py)*(qy-py);if(d<bd){bd=d;x=p.x;z=p.z;name=navPlaceName(p)}}
  if(name==='el punto elegido'&&navWater(x,z)){toast('Eso es mar: toca un punto en tierra');return}
  navPlan({x,z,name})}
 function navDraw(tf){
