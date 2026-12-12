@@ -116,9 +116,11 @@ function houseDoor(dr,dw){const pv=dr.pv,fz=dr.fz,gd=0xd4af37,wh=0xf4f4f4,B=(x,y
  const x=dr.x,z=dr.z+fz*.21,W=(a,y,b,c,e)=>{const m=box(a,G+y,z,b,c,e,wh,false);return m};
  W(x-dw/2-.05,0,.1,2.55,.04);W(x+dw/2+.05,0,.1,2.55,.04);W(x,2.5,dw+.2,.1,.04);
  box(x,G+2.7,dr.z+fz*.32,.2,.22,.14,0xfff3c0,false);box(x,G+2.62,dr.z+fz*.26,.06,.06,.12,0x333333,false);box(x,G,dr.z+fz*.6,.9,.02,.6,0x6b4a2b,false)}
+// Casas que son locales en venta (ids fijos; los elige transporte.js). Llevan puerta de cristal de 3,2 m como las tiendas. Si cambia la lista de locales de transporte.js, actualízala aquí.
+const LOCAL_IDS=[1,4,6,8,11,13,16,18,21,23,26,28,31];
 function house(px,pz,fz){
- const garden=rnd()<.4,w=15.6,d=garden?10:15.6,cz=garden?pz-fz*(15.6-10)/2:pz,wc=pick([0xe8dcc4,0xd9b99b,0xc8d4c0,0xe3c9c9,0xcfd8e3]);
- const dr=hollow(px,cz,w,d,3.2,fz,wc,1.2,0xb89a78);dr.leaf.material=mat(pick([0x6b4a2b,0x2a5a8a,0x7a2a2a]));houseDoor(dr,1.2);
+ const lc=LOCAL_IDS.includes(HOUSES.length),hdw=lc?3.2:1.2,garden=rnd()<.4,w=15.6,d=garden?10:15.6,cz=garden?pz-fz*(15.6-10)/2:pz,wc=pick([0xe8dcc4,0xd9b99b,0xc8d4c0,0xe3c9c9,0xcfd8e3]);
+ const dr=hollow(px,cz,w,d,3.2,fz,wc,hdw,0xb89a78);dr.leaf.material=mat(pick([0x6b4a2b,0x2a5a8a,0x7a2a2a]));if(lc)slideDoor(dr,hdw,1);else houseDoor(dr,1.2);
  dr.house=true;const L=d/2-.4,F=(x,y,l,sx,sy,sz,c,s)=>box(px+x,G+.03+y,cz+fz*l,sx,sy,sz,c,s);
  const R0={s:scene.children.length,c:colliders.length,i:INTERACTS.length};houseIn(F,L);const RIN={meshes:scene.children.slice(R0.s),cols:colliders.slice(R0.c),cx:px,cz,fz,w,d};if(0){F(-3.4,0,-L+4.2,8,2.8,.2,0xf2efe8,true);F(-4.8,0,-L+1.8,2,.6,3.2,0x3b6ea5,true);F(-4.8,.6,-L+.6,1.2,.15,.6,0xffffff,false);F(-1.5,0,-L+.8,2.4,2.2,1,0x7a5a3a,true);
  F(6.6,0,-L+3,1,.95,5,0x9aa0a6,true);F(4.6,0,-L+.7,1,2,.9,0xf4f4f4,true);F(3.5,0,-L+3.8,2.4,.8,1.4,0x8b5a2b,true);F(1.7,0,-L+3.8,.7,.5,.7,0x6b4a2b,false);F(3.5,0,-L+5.2,.7,.5,.7,0x6b4a2b,false);
@@ -179,23 +181,25 @@ function apt(px,pz,fz,tall){
 // Dos hojas de cristal con marco de aluminio que se deslizan hacia los lados por fuera de la pared. Son 100% automáticas: la puerta se saca de DOORS (así la tecla E ya no sale para ella)
 // y se abre sola al acercarte si la tienda está abierta, y se cierra al alejarte. El colisionador (dr.col) lo controla slideTick.
 const SLIDERS=[];
-function slideDoor(dr,dw){const lw=dw/2,sd=dw/2-.1,alu=0xc9ced2,zo=dr.z+dr.fz*.27;dr.leaf.visible=false;{const i=DOORS.indexOf(dr);if(i>=0)DOORS.splice(i,1)}
+// keep=1 (locales en venta): la puerta se queda en DOORS (sigue la E, la llave y el colisionador de siempre); las hojas de cristal solo siguen a dr.open y el marco copia el color de dr.leaf.
+function slideDoor(dr,dw,keep){const lw=dw/2,sd=dw/2-.1,fm=keep?new THREE.MeshLambertMaterial({color:0xc9ced2}):null,alu=keep?fm:0xc9ced2,zo=dr.z+dr.fz*.27;dr.leaf.visible=false;if(!keep){const i=DOORS.indexOf(dr);if(i>=0)DOORS.splice(i,1)}
  const mk=side=>{const g=new THREE.Group();scene.add(g);const h=side<0?lw/2-.1:-(lw/2-.1);
   box(0,.1,0,lw-.1,2.3,.03,PANE,false,g);box(0,0,0,lw,.1,.06,alu,false,g);box(0,2.4,0,lw,.1,.06,alu,false,g);
   [-1,1].forEach(k=>box(k*(lw/2-.04),0,0,.08,2.5,.06,alu,false,g));box(h,.9,.05,.03,.9,.04,0x777777,false,g);box(0,1.1,.03,lw-.1,.08,.035,0xffffff,false,g);
   g.traverse(m=>{if(m.userData)delete m.userData.st});return g},
   L=mk(-1),R=mk(1),T=new THREE.Group();scene.add(T);T.position.set(dr.x,G,zo);box(0,2.5,0,dw*2,.1,.1,alu,false,T);box(0,2.42,0,.3,.08,.08,0x222222,false,T);T.traverse(m=>{if(m.userData)delete m.userData.st});
- const o={dr,dw,sd,L,R,zo,s:0,open:false};SLIDERS.push(o);slidePos(o)}
+ const o={dr,dw,sd,L,R,zo,s:0,open:false,fm,fc:-1};SLIDERS.push(o);slidePos(o)}
 function slidePos(o){const d=o.dr,y=G,k=o.s*o.sd;o.L.position.set(d.x-o.dw/4-k,y,o.zo);o.R.position.set(d.x+o.dw/4+k,y,o.zo)}
 let slT=0;
 function slideTick(t){requestAnimationFrame(slideTick);const dt=Math.min(.1,Math.max(0,(t-slT)/1000));slT=t;
  for(const o of SLIDERS){const d=o.dr;try{
-  if(typeof pl!=='undefined'&&typeof pl.x==='number'){const dx=Math.abs(pl.x-d.x),dz=(pl.z-d.z)*d.fz;
+  if(o.fm){o.open=!!d.open;const hx=d.leaf.material.color.getHex();if(hx!==o.fc){o.fc=hx;o.fm.color.setHex(hx)}}
+  else if(typeof pl!=='undefined'&&typeof pl.x==='number'){const dx=Math.abs(pl.x-d.x),dz=(pl.z-d.z)*d.fz;
    if(!o.open){let ok=true;try{ok=!d.shop||isOpen(d.shop)!==false}catch(e){}
     if(ok&&dx<o.dw/2+1.2&&dz>-3.5&&dz<4){o.open=true;try{sfx.door()}catch(e){}}}
    else if(dx>o.dw/2+2.4||dz<-5||dz>5.5)o.open=false}
   d.open=o.open;const tg=o.open?1:0;if(o.s!==tg){o.s+=Math.max(-dt*2.2,Math.min(dt*2.2,tg-o.s));slidePos(o)}
-  if(d.col)d.col.on=o.s<.5}catch(e){}}}
+  if(d.col&&!o.fm)d.col.on=o.s<.5}catch(e){}}}
 requestAnimationFrame(slideTick);
 function shop(key,px,pz,fz,w,dd){const S=SHOPS[key],d=dd||16,big=w>20,dw=big?6:3.2;
  const dr=hollow(px,pz,w,d,4.2,fz,S.wall,dw,S.floor,key==='hotel'?[px+13.75,px+16.35,pz-5.6,pz-3.25]:0),zf=pz+fz*d/2;dr.shop=key;slideDoor(dr,dw);
