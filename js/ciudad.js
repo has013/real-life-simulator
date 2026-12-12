@@ -155,7 +155,7 @@ function updFountain(t){if(!SPR)return;const u=SPR.userData;
 const GAS=[[0,1],[3,2]],PUMPS=[],PRICE=2;
 function makeGas(x0,z0){const X=a=>x0+a,Z=a=>z0+a,S=SHOPS.gas,cb=(x,z,w,d,h,foot)=>{const o={x0:x-w/2,x1:x+w/2,z0:z-d/2,z1:z+d/2,y1:h,on:true};colliders.push(Object.assign({car:true},o));if(foot)colliders.push(o)};
  sw(box(X(20),0,Z(20),40,G,40,SWM,false));box(X(20),G,Z(27),34,.03,20,0x4a4a4e,false);
- const dr=hollow(X(20),Z(10),18,14,3.8,1,S.wall,3.2,S.floor),zf=Z(17);dr.shop='gas';sign(S.n,X(20),G+3,zf,5,1,S.c);shopIn('gas',X(20),Z(10),1,18,14,zf);
+ const dr=hollow(X(20),Z(10),18,14,3.8,1,S.wall,3.2,S.floor),zf=Z(17);dr.shop='gas';slideDoor(dr,3.2);shopSign('gas',S,X(20),G+3,zf,5,1);shopIn('gas',X(20),Z(10),1,18,14,zf);
  PLACES.push({x:X(20),z:Z(21),key:'gas',l:'G',c:S.col});colliders.push({x0:X(11),x1:X(29),z0:Z(3),z1:Z(17),y1:9,car:true,on:true});BLD.push([X(3),Z(17),34,20,'#6e6e72']);
  box(X(20),G+4,Z(28.5),30,1.4,15,0xe8e8e8,false);box(X(20),G+4,Z(28.5),30.2,.45,15.2,0xc62828,false);
  sign(S.n,X(20),G+4.7,Z(36),6,1,'#c62828');sign(S.n,X(20),G+4.7,Z(21),6,-1,'#c62828');
