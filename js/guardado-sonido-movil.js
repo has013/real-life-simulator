@@ -196,7 +196,7 @@ addEventListener('pointerdown',()=>sfx.init());
 
 // =================================================================================================
 // 31. MÓVIL DEL JUGADOR
-//     Teléfono del juego (tecla M): pantalla de inicio y apps de chat, mapa, banco y opciones.
+//     Teléfono del juego (tecla M): pantalla de inicio y apps de chat, mapa, banco, comida y opciones.
 // =================================================================================================
 (function(){
 const st=document.createElement('style');
@@ -253,7 +253,7 @@ const mini=document.createElement('div');mini.id='phoneMini';mini.title='Móvil 
 mini.innerHTML='<span class="pmi">📱</span><span id="phMiniT">09:00</span><span class="pmk">M</span><em class="pmb" id="phMiniBadge" style="font-style:normal"></em>';
 document.body.appendChild(mini);
 
-const APPS=[{k:'chat',n:'Chat',e:'💬',c:'#2ecc71'},{k:'map',n:'Mapa',e:'🗺️',c:'#e67e22'},{k:'bank',n:'Banco',e:'🏦',c:'#c9a227'},{k:'opt',n:'Opciones',e:'⚙️',c:'#7f8c8d'}];
+const APPS=[{k:'chat',n:'Chat',e:'💬',c:'#2ecc71'},{k:'map',n:'Mapa',e:'🗺️',c:'#e67e22'},{k:'bank',n:'Banco',e:'🏦',c:'#c9a227'},{k:'food',n:'Comida',e:'🛵',c:'#e74c3c'},{k:'opt',n:'Opciones',e:'⚙️',c:'#7f8c8d'}];
 const wrap=document.createElement('div');wrap.id='phoneWrap';
 wrap.innerHTML=`<div id="phone"><div id="phNotch"></div><div id="phScreen">
 <div id="phStatus"><span id="phStT">09:00</span><span>📶 🔋</span></div>
@@ -301,12 +301,34 @@ function bankPay(all){if(!loan)return;const c=all?loan.left:bankNext();
  if(!pay(c))return;
  if(all)loan=null;else{loan.left-=c;loan.n--;loanCheck()}
  bankMsg=loan?'✅ Pagado: €'+c:'🎉 Préstamo pagado del todo';sfx.cash();saveGame();renderBank()}
+// app de comida a domicilio: usa la carta y los horarios de SHOPS. El pedido va en flags.order (se guarda solo) y llega al inventario
+const FOOD_FEE=3,FOOD_WAIT=10000,FOOD_AT=['burger','pizza','ice'];
+let foodShop='burger',foodMsg='',foodSig='';
+const foodKey=()=>[money,flags.order?flags.order.n:'',FOOD_AT.map(isOpen).join()].join('|');
+function renderFood(){const b=$p('phAppBody'),S=SHOPS[foodShop],o=flags.order;
+ foodSig=foodKey();
+ let h='<div style="display:flex;gap:6px;margin-bottom:10px">'+FOOD_AT.map(k=>'<button class="phOpt" data-shop="'+k+'" style="margin:0;justify-content:center;font-size:24px'+(k===foodShop?';background:#e74c3c':'')+'">'+SHOPS[k].L+'</button>').join('')+'</div>'
+  +'<div style="margin-bottom:8px">Tu dinero: <b>€'+money+'</b> · Envío: €'+FOOD_FEE+'</div>';
+ if(o)h+='<div style="background:#ffffff1f;border-radius:12px;padding:12px;margin-bottom:9px;text-align:center">🛵 <b>'+o.n+'</b> está de camino...</div>';
+ else if(foodMsg)h+='<div style="margin-bottom:9px;font-weight:700;text-align:center">'+foodMsg+'</div>';
+ if(!isOpen(foodShop))h+='<div>😴 Cerrado. Abre a las '+hrsTxt(foodShop)+'.</div>';
+ else S.items.forEach((it,i)=>h+='<button class="phOpt" data-item="'+i+'"'+(o?' disabled style="opacity:.5"':'')+'><span>'+(ICON[it[0]]||'🍽️')+' '+it[0]+'</span><b>€'+(it[1]+FOOD_FEE)+'</b></button>');
+ b.innerHTML=h;
+ b.querySelectorAll('[data-shop]').forEach(x=>x.addEventListener('click',()=>{foodShop=x.dataset.shop;foodMsg='';renderFood()}));
+ b.querySelectorAll('[data-item]').forEach(x=>x.addEventListener('click',()=>foodOrder(+x.dataset.item)))}
+function foodOrder(i){const it=SHOPS[foodShop].items[i];if(flags.order||!it||!isOpen(foodShop))return;
+ const c=it[1]+FOOD_FEE;if(money<c){foodMsg='❌ No tienes suficiente dinero';renderFood();return}
+ if(!pay(c))return;
+ flags.order={n:it[0],at:Date.now()+FOOD_WAIT};foodMsg='';saveGame();renderFood()}
+function foodTick(){const o=flags.order;if(!started||!o||Date.now()<o.at)return;
+ delete flags.order;const v=inv[o.n]||(inv[o.n]={n:0,cat:'Comida',act:'Consumir'});v.n++;
+ foodMsg='✅ '+o.n+' ya está en tu inventario';toast('🛵 ¡Tu pedido ha llegado! '+o.n+' está en el inventario');saveGame()}
 function showApp(k){const a=APPS.find(x=>x.k===k),isChat=k==='chat',isMap=k==='map';$p('phAppT').textContent=a.e+' '+a.n;
  if(!isMap)leaveMap();
  $p('phAppBody').style.display=(isChat||isMap)?'none':'';$p('phChatHost').style.display=isChat?'flex':'none';mapHost.style.display=isMap?'flex':'none';
  if(isChat){chatPanel.style.display='flex';chatRead();setTimeout(()=>{const t=CT.tabs.get(CT.cur);if(t)t.box.scrollTop=t.box.scrollHeight;chatInput.focus()},0)}
  else{chatPanel.style.display='none';try{chatInput.blur()}catch(e){}
-  if(k==='opt')renderOpts();else if(k==='bank'){bankMsg='';renderBank()}else if(!isMap)$p('phAppBody').innerHTML='<p style="margin:0;opacity:.85">Próximamente.</p>'}
+  if(k==='opt')renderOpts();else if(k==='bank'){bankMsg='';renderBank()}else if(k==='food'){foodMsg='';renderFood()}else if(!isMap)$p('phAppBody').innerHTML='<p style="margin:0;opacity:.85">Próximamente.</p>'}
  curApp=k;$p('phHome').style.display='none';$p('phApp').style.display=isMap?'none':'flex';
  if(isMap)enterMap()}
 function appOpen(k){
@@ -400,7 +422,10 @@ placeMini();
 setInterval(()=>{placeMini();if(typeof tod!=='number')return;
  const h=Math.floor(tod),m=Math.floor((tod%1)*60),t=(h<10?'0':'')+h+':'+(m<10?'0':'')+m;
  $p('phMiniT').textContent=t;$p('phStT').textContent=t;$p('phClock').textContent=t;
- if((phOpen||phDock)&&curApp==='bank'&&$p('phApp').style.display!=='none'&&bankKey()!==bankSig)renderBank()},500);
+ foodTick();
+ if((phOpen||phDock)&&$p('phApp').style.display!=='none'){
+  if(curApp==='bank'&&bankKey()!==bankSig)renderBank();
+  if(curApp==='food'&&foodKey()!==foodSig)renderFood()}},500);
 })();
 
 
