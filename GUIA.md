@@ -73,7 +73,7 @@ Estás ayudando a un chaval que no programa a hacer su juego. Usa el plan gratui
 | `js/transporte.js` | montaña y mirador, coches aparcados, locales en venta, pisos, isla pequeña, autobuses, aviones y avionetas | autobuses, aviones, avionetas, isla pequeña |
 | `js/isla-grande-metro.js` | isla grande, terrenos (parcelas) y metro | isla grande, metro |
 | `js/helicopteros.js` | helicópteros | helicópteros |
-| `js/tiendas-negocios.js` | jugador (`money`, `pl`, `inv`, `flags`), avisos, ventanas, hablar con dependientes (`talk`), taller, comprar, negocios propios, admin, habilidades, horarios (`HRS`), dormir | tiendas, precios, horarios, negocios, habilidades, admin |
+| `js/tiendas-negocios.js` | jugador (`money`, `pl`, `inv`, `flags`), avisos, ventanas, hablar con dependientes (`talk`), taller, comprar, negocios propios (con las sucursales de la empresa), admin, habilidades, horarios (`HRS`), dormir | tiendas, precios, horarios, negocios, habilidades, admin |
 | `js/banco-casas.js` | banco y préstamos, comprar/alquilar/hipotecar casas, inmobiliaria con mapa, hotel, sentarse | banco, casas, inmobiliaria |
 | `js/estudios-gimnasio.js` | minijuegos de biblioteca y gimnasio, universidad, comida basura, lista `IDEF` (objetos con E) | minijuegos, universidad, gimnasio |
 | `js/servicios-trabajos-fisica.js` | gasolina, hotel, ascensores, trabajos (`jobMenu`), teclas, física del jugador (incluye choque del jugador a pie con los coches, `carGap` coche-coche, `driveCar`, `hwStep` y `aiStep`) | trabajos, teclas, cómo se mueve el jugador |
@@ -83,7 +83,7 @@ Estás ayudando a un chaval que no programa a hacer su juego. Usa el plan gratui
 | `js/bucle-mascotas-gobierno.js` | bucle principal (cada fotograma), mascotas, gobierno y elecciones, propiedades de otros jugadores | mascotas, gobierno, algo que pase en cada fotograma |
 | `js/mapa-satelite.js` | imagen «de satélite» del mundo (`satBuild`). No está en `index.html`: se carga solo la primera vez que se pide la vista satélite | cambiar colores o dibujo de la vista satélite |
 | `js/guardado-sonido-movil.js` | guardar y cargar partida, sonidos y radio, móvil del jugador dentro del juego (apps propias: chat, mapa y opciones), arranque | sonidos, apps del móvil del juego, guardado |
-| `js/movil-apps.js` | apps del móvil del juego: banco, comida a domicilio (repartidor), taxi y gestoría (crear tu empresa). Lo carga `guardado-sonido-movil.js` | cambiar o añadir apps del móvil |
+| `js/movil-apps.js` | apps del móvil del juego: banco, comida a domicilio (repartidor), taxi y gestoría (crear tu empresa y registrar sus sucursales). Lo carga `guardado-sonido-movil.js` | cambiar o añadir apps del móvil |
 | `js/pantalla-tactil.js` | joystick y botones para móvil, ajustes de pantalla | controles de móvil |
 | `server.js` | servidor: cuentas, partidas, chat, hora y clima compartidos, negocios, casas de terrenos, elecciones… | cualquier cosa compartida entre jugadores |
 
@@ -231,7 +231,30 @@ Se hizo así (sirve de modelo para cualquier tipo de tienda nueva):
 - `movil-apps.js`: app `phoneAdd({k:'ges',n:'Gestoría',e:'🏛️',…})`. Formulario con un cuadro para el **nombre** (3-24 letras), una lista de **ámbitos** y el botón **Crear empresa**, que comprueba el dinero, pide confirmación, cobra con `pay()` y guarda `flags.empresa={n,a,d}` (nombre, clave del ámbito y fecha). Una empresa por jugador y no se puede cambiar. Una vez creada, la app solo muestra la ficha.
 - `GES_AMB` es la lista de ámbitos: `[clave, icono, nombre, importe €]` (servicios 800, comercio 1200, restauración 1800, salud y belleza 2000, transporte 2500, construcción 3000, tecnología 3500). Para cambiar un precio o añadir un ámbito, toca esa lista.
 - Lo que escribes se guarda en `gesNom` mientras tecleas, así que si el móvil repinta la app no se pierde el nombre. El cuadro frena `keydown/keyup/keypress` (`stopPropagation`) para que al escribir no se mueva el jugador. **Pendiente de comprobar en el juego** que las teclas no mueven al personaje.
-- **Solo local por ahora:** la empresa se guarda en tu partida (`flags`), no se ve a otros jugadores y todavía no hace nada (no da ingresos). No usa `rnd()` ni `pick()`. Siguientes pasos posibles: que la empresa dé ingresos o permita contratar, o enlazarla con los negocios propios (`tiendas-negocios.js`, 13.4); si es compartida entre jugadores, también `server.js`.
+- **Solo local por ahora:** la empresa se guarda en tu partida (`flags`), no se ve a otros jugadores y todavía no da ingresos. No usa `rnd()` ni `pick()`. Siguientes pasos posibles: que la empresa dé ingresos o permita contratar, o enlazarla con los negocios propios (`tiendas-negocios.js`, 13.4); si es compartida entre jugadores, también `server.js`.
+
+## Plan en marcha: la empresa (borrador)
+
+Una fase por chat. Se hace paso a paso; no se empieza una fase hasta que el usuario lo diga.
+
+1. ✅ **Crear la empresa** (app Gestoría: nombre, ámbito e importe). Hecho.
+2. ✅ **La sucursal** (un local o un terreno con edificio, tuyos). Hecho: ver «Ejemplo real: sucursales de la empresa».
+3. ⬜ **Cada ámbito juega distinto** (restauración, transporte, construcción, tecnología, comercio, salud y belleza, servicios). Empezar por un solo ámbito completo (restauración) y copiar la fórmula a los demás.
+4. ⬜ **Cuenta de la empresa, nivel y reputación, logo y color.**
+5. ⬜ **Empleados** (contratar, sueldos, horarios).
+6. ⬜ **Finanzas** (ingresos y gastos diarios, impuestos, balance, préstamos de empresa).
+7. ⬜ **Crecer** (más sucursales, publicidad, eventos).
+8. ⬜ **Multijugador** (socios, directorio de empresas, contratos, vender la empresa; necesita `server.js`) y **gobierno** (licencias e impuestos de sociedades).
+
+## Ejemplo real: sucursales de la empresa
+
+- **Qué es:** una sucursal es un **local** (`HOUSES[id]` con `h.local`) o un **terreno** (`TERRENOS`) que ya es tuyo, registrado en la app Gestoría. Se guarda en `flags.empresa.s=[{t:'l'|'t',id}]` (`t:'l'` = local, `id` = `HOUSES[id]`; `t:'t'` = terreno, `id` = nº del terreno). Las empresas creadas antes del cambio no tienen `s`: el código lo crea al hacer falta. Registrar y quitar son gratis (el local o el terreno ya se pagaron); quitar la sucursal no quita el local.
+- **Qué se puede registrar** (`gesSites` en `movil-apps.js`): locales tuyos sin negocio o con un negocio de tu ámbito, y terrenos tuyos con el edificio terminado (`terrBizCheck(t).ok`) o ya con un negocio de tu ámbito. Un terreno sin terminar sale en la lista, pero sin botón.
+- **Qué negocio monta cada ámbito:** `GES_TIPOS` (arriba de la sección 13.4 de `tiendas-negocios.js`): comercio → `super`, `ropa`, `muebles`; restauración → `bar`, `pan`. Los demás ámbitos todavía no tienen negocios: su sucursal se registra, pero no se puede montar nada (la ventana de L lo avisa). Para dar un tipo nuevo a un ámbito, añade su clave de `LTYPES` a esa lista. Si hay claves de `LTYPES` que no están ahí, solo se pueden montar en sitios que no son sucursal.
+- **Ayudas globales** (`tiendas-negocios.js`): `sucEs(t,id)` dice si un sitio es sucursal, `sucKeys(t,id)` da las claves de `LTYPES` que se pueden montar allí (todas si no es sucursal) y `sucNone` pinta el aviso. Las usan `bizPick`, `bizChoose`, `terrBizHtml` y `terrBizChoose`. Un sitio que no es sucursal funciona exactamente como antes.
+- **La app** (`renderGes`, `gesSucInfo`, `gesSites`, `gesAdd`, `gesDel`): con empresa creada, muestra cada sucursal (sitio, negocio montado, nivel y caja), con «📍 Marcar en el mapa» (`navPlan`) y «Quitar sucursal», y debajo tus sitios disponibles con «Hacer sucursal». Las sucursales de un local o terreno que ya no es tuyo no se muestran.
+- Se gestiona con la **L** de siempre junto a la puerta. No usa `rnd()` ni `pick()`. Todo es local (no toca `server.js`); lo que ven los demás jugadores no cambia.
+- **Pendiente de comprobar en el juego:** que `GES_TIPOS` coincide con las claves reales de `LTYPES` (en `muebles.js`, que no se ha visto).
 
 ## Ejemplo real: la app de Comida a domicilio y el repartidor
 
