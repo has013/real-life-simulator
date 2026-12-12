@@ -106,9 +106,19 @@ function facade(cx,cz,w,d,y0,fl,solid){const t=pick(TEX).clone();t.needsUpdate=t
  box(cx,y0,cz,w,fl*3,d,new THREE.MeshLambertMaterial({map:t}),solid);box(cx,y0+fl*3,cz,w+.3,.3,d+.3,0x555555,false)}
 function pyramid(cx,cz,w,y,col){HB.push({x0:cx-w/2-.4,x1:cx+w/2+.4,z0:cz-w/2-.4,z1:cz+w/2+.4,y0:y,y1:y+2.4,nl:1});const R=(w+.8)/Math.SQRT2,g=new THREE.ConeGeometry(R,2.4,4);g.rotateY(Math.PI/4);
  const m=new THREE.Mesh(g,mat(col));m.position.set(cx,y+1.2,cz);m.userData.st=1;scene.add(m)}
+// Puerta de casa más realista y estrecha (1,2 m): marco blanco, ventanita con cristal, panel hundido, pomo y placa por las dos caras, farol y felpudo. Colores fijos.
+// Los adornos de la hoja van dentro de dr.pv (giran con la puerta); el color de la hoja lo sigue poniendo house()/setHouseColor.
+const DSH=new THREE.MeshLambertMaterial({color:0x000000,transparent:true,opacity:.18,depthWrite:false});
+function houseDoor(dr,dw){const pv=dr.pv,fz=dr.fz,gd=0xd4af37,wh=0xf4f4f4,B=(x,y,z,sx,sy,sz,c)=>{const m=box(x,y,z,sx,sy,sz,c,false,pv);delete m.userData.st;return m};
+ [1,-1].forEach(k=>{const z=k*fz*.068;B(dw/2,.12,z,dw-.3,1.15,.02,DSH);B(dw/2,1.55,z,.52,.62,.02,PANE);
+  B(dw/2,1.5,z,.6,.07,.03,wh);B(dw/2,2.12,z,.6,.07,.03,wh);B(dw/2-.28,1.5,z,.07,.67,.03,wh);B(dw/2+.28,1.5,z,.07,.67,.03,wh);B(dw/2,1.5,z,.04,.67,.03,wh);
+  B(dw-.12,.95,k*fz*.075,.06,.24,.02,gd);B(dw-.12,1.02,k*fz*.1,.07,.07,.06,gd)});
+ const x=dr.x,z=dr.z+fz*.21,W=(a,y,b,c,e)=>{const m=box(a,G+y,z,b,c,e,wh,false);return m};
+ W(x-dw/2-.05,0,.1,2.55,.04);W(x+dw/2+.05,0,.1,2.55,.04);W(x,2.5,dw+.2,.1,.04);
+ box(x,G+2.7,dr.z+fz*.32,.2,.22,.14,0xfff3c0,false);box(x,G+2.62,dr.z+fz*.26,.06,.06,.12,0x333333,false);box(x,G,dr.z+fz*.6,.9,.02,.6,0x6b4a2b,false)}
 function house(px,pz,fz){
  const garden=rnd()<.4,w=15.6,d=garden?10:15.6,cz=garden?pz-fz*(15.6-10)/2:pz,wc=pick([0xe8dcc4,0xd9b99b,0xc8d4c0,0xe3c9c9,0xcfd8e3]);
- const dr=hollow(px,cz,w,d,3.2,fz,wc,2.4,0xb89a78);dr.leaf.material=mat(pick([0x6b4a2b,0x2a5a8a,0x7a2a2a]));
+ const dr=hollow(px,cz,w,d,3.2,fz,wc,1.2,0xb89a78);dr.leaf.material=mat(pick([0x6b4a2b,0x2a5a8a,0x7a2a2a]));houseDoor(dr,1.2);
  dr.house=true;const L=d/2-.4,F=(x,y,l,sx,sy,sz,c,s)=>box(px+x,G+.03+y,cz+fz*l,sx,sy,sz,c,s);
  const R0={s:scene.children.length,c:colliders.length,i:INTERACTS.length};houseIn(F,L);const RIN={meshes:scene.children.slice(R0.s),cols:colliders.slice(R0.c),cx:px,cz,fz,w,d};if(0){F(-3.4,0,-L+4.2,8,2.8,.2,0xf2efe8,true);F(-4.8,0,-L+1.8,2,.6,3.2,0x3b6ea5,true);F(-4.8,.6,-L+.6,1.2,.15,.6,0xffffff,false);F(-1.5,0,-L+.8,2.4,2.2,1,0x7a5a3a,true);
  F(6.6,0,-L+3,1,.95,5,0x9aa0a6,true);F(4.6,0,-L+.7,1,2,.9,0xf4f4f4,true);F(3.5,0,-L+3.8,2.4,.8,1.4,0x8b5a2b,true);F(1.7,0,-L+3.8,.7,.5,.7,0x6b4a2b,false);F(3.5,0,-L+5.2,.7,.5,.7,0x6b4a2b,false);
