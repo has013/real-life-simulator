@@ -155,7 +155,7 @@ function apt(px,pz,fz,tall){
  gbox(px-dw/2-sw/2,G,zf,sw,H,t,mk(sw,H),true);gbox(px+dw/2+sw/2,G,zf,sw,H,t,mk(sw,H),true);gbox(px,G+2.5,zf,dw,H-2.5,t,mk(dw,H-2.5),false);
  box(px,G+H,pz,w+.3,.3,d+.3,0x555555,false);box(px,G,pz,w,.03,d,0xcfc4b0,false);
  const pv=new THREE.Group();pv.position.set(px-dw/2,G,zf);scene.add(pv);const lf=box(dw/2,0,0,dw,2.5,.12,0x3a3a44,false,pv);
- const col={x0:px-dw/2,x1:px+dw/2,z0:zf-.15,z1:zf+.15,y1:2.7,on:true};colliders.push(col);DOORS.push({pv,col,x:px,z:zf,fz,leaf:lf,open:false,ang:0,apt:true,fl});
+ const col={x0:px-dw/2,x1:px+dw/2,z0:zf-.15,z1:zf+.15,y1:2.7,on:true};colliders.push(col);{const ad={pv,col,x:px,z:zf,fz,leaf:lf,open:false,ang:0,apt:true,fl};DOORS.push(ad);slideDoor(ad,dw)}
  ROOMS.push({x0:px-7.6,x1:px+7.6,z0:pz-7.6,z1:pz+7.6,h:G+H,fl:1});BLD.push([px-8,pz-8,16,16,'#7b8590']);
  const sx0=px+w/2-t-2.4,sx1=px+w/2-t,a=Math.atan2(3,10),lw=sx0-(px-7.6);
  box(sx0-.075,G,pz,.15,H,10,0xd8d4cc,true);
