@@ -167,7 +167,7 @@ function apt(px,pz,fz,tall){
  gbox(px-dw/2-sw/2,G,zf,sw,H,t,mk(sw,H),true);gbox(px+dw/2+sw/2,G,zf,sw,H,t,mk(sw,H),true);gbox(px,G+2.5,zf,dw,H-2.5,t,mk(dw,H-2.5),false);
  box(px,G+H,pz,w+.3,.3,d+.3,0x555555,false);box(px,G,pz,w,.03,d,0xcfc4b0,false);
  const pv=new THREE.Group();pv.position.set(px-dw/2,G,zf);scene.add(pv);const lf=box(dw/2,0,0,dw,2.5,.12,0x3a3a44,false,pv);
- const col={x0:px-dw/2,x1:px+dw/2,z0:zf-.15,z1:zf+.15,y1:2.7,on:true};colliders.push(col);{const ad={pv,col,x:px,z:zf,fz,leaf:lf,open:false,ang:0,apt:true,fl};DOORS.push(ad);slideDoor(ad,dw)}
+ const col={x0:px-dw/2,x1:px+dw/2,z0:zf-.15,z1:zf+.15,y1:2.7,on:true};colliders.push(col);{const ad={pv,col,x:px,z:zf,fz,leaf:lf,open:false,ang:0,apt:true,fl};DOORS.push(ad);slideDoor(ad,dw,2)}
  ROOMS.push({x0:px-7.6,x1:px+7.6,z0:pz-7.6,z1:pz+7.6,h:G+H,fl:1});BLD.push([px-8,pz-8,16,16,'#7b8590']);
  const sx0=px+w/2-t-2.4,sx1=px+w/2-t,a=Math.atan2(3,10),lw=sx0-(px-7.6);
  box(sx0-.075,G,pz,.15,H,10,0xd8d4cc,true);
@@ -181,19 +181,20 @@ function apt(px,pz,fz,tall){
 // Dos hojas de cristal con marco de aluminio que se deslizan hacia los lados por fuera de la pared. Son 100% automáticas: la puerta se saca de DOORS (así la tecla E ya no sale para ella)
 // y se abre sola al acercarte si la tienda está abierta, y se cierra al alejarte. El colisionador (dr.col) lo controla slideTick.
 const SLIDERS=[];
-// keep=1 (locales en venta): la puerta se queda en DOORS (sigue la E, la llave y el colisionador de siempre); las hojas de cristal solo siguen a dr.open y el marco copia el color de dr.leaf.
+// keep (puerta con E y llave): la puerta se queda en DOORS (sigue la E, la llave y el colisionador de siempre); las hojas de cristal solo siguen a dr.open.
+// keep=1 (locales en venta): además el marco copia el color de dr.leaf (naranja = en venta). keep=2 (pisos): marco de aluminio normal.
 function slideDoor(dr,dw,keep){const lw=dw/2,sd=dw/2-.1,fm=keep?new THREE.MeshLambertMaterial({color:0xc9ced2}):null,alu=keep?fm:0xc9ced2,zo=dr.z+dr.fz*.27;dr.leaf.visible=false;if(!keep){const i=DOORS.indexOf(dr);if(i>=0)DOORS.splice(i,1)}
  const mk=side=>{const g=new THREE.Group();scene.add(g);const h=side<0?lw/2-.1:-(lw/2-.1);
   box(0,.1,0,lw-.1,2.3,.03,PANE,false,g);box(0,0,0,lw,.1,.06,alu,false,g);box(0,2.4,0,lw,.1,.06,alu,false,g);
   [-1,1].forEach(k=>box(k*(lw/2-.04),0,0,.08,2.5,.06,alu,false,g));box(h,.9,.05,.03,.9,.04,0x777777,false,g);box(0,1.1,.03,lw-.1,.08,.035,0xffffff,false,g);
   g.traverse(m=>{if(m.userData)delete m.userData.st});return g},
   L=mk(-1),R=mk(1),T=new THREE.Group();scene.add(T);T.position.set(dr.x,G,zo);box(0,2.5,0,dw*2,.1,.1,alu,false,T);box(0,2.42,0,.3,.08,.08,0x222222,false,T);T.traverse(m=>{if(m.userData)delete m.userData.st});
- const o={dr,dw,sd,L,R,zo,s:0,open:false,fm,fc:-1};SLIDERS.push(o);slidePos(o)}
+ const o={dr,dw,sd,L,R,zo,s:0,open:false,fm,fc:-1,cs:keep===1};SLIDERS.push(o);slidePos(o)}
 function slidePos(o){const d=o.dr,y=G,k=o.s*o.sd;o.L.position.set(d.x-o.dw/4-k,y,o.zo);o.R.position.set(d.x+o.dw/4+k,y,o.zo)}
 let slT=0;
 function slideTick(t){requestAnimationFrame(slideTick);const dt=Math.min(.1,Math.max(0,(t-slT)/1000));slT=t;
  for(const o of SLIDERS){const d=o.dr;try{
-  if(o.fm){o.open=!!d.open;const hx=d.leaf.material.color.getHex();if(hx!==o.fc){o.fc=hx;o.fm.color.setHex(hx)}}
+  if(o.fm){o.open=!!d.open;if(o.cs){const hx=d.leaf.material.color.getHex();if(hx!==o.fc){o.fc=hx;o.fm.color.setHex(hx)}}}
   else if(typeof pl!=='undefined'&&typeof pl.x==='number'){const dx=Math.abs(pl.x-d.x),dz=(pl.z-d.z)*d.fz;
    if(!o.open){let ok=true;try{ok=!d.shop||isOpen(d.shop)!==false}catch(e){}
     if(ok&&dx<o.dw/2+1.2&&dz>-3.5&&dz<4){o.open=true;try{sfx.door()}catch(e){}}}
