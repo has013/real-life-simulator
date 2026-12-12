@@ -301,28 +301,59 @@ function bankPay(all){if(!loan)return;const c=all?loan.left:bankNext();
  if(!pay(c))return;
  if(all)loan=null;else{loan.left-=c;loan.n--;loanCheck()}
  bankMsg=loan?'✅ Pagado: €'+c:'🎉 Préstamo pagado del todo';sfx.cash();saveGame();renderBank()}
-// app de comida a domicilio: usa la carta y los horarios de SHOPS. El pedido va en flags.order (se guarda solo) y llega al inventario
-const FOOD_FEE=3,FOOD_WAIT=10000,FOOD_AT=['burger','pizza','ice'];
-let foodShop='burger',foodMsg='',foodSig='';
-const foodKey=()=>[money,flags.order?flags.order.n:'',FOOD_AT.map(isOpen).join()].join('|');
-function renderFood(){const b=$p('phAppBody'),S=SHOPS[foodShop],o=flags.order;
- foodSig=foodKey();
- let h='<div style="display:flex;gap:6px;margin-bottom:10px">'+FOOD_AT.map(k=>'<button class="phOpt" data-shop="'+k+'" style="margin:0;justify-content:center;font-size:24px'+(k===foodShop?';background:#e74c3c':'')+'">'+SHOPS[k].L+'</button>').join('')+'</div>'
-  +'<div style="margin-bottom:8px">Tu dinero: <b>€'+money+'</b> · Envío: €'+FOOD_FEE+'</div>';
- if(o)h+='<div style="background:#ffffff1f;border-radius:12px;padding:12px;margin-bottom:9px;text-align:center">🛵 <b>'+o.n+'</b> está de camino...</div>';
- else if(foodMsg)h+='<div style="margin-bottom:9px;font-weight:700;text-align:center">'+foodMsg+'</div>';
- if(!isOpen(foodShop))h+='<div>😴 Cerrado. Abre a las '+hrsTxt(foodShop)+'.</div>';
- else S.items.forEach((it,i)=>h+='<button class="phOpt" data-item="'+i+'"'+(o?' disabled style="opacity:.5"':'')+'><span>'+(ICON[it[0]]||'🍽️')+' '+it[0]+'</span><b>€'+(it[1]+FOOD_FEE)+'</b></button>');
+// app de comida a domicilio: eliges sitio propio (casa, piso, local o terreno) y un repartidor en moto te lo lleva; lo recoges con E.
+// El pedido va en flags.order (se guarda solo); la moto se vuelve a crear si recargas.
+const FOOD_FEE=3,FOOD_WAIT=6000,FOOD_SPEED=11,FOOD_AT=['burger','pizza','ice'];
+let foodShop='burger',foodDest=0,foodMsg='',foodSig='',dlv=null;
+function foodPlaces(){const L=HOUSES.filter(h=>h.owned&&h.door).map(h=>{const fz=h.door.fz||1;return{n:(h.local?'🏪 Local':h.apt?'🏢 Piso':'🏠 Casa')+' ('+h.x+', '+h.z+')',x:h.door.x,z:h.door.z+fz*2.2,fz}});
+ TERRENOS.filter(t=>t.owned).forEach(t=>L.push({n:'🟩 Terreno nº '+t.id,x:t.x,z:t.z+t.d/2+2,fz:1}));return L}
+const foodKey=()=>[money,flags.order?flags.order.n:'',dlv?dlv.st:'',FOOD_AT.map(isOpen).join(),foodPlaces().map(p=>p.n).join()].join('|');
+function renderFood(){const b=$p('phAppBody'),S=SHOPS[foodShop],o=flags.order,P=foodPlaces();
+ foodSig=foodKey();if(foodDest>=P.length)foodDest=0;
+ let h='';
+ if(foodMsg)h+='<div style="margin-bottom:9px;font-weight:700;text-align:center">'+foodMsg+'</div>';
+ if(o){h+='<div style="background:#ffffff1f;border-radius:12px;padding:12px;margin-bottom:9px;text-align:center">🛵 <b>'+o.n+'</b><br>'+(dlv&&dlv.st==='wait'?'El repartidor te espera':'De camino')+(o.dn?' · '+o.dn:'')+'<br><small>Ponte delante de la moto y pulsa E.</small></div>';
+  if(o.x!==undefined)h+='<button class="phOpt" data-a="route"><span>📍 Marcar en el mapa</span></button><button class="phOpt" data-a="cancel"><span>Cancelar pedido</span><b>+€'+o.c+'</b></button>'}
+ else if(!P.length)h+='<div>🏠 Para pedir necesitas una casa, un piso, un local o un terreno tuyo.</div>';
+ else{h+='<div style="display:flex;gap:6px;margin-bottom:10px">'+FOOD_AT.map(k=>'<button class="phOpt" data-shop="'+k+'" style="margin:0;justify-content:center;font-size:24px'+(k===foodShop?';background:#e74c3c':'')+'">'+SHOPS[k].L+'</button>').join('')+'</div>'
+   +'<button class="phOpt" data-a="dest"><span>📍 '+P[foodDest].n+'</span><b>'+(P.length>1?'Cambiar':'Aquí')+'</b></button>'
+   +'<div style="margin-bottom:8px">Tu dinero: <b>€'+money+'</b> · Envío: €'+FOOD_FEE+'</div>';
+  if(!isOpen(foodShop))h+='<div>😴 Cerrado. Abre a las '+hrsTxt(foodShop)+'.</div>';
+  else S.items.forEach((it,i)=>h+='<button class="phOpt" data-item="'+i+'"><span>'+(ICON[it[0]]||'🍽️')+' '+it[0]+'</span><b>€'+(it[1]+FOOD_FEE)+'</b></button>')}
  b.innerHTML=h;
- b.querySelectorAll('[data-shop]').forEach(x=>x.addEventListener('click',()=>{foodShop=x.dataset.shop;foodMsg='';renderFood()}));
- b.querySelectorAll('[data-item]').forEach(x=>x.addEventListener('click',()=>foodOrder(+x.dataset.item)))}
-function foodOrder(i){const it=SHOPS[foodShop].items[i];if(flags.order||!it||!isOpen(foodShop))return;
+ const on=(q,f)=>b.querySelectorAll(q).forEach(x=>x.addEventListener('click',()=>f(x)));
+ on('[data-shop]',x=>{foodShop=x.dataset.shop;foodMsg='';renderFood()});
+ on('[data-item]',x=>foodOrder(+x.dataset.item));
+ on('[data-a="dest"]',()=>{foodDest=(foodDest+1)%P.length;renderFood()});
+ on('[data-a="route"]',()=>{foodRoute();foodMsg='📍 Ruta marcada';renderFood()});
+ on('[data-a="cancel"]',()=>{const o=flags.order;if(!o)return;money+=o.c;delete flags.order;dlvLeave();foodMsg='Pedido cancelado';saveGame();renderFood()})}
+function foodRoute(){const o=flags.order;if(o&&o.x!==undefined)navPlan({x:o.x,z:o.z,name:'tu pedido'})}
+function foodOrder(i){const it=SHOPS[foodShop].items[i],p=foodPlaces()[foodDest];if(flags.order||!it||!p||!isOpen(foodShop))return;
  const c=it[1]+FOOD_FEE;if(money<c){foodMsg='❌ No tienes suficiente dinero';renderFood();return}
  if(!pay(c))return;
- flags.order={n:it[0],at:Date.now()+FOOD_WAIT};foodMsg='';saveGame();renderFood()}
-function foodTick(){const o=flags.order;if(!started||!o||Date.now()<o.at)return;
- delete flags.order;const v=inv[o.n]||(inv[o.n]={n:0,cat:'Comida',act:'Consumir'});v.n++;
- foodMsg='✅ '+o.n+' ya está en tu inventario';toast('🛵 ¡Tu pedido ha llegado! '+o.n+' está en el inventario');saveGame()}
+ flags.order={n:it[0],c,x:p.x,z:p.z,fz:p.fz,dn:p.n,at:Date.now()+FOOD_WAIT};foodMsg='';foodRoute();saveGame();renderFood()}
+function foodGive(){const o=flags.order;if(!o)return;delete flags.order;const v=inv[o.n]||(inv[o.n]={n:0,cat:'Comida',act:'Consumir'});v.n++;
+ foodMsg='✅ '+o.n+' ya está en tu inventario';sfx.cash();toast('🛵 Pedido recibido: '+o.n+' (en tu inventario)');dlvLeave();saveGame()}
+// ---------- el repartidor ----------
+const dlvY=(x,z)=>groundH(x,z,heightAt(x,z)+1);
+// metros libres en línea recta desde el punto de entrega (para que la moto no atraviese paredes)
+function dlvClear(x,z,a){const g=dlvY(x,z);let d=1;for(;d<=35;d++){const px=x+Math.sin(a)*d,pz=z+Math.cos(a)*d;
+ if(colliders.some(c=>c.on!==false&&c.y1>g+.3&&(c.y0||0)<g+1.5&&px>c.x0-.6&&px<c.x1+.6&&pz>c.z0-.6&&pz<c.z1+.6))break}return d-1}
+function dlvSpawn(o){const front=o.fz>0?0:Math.PI;let a=front,len=-1;
+ for(let i=0;i<16;i++){const q=front+(i%2?1:-1)*Math.ceil(i/2)*Math.PI/8,l=dlvClear(o.x,o.z,q);if(l>len){len=l;a=q}}
+ len=Math.max(8,len);const m=carMeshMoto(0xe74c3c);if(m.userData.rider)m.userData.rider.visible=true;
+ const caja=new THREE.Mesh(new THREE.BoxGeometry(.6,.5,.55),mat(0xf1c40f));caja.position.set(0,1.15,-.85);m.add(caja);scene.add(m);
+ dlv={m,st:'in',d:len,len,a,x:o.x,z:o.z,it:null,t:0};dlvPlace();requestAnimationFrame(dlvStep)}
+function dlvPlace(){const x=dlv.x+Math.sin(dlv.a)*dlv.d,z=dlv.z+Math.cos(dlv.a)*dlv.d;dlv.m.position.set(x,dlvY(x,z),z);dlv.m.rotation.y=dlv.st==='out'?dlv.a:dlv.a+Math.PI}
+function dlvStep(t){if(!dlv)return;const dt=dlv.t?Math.min(.05,(t-dlv.t)/1000):0;dlv.t=t;
+ if(dlv.st==='in'){dlv.d=Math.max(0,dlv.d-FOOD_SPEED*Math.min(1,.25+dlv.d/8)*dt);dlvPlace();
+  if(!dlv.d){dlv.st='wait';IA(dlv.m,'pedido');dlv.it=INTERACTS[INTERACTS.length-1];dlv.it.y=dlv.m.position.y+.8;toast('🛵 ¡El repartidor ha llegado! Pulsa E delante de la moto')}}
+ else if(dlv.st==='out'){dlv.d+=FOOD_SPEED*dt;dlvPlace();if(dlv.d>=dlv.len){scene.remove(dlv.m);dlv=null;return}}
+ requestAnimationFrame(dlvStep)}
+function dlvLeave(){if(!dlv)return;const i=INTERACTS.indexOf(dlv.it);if(i>=0)INTERACTS.splice(i,1);dlv.st='out';dlvPlace()}
+IDEF.pedido={txt:o=>'E: recibir pedido',act:o=>foodGive()};
+function foodTick(){const o=flags.order;if(!started||!o||dlv||Date.now()<o.at)return;
+ if(o.x===undefined)foodGive();else dlvSpawn(o)} // sin destino: pedido hecho con la versión anterior
 function showApp(k){const a=APPS.find(x=>x.k===k),isChat=k==='chat',isMap=k==='map';$p('phAppT').textContent=a.e+' '+a.n;
  if(!isMap)leaveMap();
  $p('phAppBody').style.display=(isChat||isMap)?'none':'';$p('phChatHost').style.display=isChat?'flex':'none';mapHost.style.display=isMap?'flex':'none';
