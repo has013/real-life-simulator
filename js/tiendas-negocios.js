@@ -131,11 +131,15 @@ function bizChoose(id,k){const h=HOUSES[id];if(!h||h.ty||!LTYPES[k]||!sucKeys('l
 function bizHtml(h){if(!h.ty)return bizPick(h);const T=LTYPES[h.ty],lv=h.lv||1,till=Math.round(h.till||0),cap=bizInc(h,lv)*3;
  let t=`<h2>${T.i} ${T.n[0]+T.n.slice(1).toLowerCase()}: ${BIZN[lv]} (nivel ${lv}/5)</h2><p>Ingresos: unos €${bizInc(h,lv)} al día. `;
  t+=sucEs(h.id>=100000?'t':'l',h.id%100000)?'Es una sucursal: van solos a la cuenta de tu empresa (app Gestoría).</p>':`La caja se llena cada medianoche y guarda como máximo 3 días de ingresos.</p><div class="r"><span>Caja</span><b>€${till} / €${cap}</b><button onclick="bizCollect(${h.id})">Recoger</button></div>`;
- t+=lv<5?`<div class="r"><span>Mejorar a ${BIZN[lv+1]} (€${bizInc(h,lv+1)}/día)</span><b>€${BIZUP[lv]}</b><button onclick="bizUp(${h.id})">Mejorar</button></div>`:'<p>Nivel máximo alcanzado.</p>';
+ t+=lv<5?`<div class="r"><span>Mejorar a ${BIZN[lv+1]} (€${bizInc(h,lv+1)}/día)${bizDeEmp(h)?'<br><small>Paga la empresa · saldo €'+(gesMig().cta||0)+'</small>':''}</span><b>€${BIZUP[lv]}</b><button onclick="bizUp(${h.id})">Mejorar</button></div>`:'<p>Nivel máximo alcanzado.</p>';
  return t+bizStock(h)+sucOfferH(h)+`<div><button onclick="closeDlg()" style="background:#666">Salir</button></div>`}
 function bizOpen(id){const h=BO(id);if(!h)return;openDlg();dlg.innerHTML=bizHtml(h)}
 function bizCollect(id){const h=BO(id),c=Math.round(h.till||0);if(c<=0){toast('La caja está vacía');return}h.till=0;money+=taxNet(c);sfx.cash();toast('Has recogido €'+c+' de la caja');bizOpen(id)}
-function bizUp(id){const h=BO(id),lv=h.lv||1;if(lv>=5||!pay(BIZUP[lv]))return;h.lv=lv+1;if(h.ty)localIn(h,h.ty);toast('¡Local mejorado a '+BIZN[lv+1]+'!');bizOpen(id)}
+// las mejoras de una sucursal las paga la cuenta de la empresa; las de tus otros locales, tu dinero
+const bizDeEmp=h=>sucEs(h.id>=100000?'t':'l',h.id%100000);
+function empPagar(c,txt){const E=gesMig();if((E.cta||0)<c){toast('La cuenta de la empresa no tiene €'+c+' (ingresa dinero en Gestoría)');return false}
+ E.cta-=c;E.mov=[[new Date().toLocaleDateString('es-ES'),txt,-c]].concat(E.mov||[]).slice(0,8);sfx.cash();return true}
+function bizUp(id){const h=BO(id),lv=h.lv||1;if(lv>=5||!(bizDeEmp(h)?empPagar(BIZUP[lv],'Mejora a '+BIZN[lv+1]):pay(BIZUP[lv])))return;h.lv=lv+1;if(h.ty)localIn(h,h.ty);toast('¡Local mejorado a '+BIZN[lv+1]+'!');saveGame();bizOpen(id)}
 function bizKey(){let b=null,bd=8;HOUSES.forEach(h=>{if(!h.local||!h.owned)return;const d=Math.hypot(h.door.x-pl.x,h.door.z-pl.z);if(d<bd){bd=d;b=h}});if(b)bizOpen(b.id);else if(terrBizNear())terrBizOpen(terrBizNear());else{let r=null,rd=99;HOUSES.forEach(h=>{if(!h.local||!h.remote||h.owned)return;const d=Math.min(Math.hypot(h.door.x-pl.x,h.door.z-pl.z)*1.5,Math.hypot(h.x-pl.x,h.z-pl.z));if(d<12&&d<rd){rd=d;r=h}});if(r)bsOpen(r.id);else{const rt=TERRENOS.find(t=>t.bremote&&!t.owned&&Math.hypot(pl.x-t.x,pl.z-t.z)<Math.hypot(t.w,t.d)/2+6);if(rt)bsOpen(100000+rt.id);else toast('Acércate a la puerta de tu local o de un negocio (L)')}}}
 
 
