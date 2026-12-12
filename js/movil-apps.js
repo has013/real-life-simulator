@@ -1,6 +1,6 @@
 /* ===============================================================================================
    FICHA · movil-apps.js
-   Qué hay:          apps del móvil del juego: banco, comida a domicilio (con repartidor), taxi y gestoría (crear tu empresa).
+   Qué hay:          apps del móvil del juego: banco, comida a domicilio (con repartidor), taxi y gestoría (crear tu empresa y registrar sus sucursales).
    Tócalo si quieres: cambiar o añadir apps del móvil (se registran con phoneAdd)
    Lo carga guardado-sonido-movil.js (no está en la lista de <script> de index.html).
    =============================================================================================== */
@@ -174,17 +174,50 @@ function taxiRide(){if(!taxi||taxi.st!=='wait'||inCar||pax)return;
  pax={id:'taxi',name:'el taxista',mesh:taxi.m};taxiGo([[taxi.x,taxi.z]].concat(r.pts),'ride');taxiSeguir();toast('🚕 De camino · -€'+taxiFare(r.len)+' · E: bajar')}
 IDEF.taxi={txt:o=>'E: subir al taxi',act:o=>taxiRide()};
 
-// ---------- app Gestoría: creas tu empresa (nombre + a qué se dedica + importe). Se guarda en flags.empresa={n,a,d} (una por jugador) ----------
+// ---------- app Gestoría: creas tu empresa (nombre + a qué se dedica + importe) y registras tus sucursales ----------
+// flags.empresa={n,a,d,s}: nombre, clave del ámbito, fecha y sucursales s=[{t:'l',id}|{t:'t',id}] (t:'l' = local, id = HOUSES[id]; t:'t' = terreno, id = el nº del terreno).
+// Una sucursal es un local o un terreno TUYO. Qué negocios puede montar cada ámbito está en GES_TIPOS (tiendas-negocios.js).
 // GES_AMB: [clave, icono, nombre, importe de creación €]. Para cambiar un precio o añadir un ámbito, toca esta lista.
 const GES_AMB=[['serv','🧰','Servicios',800],['com','🛍️','Comercio',1200],['res','🍽️','Restauración',1800],['bel','💇','Salud y belleza',2000],['tra','🚚','Transporte',2500],['con','🏗️','Construcción',3000],['tec','💻','Tecnología',3500]];
 let gesNom='',gesAmb='',gesMsg='';
 const gesEsc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const gesFind=k=>GES_AMB.find(a=>a[0]===k)||null;
-const gesKey=()=>flags.empresa?'e|'+flags.empresa.n+'|'+flags.empresa.a:'n|'+gesAmb;
+const gesTy=T=>T.i+' '+T.n[0]+T.n.slice(1).toLowerCase();
+// datos de una sucursal registrada (null si ya no es tuya)
+function gesSucInfo(s){
+ if(s.t==='l'){const h=HOUSES[s.id];if(!h||!h.local||!h.owned)return null;
+  return{n:'🏪 Local ('+h.x+', '+h.z+')',x:h.door.x,z:h.door.z,T:h.ty&&LTYPES[h.ty]?LTYPES[h.ty]:null,lv:h.lv||1,till:Math.round(h.till||0)}}
+ const t=TERRENOS.find(q=>q.id===s.id);if(!t||!t.owned)return null;const b=t.biz;
+ return{n:'🟩 Terreno nº '+t.id,x:t.x,z:t.z,T:b&&b.ty&&LTYPES[b.ty]?LTYPES[b.ty]:null,lv:b?b.lv||1:0,till:b?Math.round(b.till||0):0}}
+// sitios tuyos que se pueden registrar como sucursal (ok:false = aún no, el terreno no está terminado)
+function gesSites(){const E=flags.empresa,tp=E?GES_TIPOS[E.a]||[]:[],L=[];if(!E)return L;
+ HOUSES.forEach(h=>{if(!h.local||!h.owned||sucEs('l',h.id))return;if(h.ty&&!tp.includes(h.ty))return;L.push({t:'l',id:h.id,n:'🏪 Local ('+h.x+', '+h.z+')',ok:true})});
+ TERRENOS.forEach(t=>{if(!t.owned||sucEs('t',t.id))return;
+  if(t.biz&&t.biz.ty){if(tp.includes(t.biz.ty))L.push({t:'t',id:t.id,n:'🟩 Terreno nº '+t.id,ok:true});return}
+  L.push({t:'t',id:t.id,n:'🟩 Terreno nº '+t.id,ok:terrBizCheck(t).ok})});
+ return L}
+const gesKey=()=>{const E=flags.empresa;if(!E)return'n|'+gesAmb;
+ return['e',E.n,E.a,(E.s||[]).map(s=>{const i=gesSucInfo(s);return i?(i.T?i.T.n:'-')+'.'+i.lv+'.'+i.till:'x'}).join(),gesSites().map(x=>x.t+x.id+x.ok).join()].join('|')};
 function renderGes(){const b=$p('phAppBody'),E=flags.empresa,box=h=>'<div style="background:#ffffff1f;border-radius:12px;padding:12px;margin-bottom:9px;text-align:center">'+h+'</div>';
- if(E){const A=gesFind(E.a)||['','🏢','Otros',0];
-  b.innerHTML=box('<small>Tu empresa</small><div style="font:700 24px system-ui;margin:6px 0">'+A[1]+' '+gesEsc(E.n)+'</div>')
-   +box('Se dedica a: <b>'+A[2]+'</b><br><small>Creada el '+gesEsc(E.d)+'</small>')+'<div style="text-align:center"><small>🏛️ Gestoría · ya tienes tu empresa registrada</small></div>';return}
+ if(E){const A=gesFind(E.a)||['','🏢','Otros',0],tp=(GES_TIPOS[E.a]||[]).filter(k=>LTYPES[k]);E.s=E.s||[];
+  let h=box('<small>Tu empresa</small><div style="font:700 24px system-ui;margin:6px 0">'+A[1]+' '+gesEsc(E.n)+'</div><small>'+A[2]+' · creada el '+gesEsc(E.d)+'</small>');
+  if(gesMsg)h+='<div style="margin-bottom:9px;font-weight:700;text-align:center">'+gesMsg+'</div>';
+  h+='<div style="margin:6px 0"><small>🏢 Sucursales</small></div>';
+  const L=E.s.map(s=>({s,i:gesSucInfo(s)})).filter(o=>o.i);
+  if(!L.length)h+=box('Todavía no tienes ninguna sucursal.<br><small>Compra un local en la inmobiliaria o construye un edificio en un terreno y regístralo aquí.</small>');
+  L.forEach(o=>{const i=o.i,k=o.s.t+':'+o.s.id;
+   h+=box('<b>'+i.n+'</b><br>'+(i.T?gesTy(i.T)+' · nivel '+i.lv+' · caja €'+i.till+'<br><small>Pulsa L junto a su puerta para gestionarla.</small>'
+     :tp.length?'Sin negocio montado<br><small>Pulsa L junto a su puerta y monta uno de tu ámbito.</small>':'Registrada<br><small>Tu ámbito aún no tiene negocios que montar (llegarán pronto).</small>'))
+    +'<button class="phOpt" data-map="'+k+'"><span>📍 Marcar en el mapa</span></button><button class="phOpt" data-del="'+k+'"><span>Quitar sucursal</span><b class="off">✕</b></button>'});
+  const S=gesSites();
+  if(S.length){h+='<div style="margin:10px 0 6px"><small>Tus sitios para una nueva sucursal</small></div>';
+   S.forEach(x=>{h+=x.ok?'<button class="phOpt" data-add="'+x.t+':'+x.id+'"><span>'+x.n+'</span><b>Hacer sucursal</b></button>'
+    :'<div style="opacity:.75;margin-bottom:8px"><small>'+x.n+': termina el edificio (suelo, techo, paredes y puerta) para poder registrarlo</small></div>'})}
+  b.innerHTML=h;
+  const on=(q,f)=>b.querySelectorAll(q).forEach(x=>x.addEventListener('click',()=>f(x)));
+  on('[data-add]',x=>gesAdd(x.dataset.add));on('[data-del]',x=>gesDel(x.dataset.del));
+  on('[data-map]',x=>{const s=E.s.find(q=>q.t+':'+q.id===x.dataset.map),i=s&&gesSucInfo(s);if(!i)return;navPlan({x:i.x,z:i.z,name:'tu sucursal'});gesMsg='📍 Ruta marcada';renderGes()});
+  return}
  const A=gesFind(gesAmb);
  let h=box('🏛️ <b>Crea tu empresa</b><br><small>Elige un nombre y a qué se dedica. Después no se puede cambiar.</small>');
  if(gesMsg)h+='<div style="margin-bottom:9px;font-weight:700;text-align:center">'+gesMsg+'</div>';
@@ -205,8 +238,15 @@ function gesCreate(){if(flags.empresa)return;const n=gesNom.replace(/[\u0000-\u0
  if(money<A[3]){gesMsg='❌ No tienes suficiente dinero (€'+A[3]+')';renderGes();return}
  if(!confirm('¿Crear la empresa «'+n+'» ('+A[2]+') por €'+A[3]+'? No se podrá cambiar.'))return;
  if(!pay(A[3]))return;
- flags.empresa={n,a:A[0],d:new Date().toLocaleDateString('es-ES')};gesMsg='';gesNom='';gesAmb='';
+ flags.empresa={n,a:A[0],d:new Date().toLocaleDateString('es-ES'),s:[]};gesMsg='';gesNom='';gesAmb='';
  toast('🏛️ ¡Empresa «'+n+'» creada!');saveGame();renderGes()}
+// registrar un local o terreno tuyo como sucursal (gratis: ya pagaste el local o el terreno)
+function gesAdd(k){const E=flags.empresa;if(!E)return;const x=gesSites().find(q=>q.t+':'+q.id===k);
+ if(!x||!x.ok){gesMsg='❌ Ese sitio ya no se puede registrar';renderGes();return}
+ (E.s=E.s||[]).push({t:x.t,id:x.id});gesMsg='✅ Sucursal registrada: '+x.n;toast('🏛️ Nueva sucursal registrada');saveGame();renderGes()}
+function gesDel(k){const E=flags.empresa;if(!E||!E.s)return;const i=E.s.findIndex(s=>s.t+':'+s.id===k);if(i<0)return;const inf=gesSucInfo(E.s[i]);
+ if(!confirm('¿Quitar «'+(inf?inf.n:'esta sucursal')+'» de tu empresa? El local o terreno sigue siendo tuyo.'))return;
+ E.s.splice(i,1);gesMsg='Sucursal quitada';saveGame();renderGes()}
 
 phoneAdd({k:'bank',n:'Banco',e:'🏦',c:'#c9a227',render:renderBank,key:bankKey,open:()=>{bankMsg=''}});
 phoneAdd({k:'food',n:'Comida',e:'🛵',c:'#e74c3c',render:renderFood,key:foodKey,open:()=>{foodMsg=''},tick:foodTick});
