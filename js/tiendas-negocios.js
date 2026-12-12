@@ -65,7 +65,7 @@ function buyCar(i){const c=dealerCars()[i],w=WORKERS.find(x=>x.key==='dealer');i
 // ---------- 13.4 Negocios propios (locales): productos, almacén, obrador de pan, caja y mejoras ----------
 const BIZN=['','Kiosco','Tienda','Tienda grande','Comercio','Gran comercio'],BIZINC=[0,600,1300,2400,4000,6500],BIZUP=[0,3000,7000,14000,26000];
 // ---------- Empresa: sede principal y sucursales (app Gestoría en movil-apps.js; la sucursal se crea desde la L de cada local o terreno) ----------
-// flags.empresa={n,a,d,sede,s}: sede = sede principal {t,id} o null (aquí NO se monta ningún negocio); s = sucursales [{t,id}] (aquí solo se montan negocios del ámbito).
+// flags.empresa={n,a,d,sede,s,cta,mov} (cta = cuenta de la empresa): sede = sede principal {t,id} o null (aquí NO se monta ningún negocio); s = sucursales [{t,id}] (aquí solo se montan negocios del ámbito).
 // t:'l' = local (id = HOUSES[id]); t:'t' = terreno (id = nº de terreno). Convertir en sucursal es gratis: lo que se paga es montar el negocio.
 // GES_TIPOS: clave de ámbito (GES_AMB de movil-apps.js) → claves de LTYPES que puede montar. Ámbito sin lista = la sucursal se crea pero aún no hay negocio que montar.
 const GES_TIPOS={com:['super','ropa','muebles'],res:['bar','pan']};
@@ -123,13 +123,14 @@ function bizDay(h,msg){if(!h.ty){msg.push('tu local está vacío: elige qué neg
  if(P){h.stock=h.stock||{};const avg=P.reduce((a,q)=>a+q[2],0)/P.length,D=bizInc(h,lv)/avg/P.length,out=[];g=0;
   P.forEach(q=>{const want=Math.round(D*(.7+Math.random()*.6)),have=h.stock[q[0]]||0,n=Math.min(want,have);h.stock[q[0]]=have-n;g+=n*q[2];if(have-n<=0)out.push(q[0])});g=Math.round(g);
   if(out.length)msg.push('local sin stock de '+out.join(', '))}
- else g=Math.round(bizInc(h,lv)*(.8+Math.random()*.4));h.till=Math.min(bizInc(h,lv)*3,(h.till||0)+g);msg.push('local +€'+g+' en caja')}
+ else g=Math.round(bizInc(h,lv)*(.8+Math.random()*.4));h.till=Math.min(bizInc(h,lv)*3,(h.till||0)+g);msg.push('local +€'+g+(sucEs(h.id>=100000?'t':'l',h.id%100000)?' para tu empresa':' en caja'))}
 function bizPick(h){if(sedeEs('l',h.id))return sedeHtml();let t='<h2>🏪 Tu local nuevo</h2><p>Está vacío. Elige qué negocio montar (no se puede cambiar después):</p>'+sucNone('l',h.id)+sucOffer('l',h.id);
  sucKeys('l',h.id).forEach(k=>{const T=LTYPES[k];t+=`<div class="r"><i class="ic">${T.i}</i><span>${T.n[0]+T.n.slice(1).toLowerCase()}<br><small>${T.d} ≈ €${Math.round(BIZINC[1]*T.m*(h.mul||1))}/día de inicio</small></span><button onclick="bizChoose(${h.id},'${k}')">Montar</button></div>`});
  return t+'<div><button onclick="closeDlg()" style="background:#666">Salir</button></div>'}
 function bizChoose(id,k){const h=HOUSES[id];if(!h||h.ty||!LTYPES[k]||!sucKeys('l',id).includes(k))return;if(!confirm('¿Montar '+LTYPES[k].n.toLowerCase()+'? No se podrá cambiar.'))return;h.ty=k;localIn(h,k);sfx.cash();toast('¡'+LTYPES[k].n+' montado!');bizOpen(id)}
 function bizHtml(h){if(!h.ty)return bizPick(h);const T=LTYPES[h.ty],lv=h.lv||1,till=Math.round(h.till||0),cap=bizInc(h,lv)*3;
- let t=`<h2>${T.i} ${T.n[0]+T.n.slice(1).toLowerCase()}: ${BIZN[lv]} (nivel ${lv}/5)</h2><p>Ingresos: unos €${bizInc(h,lv)} al día. La caja se llena cada medianoche y guarda como máximo 3 días de ingresos.</p><div class="r"><span>Caja</span><b>€${till} / €${cap}</b><button onclick="bizCollect(${h.id})">Recoger</button></div>`;
+ let t=`<h2>${T.i} ${T.n[0]+T.n.slice(1).toLowerCase()}: ${BIZN[lv]} (nivel ${lv}/5)</h2><p>Ingresos: unos €${bizInc(h,lv)} al día. `;
+ t+=sucEs(h.id>=100000?'t':'l',h.id%100000)?'Es una sucursal: van solos a la cuenta de tu empresa (app Gestoría).</p>':`La caja se llena cada medianoche y guarda como máximo 3 días de ingresos.</p><div class="r"><span>Caja</span><b>€${till} / €${cap}</b><button onclick="bizCollect(${h.id})">Recoger</button></div>`;
  t+=lv<5?`<div class="r"><span>Mejorar a ${BIZN[lv+1]} (€${bizInc(h,lv+1)}/día)</span><b>€${BIZUP[lv]}</b><button onclick="bizUp(${h.id})">Mejorar</button></div>`:'<p>Nivel máximo alcanzado.</p>';
  return t+bizStock(h)+sucOfferH(h)+`<div><button onclick="closeDlg()" style="background:#666">Salir</button></div>`}
 function bizOpen(id){const h=BO(id);if(!h)return;openDlg();dlg.innerHTML=bizHtml(h)}
