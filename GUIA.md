@@ -263,15 +263,18 @@ Una fase por chat. Se hace paso a paso; no se empieza una fase hasta que el usua
 - **Datos:** `flags.empresa.cta` (saldo en €) y `flags.empresa.mov` (los 8 últimos movimientos `[fecha, texto, importe]`). Las empresas antiguas sin estos campos empiezan en 0.
 - **Ingresos:** `gesCobrar()` (`movil-apps.js`, en el `tick` de la app Gestoría) pasa la caja (`till`) de cada **sucursal** a la cuenta, pagando `taxNet` igual que al recogerla a mano. Sirve venga de donde venga el dinero de la caja. Los negocios que no son sucursal siguen con su caja y el botón Recoger.
 - **En el juego:** en la app Gestoría se ve el saldo, se **ingresa** y se **saca** dinero (`gesPasar`) y salen los últimos movimientos. La ventana L de una sucursal ya no tiene fila de Caja.
-- El dinero de la empresa no cuenta como dinero del personaje: las compras se siguen pagando con `money`.
+- **Mejoras:** subir de nivel una sucursal (`bizUp`) se paga con la cuenta (`empPagar` en `tiendas-negocios.js`); los locales que no son sucursal, con `money`.
+- El dinero de la empresa no cuenta como dinero del personaje: montar negocios y reponer a mano se sigue pagando con `money`.
 
 ## Ejemplo real: empleados (bots)
 
 - `empleados.js` (app `k:'emp'`). Lo carga la última línea de `movil-apps.js`. Ajustes arriba: `EMP_ALTA` (300 €), `EMP_SUELDO` (80 €/día), `EMP_MAX` (5), `EMP_CARGA` (150 uds por viaje), `EMP_BAJO` (salen si algún producto baja del 50 %).
 - **Datos:** `flags.empresa.emp=[{id,n,task,st,dest,carga,debe}]`. `task` es `''` (descansar), `'all'` o la clave de una sucursal (`'l:id'` / `'t:id'`).
-- **Ciclo:** sale de la tienda, va en furgoneta por la carretera a la fábrica (`FACT`), compra con `flags.empresa.cta` (usa antes lo que haya en tu almacén `wh`), vuelve y repone. En la panadería compra ingredientes y hornea. Con la fábrica cerrada espera.
+- **En el mundo:** cada empleado es un muñeco con su nombre (`muneco`). Descansando espera en la sede; con tarea, en la puerta de su tienda. Con la **E** cuenta qué hace (`charla`).
+- **Ciclo** (`r.fase`): `libre` → `subir` → `ida` → `entra` → `compra` → `sale` → `vuelta` → `mete` → `sitio`. Va en furgoneta por la carretera, entra andando en la fábrica (`caminoFab`, por su puerta de `DOORS`), compra con `flags.empresa.cta` (usa antes `wh`) y carga cajas. En la panadería compra ingredientes y hornea. Con la fábrica cerrada espera.
+- **Furgonetas:** modelo propio `furgo(nombre)`: blancas (`EMP_FURGO`), sin ventanas laterales ni traseras y con el nombre de la empresa (`EMP_LETRA`). Aparcan junto a la tienda de su empleado.
 - **Sueldos:** se apuntan al cambiar de día; sin saldo, el empleado no sale hasta cobrar.
-- Solo local: los demás jugadores no ven las furgonetas. Para una tarea nueva, añádela en `cambiar`, `tareaTxt` y `paso`.
+- Solo local: los demás jugadores no ven a los empleados ni las furgonetas. Las furgonetas frenan al jugador y a su coche (`choques`), y las puertas de `DOORS` se abren al pasar un empleado (`puertas`). Andan con su propia búsqueda de camino (`camino`, rejilla de 0,4 m sobre `colliders`) y solo abren puertas de tiendas, fábricas y tus locales. Los personajes que anima tu propio código deben crearse con `person(color,{noIdle:1})`; si no, el juego les deja las piernas quietas (lista `IDLERS`). **Pendiente de comprobar en el juego.** Para una tarea nueva, añádela en `cambiar`, `tareaTxt` y `paso`.
 
 ## Ejemplo real: desplegables en el móvil
 
