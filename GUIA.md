@@ -83,7 +83,7 @@ Estás ayudando a un chaval que no programa a hacer su juego. Usa el plan gratui
 | `js/bucle-mascotas-gobierno.js` | bucle principal (cada fotograma), mascotas, gobierno y elecciones, propiedades de otros jugadores | mascotas, gobierno, algo que pase en cada fotograma |
 | `js/mapa-satelite.js` | imagen «de satélite» del mundo (`satBuild`). No está en `index.html`: se carga solo la primera vez que se pide la vista satélite | cambiar colores o dibujo de la vista satélite |
 | `js/guardado-sonido-movil.js` | guardar y cargar partida, sonidos y radio, móvil del jugador dentro del juego (apps propias: chat, mapa y opciones), arranque | sonidos, apps del móvil del juego, guardado |
-| `js/movil-apps.js` | apps del móvil del juego: banco, comida a domicilio (repartidor), taxi y gestoría (crear tu empresa, elegir su sede y ver sus sucursales). Lo carga `guardado-sonido-movil.js` | cambiar o añadir apps del móvil |
+| `js/movil-apps.js` | apps del móvil del juego: banco, comida a domicilio (repartidor), taxi y gestoría (crear tu empresa, elegir su sede, ver sus sucursales y manejar la cuenta de la empresa). Lo carga `guardado-sonido-movil.js` | cambiar o añadir apps del móvil |
 | `js/pantalla-tactil.js` | joystick y botones para móvil, ajustes de pantalla | controles de móvil |
 | `server.js` | servidor: cuentas, partidas, chat, hora y clima compartidos, negocios, casas de terrenos, elecciones… | cualquier cosa compartida entre jugadores |
 
@@ -231,7 +231,7 @@ Se hizo así (sirve de modelo para cualquier tipo de tienda nueva):
 - `movil-apps.js`: app `phoneAdd({k:'ges',n:'Gestoría',e:'🏛️',…})`. Formulario con un cuadro para el **nombre** (3-24 letras), una lista de **ámbitos** y el botón **Crear empresa**, que comprueba el dinero, pide confirmación, cobra con `pay()` y guarda `flags.empresa={n,a,d}` (nombre, clave del ámbito y fecha). Una empresa por jugador y no se puede cambiar. Una vez creada, la app solo muestra la ficha.
 - `GES_AMB` es la lista de ámbitos: `[clave, icono, nombre, importe €]` (servicios 800, comercio 1200, restauración 1800, salud y belleza 2000, transporte 2500, construcción 3000, tecnología 3500). Para cambiar un precio o añadir un ámbito, toca esa lista.
 - Lo que escribes se guarda en `gesNom` mientras tecleas, así que si el móvil repinta la app no se pierde el nombre. El cuadro frena `keydown/keyup/keypress` (`stopPropagation`) para que al escribir no se mueva el jugador. **Pendiente de comprobar en el juego** que las teclas no mueven al personaje.
-- **Solo local por ahora:** la empresa se guarda en tu partida (`flags`), no se ve a otros jugadores y todavía no da ingresos. No usa `rnd()` ni `pick()`. Siguientes pasos posibles: que la empresa dé ingresos o permita contratar, o enlazarla con los negocios propios (`tiendas-negocios.js`, 13.4); si es compartida entre jugadores, también `server.js`.
+- **Solo local por ahora:** la empresa se guarda en tu partida (`flags`) y no se ve a otros jugadores. Sus ingresos vienen de las sucursales (ver «la cuenta de la empresa»). No usa `rnd()` ni `pick()`. Siguientes pasos posibles: que la empresa dé ingresos o permita contratar, o enlazarla con los negocios propios (`tiendas-negocios.js`, 13.4); si es compartida entre jugadores, también `server.js`.
 
 ## Plan en marcha: la empresa (borrador)
 
@@ -240,7 +240,7 @@ Una fase por chat. Se hace paso a paso; no se empieza una fase hasta que el usua
 1. ✅ **Crear la empresa** (app Gestoría: nombre, ámbito e importe). Hecho.
 2. ✅ **La sede principal y las sucursales** (locales o terrenos tuyos). Hecho: ver «Ejemplo real: sede principal y sucursales».
 3. ⬜ **Cada ámbito juega distinto** (restauración, transporte, construcción, tecnología, comercio, salud y belleza, servicios). Empezar por un solo ámbito completo (restauración) y copiar la fórmula a los demás.
-4. ⬜ **Cuenta de la empresa, nivel y reputación, logo y color.**
+4. ⬜ **Cuenta de la empresa** (✅ hecha), **nivel y reputación, logo y color** (pendiente).
 5. ⬜ **Empleados** (contratar, sueldos, horarios).
 6. ⬜ **Finanzas** (ingresos y gastos diarios, impuestos, balance, préstamos de empresa).
 7. ⬜ **Crecer** (más sucursales, publicidad, eventos).
@@ -256,6 +256,13 @@ Una fase por chat. Se hace paso a paso; no se empieza una fase hasta que el usua
 - Funciones globales de `tiendas-negocios.js`: `gesMig()` (devuelve la empresa), `sedeEs(t,id)`, `sucEs(t,id)`, `sucKeys(t,id)`, `sucNone`, `sedeHtml`, `sucOffer`, `sucOfferH`, `sucConv`, `sucEsc`, `sucEmp` y `sucSignFix` (ver «el nombre de la empresa en el letrero»). `movil-apps.js` las usa, así que **hay que sustituir los dos ficheros a la vez**.
 - No usa `rnd()` ni `pick()`. Todo es local (no toca `server.js`). ⚠️ `tiendas-negocios.js` ya pesa unos 43 KB: antes de ampliarlo mucho hay que dividirlo.
 - **Pendiente de comprobar en el juego:** que `GES_TIPOS` coincide con las claves reales de `LTYPES` (en `muebles.js`, que no se ha visto).
+
+## Ejemplo real: la cuenta de la empresa
+
+- **Datos:** `flags.empresa.cta` (saldo en €) y `flags.empresa.mov` (los 8 últimos movimientos `[fecha, texto, importe]`). Las empresas antiguas sin estos campos empiezan en 0.
+- **Ingresos:** `gesCobrar()` (`movil-apps.js`, en el `tick` de la app Gestoría) pasa la caja (`till`) de cada **sucursal** a la cuenta, pagando `taxNet` igual que al recogerla a mano. Sirve venga de donde venga el dinero de la caja. Los negocios que no son sucursal siguen con su caja y el botón Recoger.
+- **En el juego:** en la app Gestoría se ve el saldo, se **ingresa** y se **saca** dinero (`gesPasar`) y salen los últimos movimientos. La ventana L de una sucursal ya no tiene fila de Caja.
+- El dinero de la empresa no cuenta como dinero del personaje: las compras se siguen pagando con `money`.
 
 ## Ejemplo real: el nombre de la empresa en el letrero
 
