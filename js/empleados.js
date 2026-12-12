@@ -9,7 +9,8 @@
 // ---------- ajustes ----------
 const EMP_ALTA=300,EMP_SUELDO=80,EMP_MAX=5;   // € por contratar, € al día, máximo de empleados
 const EMP_CARGA=150,EMP_BAJO=.5,EMP_VEL=14;   // unidades por viaje, sale cuando algo baja del 50 %, velocidad
-const EMP_ESPERA=3,EMP_SINRUTA=30,EMP_PIE=2.6; // segundos en el mostrador, duración de un viaje sin carretera y velocidad andando
+const EMP_ESPERA=3,EMP_SINRUTA=30,EMP_PIE=1.7; // segundos en el mostrador, duración de un viaje sin carretera y velocidad andando
+const EMP_PASO=1.4;                              // metros que avanza en un ciclo de piernas (para que los pies no resbalen)
 const EMP_FURGO=0xf4f4f4,EMP_LETRA='#1f4e9c';  // color de todas las furgonetas y del nombre de la empresa
 const NOMBRES=['Lucía','Marcos','Nerea','Iván','Sara','Hugo','Carla','Diego','Elena','Pablo'],COLS=[0x2f7fe0,0x27ae60,0x8e44ad,0xe67e22,0x16a085];
 const RT={}; // lo que no se guarda (muñeco, furgoneta, viaje), por id de empleado
@@ -105,13 +106,25 @@ const puerta=r=>({x:r.vx+Math.cos(r.vh)*1.7,z:r.vz-Math.sin(r.vh)*1.7}); // junt
 // andar por una lista de puntos; true al llegar
 function andar(r,dt){let q=r.cam[0];if(!q){animPerson(r.p,r.ph,0,dt);return true}
  const dx=q.x-r.x,dz=q.z-r.z,d=Math.hypot(dx,dz),v=EMP_PIE*dt;
- if(d<=v){poner(r,q.x,q.z);r.cam.shift()}else{r.ph+=dt*8;poner(r,r.x+dx/d*v,r.z+dz/d*v,Math.atan2(dx,dz));animPerson(r.p,r.ph,.8,dt)}
+ if(d<=v){poner(r,q.x,q.z);r.cam.shift()}else{r.ph+=v*Math.PI*2/EMP_PASO;poner(r,r.x+dx/d*v,r.z+dz/d*v,Math.atan2(dx,dz));animPerson(r.p,r.ph,1,dt)}
  return false}
 // al volante: avanza la furgoneta hasta «fin» metros (sin carretera, espera un rato); true al llegar
 function conducir(r,fin,dt){if(!r.pts){r.t-=dt;return r.t<=0}
  const d=fin-r.s,v=EMP_VEL*dt,llega=Math.abs(d)<=v;aparcar(r,llega?fin:r.s+Math.sign(d)*v);if(d<0)r.v.rotation.y=r.vh+Math.PI;return llega}
 function bajar(r,destino){ver(r,true);if(r.pts){const p=puerta(r);r.y=undefined;poner(r,p.x,p.z)}else{const q=destino[destino.length-1];r.y=undefined;poner(r,q.x,q.z)}r.cam=destino.slice()}
 const caja=(r,si)=>r.p.userData.caja.visible=si;
+// ---------- puertas: se abren al llegar el empleado y se cierran al alejarse ----------
+const ABRIERTAS=new Set();
+function puertas(){const R=Object.values(RT).filter(r=>r.p.visible),cerca=(d,m)=>R.some(r=>Math.hypot(d.x-r.x,d.z-r.z)<m);
+ DOORS.forEach(d=>{if(d.x!==undefined&&!d.open&&cerca(d,2.4)){d.open=true;if(d.col)d.col.on=false;ABRIERTAS.add(d)}});
+ ABRIERTAS.forEach(d=>{if(!cerca(d,3)){d.open=false;if(d.col)d.col.on=true;ABRIERTAS.delete(d)}})}
+// ---------- las furgonetas no se atraviesan (ni a pie ni conduciendo) ----------
+function sacar(o,v,h,m){const s=Math.sin(h),c=Math.cos(h),dx=o.x-v.x,dz=o.z-v.z;let lx=dx*c-dz*s,lz=dx*s+dz*c;const W=1.05+m,L=2.5+m;
+ if(Math.abs(lx)>=W||Math.abs(lz)>=L)return;
+ if(W-Math.abs(lx)<L-Math.abs(lz))lx=lx<0?-W:W;else lz=lz<0?-L:L;
+ o.x=v.x+lx*c+lz*s;o.z=v.z-lx*s+lz*c}
+function choques(){if(pax)return;Object.values(RT).forEach(r=>{if(!r.v||!r.v.visible||r.vx===undefined)return;const v={x:r.vx,z:r.vz},h=r.v.rotation.y;
+ if(inCar)sacar(inCar,v,h,1.1);else if(Math.abs(py-r.vy)<2)sacar(pl,v,h,.45)})}
 // ---------- lo que hace cada empleado ----------
 function buscar(E,e,r){
  if(!e.task)return void(e.st='Descansando');
@@ -151,7 +164,7 @@ function sueldos(E){const antes=E.hora;E.hora=tod;
  E.emp.forEach(e=>{if(e.debe&&E.cta>=e.debe){mov(E,'Sueldo de '+e.n,-e.debe);e.debe=0;saveGame()}})}
 let ult=0;
 function bucle(now){const dt=ult?Math.min(.05,(now-ult)/1000):0;ult=now;
- if(started){const E=emp();if(E){sueldos(E);E.emp.forEach(e=>paso(E,e,dt))}}
+ if(started){const E=emp();if(E){sueldos(E);E.emp.forEach(e=>paso(E,e,dt));puertas();choques()}}
  requestAnimationFrame(bucle)}
 requestAnimationFrame(bucle);
 // ---------- la app ----------
