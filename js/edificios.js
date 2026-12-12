@@ -2,6 +2,7 @@
    FICHA · edificios.js
    Qué hay:          Edificios del barrio principal (sección 4): comercios, casas y sus interiores, fábricas de las afueras (4.1) e imágenes de la tienda de ropa (4.2).
    Tócalo si quieres: añadir o cambiar un edificio o comercio del barrio principal, cambiar interiores de casas, el menú de la peluquería (4.3)
+   El interior de los bloques de pisos (apt) está en js/pisos.js.
    Este fichero se carga en el orden de la lista de <script> de index.html y comparte variables con todos los demás.
    =============================================================================================== */
 'use strict';
@@ -138,27 +139,20 @@ function IA(m,type,extra){m.userData.st=0;INTERACTS.push({x:m.position.x,y:m.pos
 const FLOORS=[],RAMPS=[],PITS=[];let grounded=true;function inPit(x,z,y){return PITS.some(p=>x>p.x0&&x<p.x1&&z>p.z0&&z<p.z1&&(p.top===undefined||(y!==undefined&&y<p.top)))}
 function groundH(x,z,cur){let b=inPit(x,z,cur)?-99:heightAt(x,z);{const dk=deckY(x,z);if(dk!==null&&dk<=cur+2.5&&dk>b)b=dk}for(const f of FLOORS)if(x>f.x0&&x<f.x1&&z>f.z0&&z<f.z1&&f.y<=cur+.6&&f.y>b)b=f.y;
  for(const r of RAMPS)if(x>r.x0&&x<r.x1&&z>r.z0&&z<r.z1){const h=r.y0+(r.ax?((r.up>0?x-r.x0:r.x1-x)/(r.x1-r.x0)):((r.up>0?z-r.z0:r.z1-z)/(r.z1-r.z0)))*(r.rise||3);if(h<=cur+.6&&h>b)b=h}return b}
-function aptLevel(px,pz,m){const b=m?3*m:G+.03,B=(x,y,z,sx,sy,sz,c,s)=>box(px+x,b+y,pz+z,sx,sy,sz,c,s),wc=0xf2efe8;
- if(m===0){B(-3,0,5,3,.5,.8,0x6b4a2b,true);B(-4,0,-3,3,1,.9,0x8b5a2b,true);B(-7,0,6.8,.6,.8,.6,0x8a4a2a,false);B(-7,.8,6.8,.7,.8,.7,0x2a8a3a,false);B(-7.4,1,0,.2,.5,3,0x8a8f95,false);B(-1,0,-5.5,6,.02,2,0xaa5555,false);B(-1,2.55,0,.8,.06,.8,0xfffbe0,false);return}
- B(-5.1,0,-3,5,2.6,.15,wc,true);IA(B(-5,0,-5.5,2.2,.4,3.2,0x6b4a2b,true),'bed');B(-5,.4,-5.5,2,.25,3.2,0xf4f4f4,false);B(-5,.65,-6.8,1.6,.15,.5,0xffffff,false);IA(B(-7.1,0,-1.5,.8,2.2,2.4,0x7a5a3a,true),'wardrobe');
- IA(B(1.5,0,-7.2,5.6,.95,.7,0xe8e8e8,true),'stove');B(1.5,.95,-7.2,5.6,.05,.75,0x3a3a3a,false);IA(B(-1.8,0,-7.2,.9,1.9,.8,0xf4f4f4,true),'fridge');
- B(1.5,0,-4.8,2.2,.75,1.2,0x8b5a2b,true);IA(B(.1,0,-4.8,.5,.5,.5,0x6b4a2b,false),'sit');IA(B(2.9,0,-4.8,.5,.5,.5,0x6b4a2b,false),'sit');
- IA(B(-4,0,4.2,3,.45,1.1,0x3b6ea5,true),'sit');B(-4,.45,4.8,3,.6,.3,0x3b6ea5,false);B(-4,0,2.4,1.4,.4,.8,0x6b4a2b,true);B(-4,0,-1.8,1.8,.45,.5,0x333333,true);IA(B(-4,.45,-1.8,1.4,.8,.08,0x050505,false),'tv');B(-4,0,3.2,3.4,.02,3.4,0x5a7aa0,false);
- B(3.6,0,6.4,.15,2.6,2.4,wc,true);B(4.4,0,4,1.6,2.6,.15,wc,true);IA(B(4.5,0,7.2,.5,.4,.7,0xffffff,true),'toilet');IA(B(4.9,0,6.2,.4,.85,.6,0xffffff,true),'sink');
- B(-2,2.55,-1,.8,.06,.8,0xfffbe0,false);B(-2,2.55,3,.8,.06,.8,0xfffbe0,false)}
 const ELEV=[];
 function elPieces(px,pz,sx0){const a=px-7.6,e0=px+.5,e1=px+2.7,z0=pz+.4,z1=pz+2.6,Z0=pz-7.6,Z1=pz+7.6;
  return [[a,e0,Z0,Z1],[e1,sx0,Z0,Z1],[e0,e1,Z0,z0],[e0,e1,z1,Z1]].map(r=>({x0:r[0],x1:r[1],z0:r[2],z1:r[3]}))}
-function addElev(px,pz,fl,o){o=o||{};const e0=o.e0!=null?o.e0:px+.5,e1=o.e1!=null?o.e1:px+2.7,z0=o.z0!=null?o.z0:pz+.4,z1=o.z1!=null?o.z1:pz+2.6,cx=(e0+e1)/2,cz=(z0+z1)/2,ys=o.ys||Array.from({length:fl},(_,m)=>3*m),H=o.H||3*fl,bx=o.bx!=null?o.bx:e1+.5,id=ELEV.length,dr=[],c=0x9aa0a6;
- box(e0-.075,G,cz,.15,H,z1-z0,c,true);box(e1+.075,G,cz,.15,H,z1-z0,c,true);box(cx,G,z0-.075,e1-e0+.3,H,.15,c,true);
+// o.dz=-1: la puerta del ascensor queda en el lado z0 (por defecto, +1, en el lado z1). Lo usa pisos.js según hacia dónde mire el bloque.
+function addElev(px,pz,fl,o){o=o||{};const dz=o.dz===-1?-1:1;const e0=o.e0!=null?o.e0:px+.5,e1=o.e1!=null?o.e1:px+2.7,z0=o.z0!=null?o.z0:pz+.4,z1=o.z1!=null?o.z1:pz+2.6,cx=(e0+e1)/2,cz=(z0+z1)/2,ys=o.ys||Array.from({length:fl},(_,m)=>3*m),H=o.H||3*fl,bx=o.bx!=null?o.bx:e1+.5,id=ELEV.length,dr=[],c=0x9aa0a6;
+ box(e0-.075,G,cz,.15,H,z1-z0,c,true);box(e1+.075,G,cz,.15,H,z1-z0,c,true);box(cx,G,dz>0?z0-.075:z1+.075,e1-e0+.3,H,.15,c,true);
  const cab=new THREE.Group();scene.add(cab);
  const pt=(y,h,col)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(e1-e0,h,z1-z0),mat(col));m.position.set(cx,y,cz);cab.add(m)};
  pt(G+.06,.12,0x555a60);pt(G+2.4,.1,0xf4f0d8);
- const f={x0:e0+.05,x1:e1-.05,z0:z0+.05,z1:z1,y:0};FLOORS.push(f);
- for(let m=0;m<fl;m++){const base=m?ys[m]:G+.03,col={x0:e0,x1:e1,z0:z1-.1,z1:z1+.1,y0:ys[m],y1:ys[m]+2.6,on:true};colliders.push(col);
-  const d=box(cx,base,z1,e1-e0,2.5,.1,0xb8bec4,false);d.userData.st=0;dr.push({c:col,m:d});
-  if(o.ys)box(bx,base,z1+.1,.3,1.4,.2,0x9aa0a6,false);
-  IA(box(bx,base+1.1,z1+.2,.3,.3,.1,0xe0b020,false),'elev',{id,m})}
+ const ds=dz>0?z1:z0,f={x0:e0+.05,x1:e1-.05,z0:dz>0?z0+.05:z0,z1:dz>0?z1:z1-.05,y:0};FLOORS.push(f);
+ for(let m=0;m<fl;m++){const base=m?ys[m]:G+.03,col={x0:e0,x1:e1,z0:ds-.1,z1:ds+.1,y0:ys[m],y1:ys[m]+2.6,on:true};colliders.push(col);
+  const d=box(cx,base,ds,e1-e0,2.5,.1,0xb8bec4,false);d.userData.st=0;dr.push({c:col,m:d});
+  if(o.ys)box(bx,base,ds+dz*.1,.3,1.4,.2,0x9aa0a6,false);
+  IA(box(bx,base+1.1,ds+dz*.2,.3,.3,.1,0xe0b020,false),'elev',{id,m})}
  ELEV.push({id,fl,ys,y:0,tg:0,mv:1,cab,f,dr,e0,e1,z0,z1})}
 function apt(px,pz,fz,tall){
  const fl=tall?6+(rnd()*4|0):3+(rnd()*3|0),w=16,d=16,H=fl*3,t=.4,dw=2.8,sw=(w-dw)/2,zf=pz+fz*8,zb=pz-fz*8,base=pick(TEX);
@@ -169,14 +163,8 @@ function apt(px,pz,fz,tall){
  const pv=new THREE.Group();pv.position.set(px-dw/2,G,zf);scene.add(pv);const lf=box(dw/2,0,0,dw,2.5,.12,0x3a3a44,false,pv);
  const col={x0:px-dw/2,x1:px+dw/2,z0:zf-.15,z1:zf+.15,y1:2.7,on:true};colliders.push(col);{const ad={pv,col,x:px,z:zf,fz,leaf:lf,open:false,ang:0,apt:true,fl};DOORS.push(ad);slideDoor(ad,dw,2)}
  ROOMS.push({x0:px-7.6,x1:px+7.6,z0:pz-7.6,z1:pz+7.6,h:G+H,fl:1});BLD.push([px-8,pz-8,16,16,'#7b8590']);
- const sx0=px+w/2-t-2.4,sx1=px+w/2-t,a=Math.atan2(3,10),lw=sx0-(px-7.6);
- box(sx0-.075,G,pz,.15,H,10,0xd8d4cc,true);
- for(let k=0;k<fl-1;k++){const up=k%2?-1:1,r=box((sx0+sx1)/2,0,pz,2.4,.25,Math.hypot(10,3),0x8a8a90,false);r.position.y=3*k+1.5-.125;r.rotation.x=up>0?-a:a;RAMPS.push({x0:sx0,x1:sx1,z0:pz-5,z1:pz+5,y0:3*k,up})}
- for(let m=1;m<=fl;m++){const y=3*m;if(m<fl)elPieces(px,pz,sx0).forEach(r=>box((r.x0+r.x1)/2,y-.3,(r.z0+r.z1)/2,r.x1-r.x0,.3,r.z1-r.z0,0xcfc8bc,false));else box(px-7.6+lw/2,y-.3,pz,lw,.3,15.2,0xcfc8bc,false);
-  if(m<fl){box((sx0+sx1)/2,y-.3,pz-6.3,2.4,.3,2.6,0xcfc8bc,false);box((sx0+sx1)/2,y-.3,pz+6.3,2.4,.3,2.6,0xcfc8bc,false);
-   FLOORS.push(...elPieces(px,pz,sx0).map(r=>Object.assign(r,{y})),{x0:sx0,x1:sx1,z0:pz-7.6,z1:pz-5,y},{x0:sx0,x1:sx1,z0:pz+5,z1:pz+7.6,y})}
-  else box((sx0+sx1)/2,y-.3,pz,2.4,.3,15.2,0xcfc8bc,false)}
- for(let m=0;m<fl;m++)aptLevel(px,pz,m);addElev(px,pz,fl)}
+ pisosInt(px,pz,fz,fl,H)} // el interior (portal, escalera, ascensor, Piso A y B) está en js/pisos.js
+
 // ---- puertas correderas de doble hoja, transparentes (tiendas) ----
 // Dos hojas de cristal con marco de aluminio que se deslizan hacia los lados por fuera de la pared. Son 100% automáticas: la puerta se saca de DOORS (así la tecla E ya no sale para ella)
 // y se abre sola al acercarte si la tienda está abierta, y se cierra al alejarte. El colisionador (dr.col) lo controla slideTick.
