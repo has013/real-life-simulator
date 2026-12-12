@@ -232,3 +232,9 @@ Reglas para estas fases:
 - Solo hace falta `muebles.js` (y esta guía).
 - `shopIn` se ejecuta al cargar el mapa y `cl()` usa `pick()`: hay que llamar a `cl()` **exactamente las mismas veces y en el mismo orden** que ahora (si un mueble desaparece, se llama en vacío, como hacen `gymIn` y `hairIn`). Las piezas nuevas llevan colores fijos.
 - No quitar los `IA(...)` (`sit`, `bed`, `shelf`, `hairchair`, `gym…`).
+
+## Ejemplo real: puertas correderas de las tiendas
+
+- `edificios.js`, `slideDoor(dr,dw)` (se llama en `shop()` justo después de crear la puerta con `hollow`): dibuja **dos hojas de cristal transparente** (`PANE`) con marco de aluminio, franja blanca y tirador, más un raíl arriba y un sensor. Las hojas van por fuera de la pared (`zo`, 0,27 m delante) y se deslizan hacia los lados (`sd` = mitad de la puerta menos 0,1 m). La hoja de bisagra de siempre (`dr.leaf`) se oculta con `visible=false` pero sigue existiendo, así que la E, el colisionador `dr.col` y `DOORS` no cambian.
+- Las hojas siguen a `dr.open` (suavizado en `slideTick`, 2,2 hojas por segundo; está en un `requestAnimationFrame` propio). Además se **abren solas** cuando el jugador (`pl.x`, `pl.z`) está a menos de ~1,2 m de la puerta por delante o ~3,5 m por detrás, si la tienda está abierta (`isOpen(dr.shop)`) y `lockedFor(d)` no la bloquea: ponen `d.open=true`, `d.auto=true` y `d.col.on=false`. Se cierran solas al alejarse, solo si la abrió el mecanismo (`d.auto`), igual que el mando del garaje.
+- Solo afecta a las puertas creadas con `shop()` (tiendas, banco, hotel, ayuntamiento, etc.). Las casas, los pisos y las fábricas no cambian. Para cambiar la velocidad, toca el `2.2`; para el alcance, los números de `dx`/`dz`.
