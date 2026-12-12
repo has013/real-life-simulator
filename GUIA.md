@@ -83,7 +83,8 @@ Estás ayudando a un chaval que no programa a hacer su juego. Usa el plan gratui
 | `js/bucle-mascotas-gobierno.js` | bucle principal (cada fotograma), mascotas, gobierno y elecciones, propiedades de otros jugadores | mascotas, gobierno, algo que pase en cada fotograma |
 | `js/mapa-satelite.js` | imagen «de satélite» del mundo (`satBuild`). No está en `index.html`: se carga solo la primera vez que se pide la vista satélite | cambiar colores o dibujo de la vista satélite |
 | `js/guardado-sonido-movil.js` | guardar y cargar partida, sonidos y radio, móvil del jugador dentro del juego (apps propias: chat, mapa y opciones), arranque | sonidos, apps del móvil del juego, guardado |
-| `js/movil-apps.js` | apps del móvil del juego: banco, comida a domicilio (repartidor), taxi y gestoría (crear tu empresa, elegir su sede, ver sus sucursales y manejar la cuenta de la empresa). Lo carga `guardado-sonido-movil.js` | cambiar o añadir apps del móvil |
+| `js/movil-apps.js` | apps del móvil del juego: banco, comida a domicilio (repartidor), taxi y gestoría (crear tu empresa, elegir su sede, ver sus sucursales y manejar la cuenta de la empresa). Lo carga `guardado-sonido-movil.js` y él carga `empleados.js` | cambiar o añadir apps del móvil |
+| `js/empleados.js` | app Empleados: contratar bots, ponerles tarea, furgoneta, compras en fábrica y sueldos | empleados de la empresa |
 | `js/pantalla-tactil.js` | joystick y botones para móvil, ajustes de pantalla | controles de móvil |
 | `server.js` | servidor: cuentas, partidas, chat, hora y clima compartidos, negocios, casas de terrenos, elecciones… | cualquier cosa compartida entre jugadores |
 
@@ -241,7 +242,7 @@ Una fase por chat. Se hace paso a paso; no se empieza una fase hasta que el usua
 2. ✅ **La sede principal y las sucursales** (locales o terrenos tuyos). Hecho: ver «Ejemplo real: sede principal y sucursales».
 3. ⬜ **Cada ámbito juega distinto** (restauración, transporte, construcción, tecnología, comercio, salud y belleza, servicios). Empezar por un solo ámbito completo (restauración) y copiar la fórmula a los demás.
 4. ⬜ **Cuenta de la empresa** (✅ hecha), **nivel y reputación, logo y color** (pendiente).
-5. ⬜ **Empleados** (contratar, sueldos, horarios).
+5. ⬜ **Empleados** (✅ contratar, sueldos y reponer tiendas; pendiente: horarios y más tareas).
 6. ⬜ **Finanzas** (ingresos y gastos diarios, impuestos, balance, préstamos de empresa).
 7. ⬜ **Crecer** (más sucursales, publicidad, eventos).
 8. ⬜ **Multijugador** (socios, directorio de empresas, contratos, vender la empresa; necesita `server.js`) y **gobierno** (licencias e impuestos de sociedades).
@@ -263,6 +264,14 @@ Una fase por chat. Se hace paso a paso; no se empieza una fase hasta que el usua
 - **Ingresos:** `gesCobrar()` (`movil-apps.js`, en el `tick` de la app Gestoría) pasa la caja (`till`) de cada **sucursal** a la cuenta, pagando `taxNet` igual que al recogerla a mano. Sirve venga de donde venga el dinero de la caja. Los negocios que no son sucursal siguen con su caja y el botón Recoger.
 - **En el juego:** en la app Gestoría se ve el saldo, se **ingresa** y se **saca** dinero (`gesPasar`) y salen los últimos movimientos. La ventana L de una sucursal ya no tiene fila de Caja.
 - El dinero de la empresa no cuenta como dinero del personaje: las compras se siguen pagando con `money`.
+
+## Ejemplo real: empleados (bots)
+
+- `empleados.js` (app `k:'emp'`). Lo carga la última línea de `movil-apps.js`. Ajustes arriba: `EMP_ALTA` (300 €), `EMP_SUELDO` (80 €/día), `EMP_MAX` (5), `EMP_CARGA` (150 uds por viaje), `EMP_BAJO` (salen si algún producto baja del 50 %).
+- **Datos:** `flags.empresa.emp=[{id,n,task,st,dest,carga,debe}]`. `task` es `''` (descansar), `'all'` o la clave de una sucursal (`'l:id'` / `'t:id'`).
+- **Ciclo:** sale de la tienda, va en furgoneta por la carretera a la fábrica (`FACT`), compra con `flags.empresa.cta` (usa antes lo que haya en tu almacén `wh`), vuelve y repone. En la panadería compra ingredientes y hornea. Con la fábrica cerrada espera.
+- **Sueldos:** se apuntan al cambiar de día; sin saldo, el empleado no sale hasta cobrar.
+- Solo local: los demás jugadores no ven las furgonetas. Para una tarea nueva, añádela en `cambiar`, `tareaTxt` y `paso`.
 
 ## Ejemplo real: el nombre de la empresa en el letrero
 
