@@ -83,7 +83,7 @@ Estás ayudando a un chaval que no programa a hacer su juego. Usa el plan gratui
 | `js/bucle-mascotas-gobierno.js` | bucle principal (cada fotograma), mascotas, gobierno y elecciones, propiedades de otros jugadores | mascotas, gobierno, algo que pase en cada fotograma |
 | `js/mapa-satelite.js` | imagen «de satélite» del mundo (`satBuild`). No está en `index.html`: se carga solo la primera vez que se pide la vista satélite | cambiar colores o dibujo de la vista satélite |
 | `js/guardado-sonido-movil.js` | guardar y cargar partida, sonidos y radio, móvil del jugador dentro del juego (apps propias: chat, mapa y opciones), arranque | sonidos, apps del móvil del juego, guardado |
-| `js/movil-apps.js` | apps del móvil del juego: banco, comida a domicilio (repartidor) y taxi. Lo carga `guardado-sonido-movil.js` | cambiar o añadir apps del móvil |
+| `js/movil-apps.js` | apps del móvil del juego: banco, comida a domicilio (repartidor), taxi y gestoría (crear tu empresa). Lo carga `guardado-sonido-movil.js` | cambiar o añadir apps del móvil |
 | `js/pantalla-tactil.js` | joystick y botones para móvil, ajustes de pantalla | controles de móvil |
 | `server.js` | servidor: cuentas, partidas, chat, hora y clima compartidos, negocios, casas de terrenos, elecciones… | cualquier cosa compartida entre jugadores |
 
@@ -225,6 +225,13 @@ Se hizo así (sirve de modelo para cualquier tipo de tienda nueva):
 - Cada app se registra con `phoneAdd({k,n,e,c,render,key,open,tick})`: `render()` pinta en `#phAppBody`, `key()` devuelve un texto (si cambia, se repinta), `open()` al entrar y `tick()` cada 0,5 s aunque el móvil esté cerrado. Para una app nueva solo hace falta este fichero.
 - **Banco:** dinero, préstamo y alquileres/hipotecas. No llames a `loanPay1`/`loanPayAll` desde el móvil: llaman a `bankRefresh()`, que puede abrir la ventana del banco encima.
 - **Taxi:** destino de la lista o marcado en el mapa de la app (`taxiMapRender`, dibuja `stat`). La ruta sale de `taxiRoute` (usa `navInit`, `navSnap`, `navAStar` de `interaccion-mapa-clima.js`); no cruza el mar. Viene por la calle, se sube con E y viajas como acompañante: se pone `pax={id:'taxi',…}` y se envuelve `paxStep`, así valen la cámara de coche y la E para bajar. Se cobra al subir (`TAXI_BASE` + 1 € cada `TAXI_M` metros).
+
+## Ejemplo real: la app Gestoría (crear tu empresa)
+
+- `movil-apps.js`: app `phoneAdd({k:'ges',n:'Gestoría',e:'🏛️',…})`. Formulario con un cuadro para el **nombre** (3-24 letras), una lista de **ámbitos** y el botón **Crear empresa**, que comprueba el dinero, pide confirmación, cobra con `pay()` y guarda `flags.empresa={n,a,d}` (nombre, clave del ámbito y fecha). Una empresa por jugador y no se puede cambiar. Una vez creada, la app solo muestra la ficha.
+- `GES_AMB` es la lista de ámbitos: `[clave, icono, nombre, importe €]` (servicios 800, comercio 1200, restauración 1800, salud y belleza 2000, transporte 2500, construcción 3000, tecnología 3500). Para cambiar un precio o añadir un ámbito, toca esa lista.
+- Lo que escribes se guarda en `gesNom` mientras tecleas, así que si el móvil repinta la app no se pierde el nombre. El cuadro frena `keydown/keyup/keypress` (`stopPropagation`) para que al escribir no se mueva el jugador. **Pendiente de comprobar en el juego** que las teclas no mueven al personaje.
+- **Solo local por ahora:** la empresa se guarda en tu partida (`flags`), no se ve a otros jugadores y todavía no hace nada (no da ingresos). No usa `rnd()` ni `pick()`. Siguientes pasos posibles: que la empresa dé ingresos o permita contratar, o enlazarla con los negocios propios (`tiendas-negocios.js`, 13.4); si es compartida entre jugadores, también `server.js`.
 
 ## Ejemplo real: la app de Comida a domicilio y el repartidor
 
