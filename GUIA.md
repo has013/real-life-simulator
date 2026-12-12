@@ -80,6 +80,7 @@ Estás ayudando a un chaval que no programa a hacer su juego. Usa el plan gratui
 | `js/interaccion-mapa-clima.js` | tecla E por dentro, cámara (también esquiva las casas construidas cuando vas en coche), mando automático de las puertas de garaje, minimapa, rutas, día/noche y clima | cámara, mapa, clima |
 | `js/multijugador.js` | conexión, chat, mensajes privados, transferencias, cuentas, llaves | chat, transferencias, cuentas (casi siempre con `server.js`) |
 | `js/bucle-mascotas-gobierno.js` | bucle principal (cada fotograma), mascotas, gobierno y elecciones, propiedades de otros jugadores | mascotas, gobierno, algo que pase en cada fotograma |
+| `js/mapa-satelite.js` | imagen «de satélite» del mundo (`satBuild`). No está en `index.html`: se carga solo la primera vez que se pide la vista satélite | cambiar colores o dibujo de la vista satélite |
 | `js/guardado-sonido-movil.js` | guardar y cargar partida, sonidos y radio, móvil del jugador dentro del juego, arranque | sonidos, apps del móvil del juego, guardado |
 | `js/pantalla-tactil.js` | joystick y botones para móvil, ajustes de pantalla | controles de móvil |
 | `server.js` | servidor: cuentas, partidas, chat, hora y clima compartidos, negocios, casas de terrenos, elecciones… | cualquier cosa compartida entre jugadores |
@@ -269,3 +270,9 @@ Reglas para estas fases:
 - Interacción con el mapa girado (siempre con ejes del mundo, pasando por `NAVV.rot`): `mapPan(dx,dy,k)` (arrastre con ratón o dedo), las flechas del teclado en `mapPanStep` y `navPick` (tocar para elegir destino, incluida la búsqueda del sitio más cercano). Si cambias la rotación, toca estos tres sitios a la vez.
 - Una chincheta roja **N** en el borde marca el arriba del mapa sin girar (−z). Para quitarla, borra la línea `if(rot){const R=Math.min(s,sh)/2-10…`. Para dejar siempre el norte arriba, pon `rot=0`. No usa `rnd()` ni `pick()`.
 - **Sin bordes al girar:** antes de dibujar `stat`, `drawMap()` pinta todo el lienzo del color del mar (`#2e78b8`, el mismo del fondo de `stat`), así que lo que queda fuera del mapa se ve como mar y el mundo parece más grande. Con zoom (`mz>=1.05`) ya no se limita el centro para que la vista quede dentro del mapa (`gm=0`): tu flecha sigue en el centro aunque estés en la costa. Con la vista completa (`mz<1.05`) se limita como antes. El lienzo ya ocupa todo el móvil (`sizeMap()` en `guardado-sonido-movil.js`).
+
+## Ejemplo real: vista sencilla o satélite en el mapa del móvil
+
+- `interaccion-mapa-clima.js`: `mvButton()` (lo llama `drawMap()`) pone el botón **🛰️ Vista satélite / 🗺️ Vista sencilla** en `#phMapLayer`, a la izquierda (`left:8px;top:40%`). La elección se guarda en `flags.mapSat`.
+- `mvLoad()` carga `js/mapa-satelite.js` la primera vez y llama a `satBuild(alTerminar,alAvanzar)`. La imagen queda en `mvImg`; mientras se genera se sigue viendo el mapa sencillo y el botón muestra el porcentaje.
+- `drawMap()` dibuja `mvImg` en lugar de `stat`. `stat` no se modifica (las rutas lo usan para saber dónde hay agua).
