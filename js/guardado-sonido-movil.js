@@ -196,7 +196,7 @@ addEventListener('pointerdown',()=>sfx.init());
 
 // =================================================================================================
 // 31. MÓVIL DEL JUGADOR
-//     Teléfono del juego (tecla M): pantalla de inicio y apps de chat, mapa y opciones.
+//     Teléfono del juego (tecla M): pantalla de inicio y apps de chat, mapa, banco y opciones.
 // =================================================================================================
 (function(){
 const st=document.createElement('style');
@@ -253,7 +253,7 @@ const mini=document.createElement('div');mini.id='phoneMini';mini.title='Móvil 
 mini.innerHTML='<span class="pmi">📱</span><span id="phMiniT">09:00</span><span class="pmk">M</span><em class="pmb" id="phMiniBadge" style="font-style:normal"></em>';
 document.body.appendChild(mini);
 
-const APPS=[{k:'chat',n:'Chat',e:'💬',c:'#2ecc71'},{k:'map',n:'Mapa',e:'🗺️',c:'#e67e22'},{k:'opt',n:'Opciones',e:'⚙️',c:'#7f8c8d'}];
+const APPS=[{k:'chat',n:'Chat',e:'💬',c:'#2ecc71'},{k:'map',n:'Mapa',e:'🗺️',c:'#e67e22'},{k:'bank',n:'Banco',e:'🏦',c:'#c9a227'},{k:'opt',n:'Opciones',e:'⚙️',c:'#7f8c8d'}];
 const wrap=document.createElement('div');wrap.id='phoneWrap';
 wrap.innerHTML=`<div id="phone"><div id="phNotch"></div><div id="phScreen">
 <div id="phStatus"><span id="phStT">09:00</span><span>📶 🔋</span></div>
@@ -282,13 +282,32 @@ function renderOpts(){const b=$p('phAppBody');b.innerHTML='';
  OPTS.forEach(o=>{const r=document.createElement('button');r.className='phOpt';
   r.innerHTML='<span>'+o.n+'</span><b class="'+(o.on()?'on':'off')+'">'+o.v()+'</b>';
   r.addEventListener('click',()=>{o.f();renderOpts()});b.appendChild(r)})}
+// app del banco: saldo, préstamo y alquileres/hipotecas. Paga aquí mismo (no usa loanPay1, que abriría la ventana del banco)
+let bankMsg='',bankSig='',curApp='';
+const bankNext=()=>loan.n<=1?loan.left:Math.min(loan.cuota,loan.left);
+const bankKey=()=>[money,loan?loan.left+'/'+loan.n+'/'+(loan.late||0):'-',houseInfoHtml()].join('|');
+function renderBank(){const b=$p('phAppBody'),box=h=>'<div style="background:#ffffff1f;border-radius:12px;padding:12px;margin-bottom:9px">'+h+'</div>';
+ bankSig=bankKey();
+ let h=box('<small>Tu dinero</small><div style="font:700 30px system-ui">€'+money+'</div>');
+ if(loan)h+=box('<b>Tu préstamo</b><br>Debes: <b>€'+loan.left+'</b><br>Quedan '+loan.n+' cuotas de €'+loan.cuota+(loan.late?'<br>Impagos: '+loan.late:''))
+  +'<button class="phOpt" data-pay="1"><span>Pagar una cuota</span><b>€'+bankNext()+'</b></button><button class="phOpt" data-pay="all"><span>Pagar todo</span><b>€'+loan.left+'</b></button>';
+ else h+=box('No tienes ningún préstamo.<br><small>Para pedir uno, ve al banco.</small>');
+ const hi=houseInfoHtml();if(hi)h+=box('<b>Casas</b>'+hi);
+ if(bankMsg)h+='<div style="text-align:center;font-weight:700">'+bankMsg+'</div>';
+ b.innerHTML=h;
+ b.querySelectorAll('[data-pay]').forEach(x=>x.addEventListener('click',()=>bankPay(x.dataset.pay==='all')))}
+function bankPay(all){if(!loan)return;const c=all?loan.left:bankNext();
+ if(money<c){bankMsg='❌ No tienes suficiente dinero';renderBank();return}
+ if(!pay(c))return;
+ if(all)loan=null;else{loan.left-=c;loan.n--;loanCheck()}
+ bankMsg=loan?'✅ Pagado: €'+c:'🎉 Préstamo pagado del todo';sfx.cash();saveGame();renderBank()}
 function showApp(k){const a=APPS.find(x=>x.k===k),isChat=k==='chat',isMap=k==='map';$p('phAppT').textContent=a.e+' '+a.n;
  if(!isMap)leaveMap();
  $p('phAppBody').style.display=(isChat||isMap)?'none':'';$p('phChatHost').style.display=isChat?'flex':'none';mapHost.style.display=isMap?'flex':'none';
  if(isChat){chatPanel.style.display='flex';chatRead();setTimeout(()=>{const t=CT.tabs.get(CT.cur);if(t)t.box.scrollTop=t.box.scrollHeight;chatInput.focus()},0)}
  else{chatPanel.style.display='none';try{chatInput.blur()}catch(e){}
-  if(k==='opt')renderOpts();else if(!isMap)$p('phAppBody').innerHTML='<p style="margin:0;opacity:.85">Próximamente.</p>'}
- $p('phHome').style.display='none';$p('phApp').style.display=isMap?'none':'flex';
+  if(k==='opt')renderOpts();else if(k==='bank'){bankMsg='';renderBank()}else if(!isMap)$p('phAppBody').innerHTML='<p style="margin:0;opacity:.85">Próximamente.</p>'}
+ curApp=k;$p('phHome').style.display='none';$p('phApp').style.display=isMap?'none':'flex';
  if(isMap)enterMap()}
 function appOpen(k){
  if(k==='chat')showApp('chat')
@@ -380,7 +399,8 @@ placeMini();
 // reloj del juego
 setInterval(()=>{placeMini();if(typeof tod!=='number')return;
  const h=Math.floor(tod),m=Math.floor((tod%1)*60),t=(h<10?'0':'')+h+':'+(m<10?'0':'')+m;
- $p('phMiniT').textContent=t;$p('phStT').textContent=t;$p('phClock').textContent=t},500);
+ $p('phMiniT').textContent=t;$p('phStT').textContent=t;$p('phClock').textContent=t;
+ if((phOpen||phDock)&&curApp==='bank'&&$p('phApp').style.display!=='none'&&bankKey()!==bankSig)renderBank()},500);
 })();
 
 
