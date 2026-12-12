@@ -9,8 +9,8 @@
 // ---------- ajustes ----------
 const EMP_ALTA=300,EMP_SUELDO=80,EMP_MAX=5;   // € por contratar, € al día, máximo de empleados
 const EMP_CARGA=150,EMP_BAJO=.5,EMP_VEL=14;   // unidades por viaje, sale cuando algo baja del 50 %, velocidad
-const EMP_ESPERA=3,EMP_SINRUTA=30,EMP_PIE=1.7; // segundos en el mostrador, duración de un viaje sin carretera y velocidad andando
-const EMP_PASO=1.4;                              // metros que avanza en un ciclo de piernas (para que los pies no resbalen)
+const EMP_ESPERA=3,EMP_SINRUTA=30,EMP_PIE=3.2; // segundos en el mostrador, duración de un viaje sin carretera y velocidad andando
+const EMP_PASO=2.2;                              // metros que avanza en un ciclo de piernas (para que los pies no resbalen)
 const EMP_FURGO=0xf4f4f4,EMP_LETRA='#1f4e9c';  // color de todas las furgonetas y del nombre de la empresa
 const NOMBRES=['Lucía','Marcos','Nerea','Iván','Sara','Hugo','Carla','Diego','Elena','Pablo'],COLS=[0x2f7fe0,0x27ae60,0x8e44ad,0xe67e22,0x16a085];
 const RT={}; // lo que no se guarda (muñeco, furgoneta, viaje), por id de empleado
@@ -79,7 +79,7 @@ function furgo(nombre){const g=new THREE.Group();
  const m=new THREE.MeshBasicMaterial({map:rotulo(nombre,'',EMP_LETRA),transparent:true});
  [[1.006,-.75,Math.PI/2,3,.75],[-1.006,-.75,-Math.PI/2,3,.75],[0,-2.406,Math.PI,1.8,.45]].forEach(a=>{const p=new THREE.Mesh(new THREE.PlaneGeometry(a[3],a[4]),m);p.position.set(a[0],1.55,a[1]);p.rotation.y=a[2];g.add(p)});
  return g}
-function muneco(e){const g=person(COLS[e.id%COLS.length]);
+function muneco(e){const g=person(COLS[e.id%COLS.length],{noIdle:1}); // noIdle: si no, el juego le pone las piernas quietas cada fotograma
  const s=new THREE.Sprite(new THREE.SpriteMaterial({map:rotulo(e.n,'rgba(0,0,0,.55)','#fff')}));s.scale.set(1.2,.3,1);s.position.set(0,2.25,0);g.add(s);
  const caja=new THREE.Mesh(new THREE.BoxGeometry(.55,.4,.4),mat(0xb9874f));caja.position.set(0,1.05,.42);caja.visible=false;g.add(caja);g.userData.caja=caja;return g}
 // ---------- cada empleado en el mundo ----------
@@ -103,8 +103,36 @@ function preparar(r,h,fk){r.fk=fk;r.pts=ruta(h,fabPos(fk));r.vy=undefined;if(r.p
 function ponerCasa(r,h){r.home=h;r.y=undefined;ver(r,true);poner(r,h.x+(r.i%2?1:-1)*(.6+Math.floor(r.i/2)*.9),h.z,h.fz>0?0:Math.PI);
  const t=tiendas()[0],fk=(t&&fabKey(t.h.ty))||'ffood';if(fabPos(fk)){preparar(r,h,fk);if(r.pts)aparcar(r,r.s0)}else r.v.visible=false}
 const puerta=r=>({x:r.vx+Math.cos(r.vh)*1.7,z:r.vz-Math.sin(r.vh)*1.7}); // junto a la puerta de la furgoneta
+// ---------- buscar el camino a pie (rodea paredes y entra por las puertas) ----------
+// puertas que un empleado puede abrir: las de tiendas y fábricas y las de tus locales
+const suya=d=>!!d.shop||HOUSES.some(h=>h.door===d&&h.owned&&h.local);
+function camino(x0,z0,x1,z1,y){const C=.4,R=.25,libres=new Set();DOORS.forEach(d=>{if(suya(d)){libres.add(d.col);libres.add(d.col2)}});
+ for(const M of[10,30]){const ax=Math.min(x0,x1)-M,az=Math.min(z0,z1)-M,W=Math.ceil((Math.abs(x1-x0)+2*M)/C),H=Math.ceil((Math.abs(z1-z0)+2*M)/C),n=W*H;if(n>200000)break;
+  const tapa=new Uint8Array(n),marca=(a,b,c,d,f)=>{for(let j=Math.max(0,Math.ceil((b-az)/C-.5));j<=Math.min(H-1,Math.floor((d-az)/C-.5));j++)for(let i=Math.max(0,Math.ceil((a-ax)/C-.5));i<=Math.min(W-1,Math.floor((c-ax)/C-.5));i++)if(!f||f(ax+(i+.5)*C,az+(j+.5)*C))tapa[j*W+i]=1};
+  for(const o of colliders)if(o.on&&!o.car&&!libres.has(o)&&(o.y0||0)<y+1.5&&o.y1>y+.35)marca(o.x0-R,o.z0-R,o.x1+R,o.z1+R);
+  Object.values(RT).forEach(r=>{if(!r.v||!r.v.visible||r.vx===undefined)return;const si=Math.sin(r.v.rotation.y),co=Math.cos(r.v.rotation.y);
+   marca(r.vx-3,r.vz-3,r.vx+3,r.vz+3,(x,z)=>Math.abs((x-r.vx)*co-(z-r.vz)*si)<1.25&&Math.abs((x-r.vx)*si+(z-r.vz)*co)<2.65)});
+  const cel=(x,z)=>Math.max(0,Math.min(H-1,Math.floor((z-az)/C)))*W+Math.max(0,Math.min(W-1,Math.floor((x-ax)/C))),px=k=>ax+(k%W+.5)*C,pz=k=>az+((k/W|0)+.5)*C;
+  const libre=k=>!tapa[k]||Math.hypot(px(k)-x0,pz(k)-z0)<.7,ini=cel(x0,z0),fin=cel(x1,z1),coste=new Float32Array(n).fill(1e9),de=new Int32Array(n).fill(-1),falta=k=>Math.hypot(px(k)-x1,pz(k)-z1);
+  const Q=[[0,ini]],meter=(f,k)=>{let i=Q.push([f,k])-1;while(i){const p=(i-1)>>1;if(Q[p][0]<=f)break;Q[i]=Q[p];i=p}Q[i]=[f,k]},
+   sacar1=()=>{const top=Q[0],u=Q.pop();if(Q.length){let i=0;for(;;){let h=2*i+1;if(h>=Q.length)break;if(h+1<Q.length&&Q[h+1][0]<Q[h][0])h++;if(Q[h][0]>=u[0])break;Q[i]=Q[h];i=h}Q[i]=u}return top[1]};
+  coste[ini]=0;let mejor=ini;
+  while(Q.length){const k=sacar1();if(falta(k)<falta(mejor))mejor=k;if(k===fin){mejor=k;break}const i=k%W,j=k/W|0;
+   for(let dj=-1;dj<=1;dj++)for(let di=-1;di<=1;di++){const a=i+di,b=j+dj;if((!di&&!dj)||a<0||b<0||a>=W||b>=H)continue;const q=b*W+a;if(!libre(q)||(di&&dj&&(!libre(j*W+a)||!libre(b*W+i))))continue;
+    const c=coste[k]+C*(di&&dj?1.414:1);if(c<coste[q]){coste[q]=c;de[q]=k;meter(c+falta(q),q)}}}
+  if(falta(mejor)>2.5)continue; // no se llega: probar rodeando más lejos
+  const P=[];for(let k=mejor;k>=0;k=de[k])P.unshift({x:px(k),z:pz(k)});P[0]={x:x0,z:z0};if(mejor===fin&&!tapa[fin])P[P.length-1]={x:x1,z:z1};
+  // quitar puntos intermedios cuando se ve en línea recta
+  const recto=(a,b)=>{const m=Math.ceil(Math.hypot(b.x-a.x,b.z-a.z)/.15);for(let t=1;t<=m;t++)if(!libre(cel(a.x+(b.x-a.x)*t/m,a.z+(b.z-a.z)*t/m)))return false;return true};
+  const S=[];for(let i=0;i<P.length-1;){let j=P.length-1;while(j>i+1&&!recto(P[i],P[j]))j--;S.push(P[j]);i=j}
+  return S}
+ return null}
 // andar por una lista de puntos; true al llegar
-function andar(r,dt){let q=r.cam[0];if(!q){animPerson(r.p,r.ph,0,dt);return true}
+function andar(r,dt){let q=r.cam[0];
+ if(q&&!q.ok){r.cam.shift();const P=camino(r.x,r.z,q.x,q.z,r.y);
+  if(P)r.cam=P.map(p=>({x:p.x,z:p.z,ok:true})).concat(r.cam);else poner(r,q.x,q.z); // sin camino posible: aparece allí en vez de atravesar la pared
+  q=r.cam[0]}
+ if(!q){animPerson(r.p,r.ph,0,dt);return true}
  const dx=q.x-r.x,dz=q.z-r.z,d=Math.hypot(dx,dz),v=EMP_PIE*dt;
  if(d<=v){poner(r,q.x,q.z);r.cam.shift()}else{r.ph+=v*Math.PI*2/EMP_PASO;poner(r,r.x+dx/d*v,r.z+dz/d*v,Math.atan2(dx,dz));animPerson(r.p,r.ph,1,dt)}
  return false}
@@ -116,8 +144,8 @@ const caja=(r,si)=>r.p.userData.caja.visible=si;
 // ---------- puertas: se abren al llegar el empleado y se cierran al alejarse ----------
 const ABRIERTAS=new Set();
 function puertas(){const R=Object.values(RT).filter(r=>r.p.visible),cerca=(d,m)=>R.some(r=>Math.hypot(d.x-r.x,d.z-r.z)<m);
- DOORS.forEach(d=>{if(d.x!==undefined&&!d.open&&cerca(d,2.4)){d.open=true;if(d.col)d.col.on=false;ABRIERTAS.add(d)}});
- ABRIERTAS.forEach(d=>{if(!cerca(d,3)){d.open=false;if(d.col)d.col.on=true;ABRIERTAS.delete(d)}})}
+ DOORS.forEach(d=>{if(d.x!==undefined&&!d.open&&suya(d)&&cerca(d,2.4)){d.open=true;if(d.col)d.col.on=false;if(d.col2)d.col2.on=false;ABRIERTAS.add(d)}});
+ ABRIERTAS.forEach(d=>{if(!cerca(d,3)){d.open=false;if(d.col)d.col.on=true;if(d.col2)d.col2.on=true;ABRIERTAS.delete(d)}})}
 // ---------- las furgonetas no se atraviesan (ni a pie ni conduciendo) ----------
 function sacar(o,v,h,m){const s=Math.sin(h),c=Math.cos(h),dx=o.x-v.x,dz=o.z-v.z;let lx=dx*c-dz*s,lz=dx*s+dz*c;const W=1.05+m,L=2.5+m;
  if(Math.abs(lx)>=W||Math.abs(lz)>=L)return;
