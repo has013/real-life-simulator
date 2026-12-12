@@ -106,21 +106,23 @@ const puerta=r=>({x:r.vx+Math.cos(r.vh)*1.7,z:r.vz-Math.sin(r.vh)*1.7}); // junt
 // ---------- buscar el camino a pie (rodea paredes y entra por las puertas) ----------
 // puertas que un empleado puede abrir: las de tiendas y fábricas y las de tus locales
 const suya=d=>!!d.shop||HOUSES.some(h=>h.door===d&&h.owned&&h.local);
-function camino(x0,z0,x1,z1,y){const C=.4,R=.25,libres=new Set();DOORS.forEach(d=>{if(suya(d)){libres.add(d.col);libres.add(d.col2)}});
- for(const M of[10,30]){const ax=Math.min(x0,x1)-M,az=Math.min(z0,z1)-M,W=Math.ceil((Math.abs(x1-x0)+2*M)/C),H=Math.ceil((Math.abs(z1-z0)+2*M)/C),n=W*H;if(n>200000)break;
+let CAMF=0,CAMU=-1; // CAMF: número de fotograma; CAMU: último fotograma en que se buscó un camino (solo una búsqueda por fotograma)
+function camino(x0,z0,x1,z1,y){const C=.5,R=.25,libres=new Set(),limite=performance.now()+25; // si tarda más de 25 ms se rinde y va en línea recta (así nunca se queda pillado el juego)
+ DOORS.forEach(d=>{if(suya(d)){libres.add(d.col);libres.add(d.col2)}});
+ for(const M of[10,30]){const ax=Math.min(x0,x1)-M,az=Math.min(z0,z1)-M,W=Math.ceil((Math.abs(x1-x0)+2*M)/C),H=Math.ceil((Math.abs(z1-z0)+2*M)/C),n=W*H;if(n>90000)break;
   const tapa=new Uint8Array(n),marca=(a,b,c,d,f)=>{for(let j=Math.max(0,Math.ceil((b-az)/C-.5));j<=Math.min(H-1,Math.floor((d-az)/C-.5));j++)for(let i=Math.max(0,Math.ceil((a-ax)/C-.5));i<=Math.min(W-1,Math.floor((c-ax)/C-.5));i++)if(!f||f(ax+(i+.5)*C,az+(j+.5)*C))tapa[j*W+i]=1};
-  for(const o of colliders)if(o.on&&!o.car&&!libres.has(o)&&(o.y0||0)<y+1.5&&o.y1>y+.35)marca(o.x0-R,o.z0-R,o.x1+R,o.z1+R);
+  let nc=0;for(const o of colliders){if((++nc&255)===0&&performance.now()>limite)return[{x:x1,z:z1}];if(o.on&&!o.car&&!libres.has(o)&&(o.y0||0)<y+1.5&&o.y1>y+.35)marca(o.x0-R,o.z0-R,o.x1+R,o.z1+R)}
   Object.values(RT).forEach(r=>{if(!r.v||!r.v.visible||r.vx===undefined)return;const si=Math.sin(r.v.rotation.y),co=Math.cos(r.v.rotation.y);
    marca(r.vx-3,r.vz-3,r.vx+3,r.vz+3,(x,z)=>Math.abs((x-r.vx)*co-(z-r.vz)*si)<1.25&&Math.abs((x-r.vx)*si+(z-r.vz)*co)<2.65)});
   const cel=(x,z)=>Math.max(0,Math.min(H-1,Math.floor((z-az)/C)))*W+Math.max(0,Math.min(W-1,Math.floor((x-ax)/C))),px=k=>ax+(k%W+.5)*C,pz=k=>az+((k/W|0)+.5)*C;
-  const libre=k=>!tapa[k]||Math.hypot(px(k)-x0,pz(k)-z0)<.7,ini=cel(x0,z0),fin=cel(x1,z1),coste=new Float32Array(n).fill(1e9),de=new Int32Array(n).fill(-1),falta=k=>Math.hypot(px(k)-x1,pz(k)-z1);
+  const libre=k=>!tapa[k]||(px(k)-x0)**2+(pz(k)-z0)**2<.49,ini=cel(x0,z0),fin=cel(x1,z1),coste=new Float32Array(n).fill(1e9),de=new Int32Array(n).fill(-1),falta=k=>Math.hypot(px(k)-x1,pz(k)-z1);
   const Q=[[0,ini]],meter=(f,k)=>{let i=Q.push([f,k])-1;while(i){const p=(i-1)>>1;if(Q[p][0]<=f)break;Q[i]=Q[p];i=p}Q[i]=[f,k]},
    sacar1=()=>{const top=Q[0],u=Q.pop();if(Q.length){let i=0;for(;;){let h=2*i+1;if(h>=Q.length)break;if(h+1<Q.length&&Q[h+1][0]<Q[h][0])h++;if(Q[h][0]>=u[0])break;Q[i]=Q[h];i=h}Q[i]=u}return top[1]};
-  coste[ini]=0;let mejor=ini;
-  while(Q.length){const k=sacar1();if(falta(k)<falta(mejor))mejor=k;if(k===fin){mejor=k;break}const i=k%W,j=k/W|0;
+  coste[ini]=0;let mejor=ini,vuelta=0,cerr=new Uint8Array(n);
+  while(Q.length){if((++vuelta&1023)===0&&performance.now()>limite)return[{x:x1,z:z1}];const k=sacar1();if(cerr[k])continue;cerr[k]=1;if(falta(k)<falta(mejor))mejor=k;if(k===fin){mejor=k;break}const i=k%W,j=k/W|0;
    for(let dj=-1;dj<=1;dj++)for(let di=-1;di<=1;di++){const a=i+di,b=j+dj;if((!di&&!dj)||a<0||b<0||a>=W||b>=H)continue;const q=b*W+a;if(!libre(q)||(di&&dj&&(!libre(j*W+a)||!libre(b*W+i))))continue;
     const c=coste[k]+C*(di&&dj?1.414:1);if(c<coste[q]){coste[q]=c;de[q]=k;meter(c+falta(q),q)}}}
-  if(falta(mejor)>2.5)continue; // no se llega: probar rodeando más lejos
+  if(falta(mejor)>2.5){if(performance.now()>limite)return[{x:x1,z:z1}];continue} // no se llega: probar rodeando más lejos
   const P=[];for(let k=mejor;k>=0;k=de[k])P.unshift({x:px(k),z:pz(k)});P[0]={x:x0,z:z0};if(mejor===fin&&!tapa[fin])P[P.length-1]={x:x1,z:z1};
   // quitar puntos intermedios cuando se ve en línea recta
   const recto=(a,b)=>{const m=Math.ceil(Math.hypot(b.x-a.x,b.z-a.z)/.15);for(let t=1;t<=m;t++)if(!libre(cel(a.x+(b.x-a.x)*t/m,a.z+(b.z-a.z)*t/m)))return false;return true};
@@ -129,7 +131,8 @@ function camino(x0,z0,x1,z1,y){const C=.4,R=.25,libres=new Set();DOORS.forEach(d
  return null}
 // andar por una lista de puntos; true al llegar
 function andar(r,dt){let q=r.cam[0];
- if(q&&!q.ok){r.cam.shift();const P=camino(r.x,r.z,q.x,q.z,r.y);
+ if(q&&!q.ok){if(CAMU===CAMF)return false; // ya se buscó un camino en este fotograma: espera al siguiente
+  CAMU=CAMF;r.cam.shift();const P=camino(r.x,r.z,q.x,q.z,r.y);
   if(P)r.cam=P.map(p=>({x:p.x,z:p.z,ok:true})).concat(r.cam);else poner(r,q.x,q.z); // sin camino posible: aparece allí en vez de atravesar la pared
   q=r.cam[0]}
  if(!q){animPerson(r.p,r.ph,0,dt);return true}
@@ -191,7 +194,7 @@ function sueldos(E){const antes=E.hora;E.hora=tod;
  if(antes!==undefined&&tod<antes-6)E.emp.forEach(e=>e.debe=(e.debe||0)+EMP_SUELDO);
  E.emp.forEach(e=>{if(e.debe&&E.cta>=e.debe){mov(E,'Sueldo de '+e.n,-e.debe);e.debe=0;saveGame()}})}
 let ult=0;
-function bucle(now){const dt=ult?Math.min(.05,(now-ult)/1000):0;ult=now;
+function bucle(now){const dt=ult?Math.min(.05,(now-ult)/1000):0;ult=now;CAMF++;
  if(started){const E=emp();if(E){sueldos(E);E.emp.forEach(e=>paso(E,e,dt));puertas();choques()}}
  requestAnimationFrame(bucle)}
 requestAnimationFrame(bucle);
