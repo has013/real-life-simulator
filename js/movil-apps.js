@@ -1,6 +1,6 @@
 /* ===============================================================================================
    FICHA · movil-apps.js
-   Qué hay:          apps del móvil del juego: banco, comida a domicilio (con repartidor) y taxi.
+   Qué hay:          apps del móvil del juego: banco, comida a domicilio (con repartidor), taxi y gestoría (crear tu empresa).
    Tócalo si quieres: cambiar o añadir apps del móvil (se registran con phoneAdd)
    Lo carga guardado-sonido-movil.js (no está en la lista de <script> de index.html).
    =============================================================================================== */
@@ -174,7 +174,42 @@ function taxiRide(){if(!taxi||taxi.st!=='wait'||inCar||pax)return;
  pax={id:'taxi',name:'el taxista',mesh:taxi.m};taxiGo([[taxi.x,taxi.z]].concat(r.pts),'ride');taxiSeguir();toast('🚕 De camino · -€'+taxiFare(r.len)+' · E: bajar')}
 IDEF.taxi={txt:o=>'E: subir al taxi',act:o=>taxiRide()};
 
+// ---------- app Gestoría: creas tu empresa (nombre + a qué se dedica + importe). Se guarda en flags.empresa={n,a,d} (una por jugador) ----------
+// GES_AMB: [clave, icono, nombre, importe de creación €]. Para cambiar un precio o añadir un ámbito, toca esta lista.
+const GES_AMB=[['serv','🧰','Servicios',800],['com','🛍️','Comercio',1200],['res','🍽️','Restauración',1800],['bel','💇','Salud y belleza',2000],['tra','🚚','Transporte',2500],['con','🏗️','Construcción',3000],['tec','💻','Tecnología',3500]];
+let gesNom='',gesAmb='',gesMsg='';
+const gesEsc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const gesFind=k=>GES_AMB.find(a=>a[0]===k)||null;
+const gesKey=()=>flags.empresa?'e|'+flags.empresa.n+'|'+flags.empresa.a:'n|'+gesAmb;
+function renderGes(){const b=$p('phAppBody'),E=flags.empresa,box=h=>'<div style="background:#ffffff1f;border-radius:12px;padding:12px;margin-bottom:9px;text-align:center">'+h+'</div>';
+ if(E){const A=gesFind(E.a)||['','🏢','Otros',0];
+  b.innerHTML=box('<small>Tu empresa</small><div style="font:700 24px system-ui;margin:6px 0">'+A[1]+' '+gesEsc(E.n)+'</div>')
+   +box('Se dedica a: <b>'+A[2]+'</b><br><small>Creada el '+gesEsc(E.d)+'</small>')+'<div style="text-align:center"><small>🏛️ Gestoría · ya tienes tu empresa registrada</small></div>';return}
+ const A=gesFind(gesAmb);
+ let h=box('🏛️ <b>Crea tu empresa</b><br><small>Elige un nombre y a qué se dedica. Después no se puede cambiar.</small>');
+ if(gesMsg)h+='<div style="margin-bottom:9px;font-weight:700;text-align:center">'+gesMsg+'</div>';
+ h+='<input id="gesNom" maxlength="24" placeholder="Nombre de la empresa" value="'+gesEsc(gesNom)+'" style="width:100%;box-sizing:border-box;padding:11px;border-radius:10px;border:0;font:16px system-ui;margin-bottom:9px">'
+  +'<div style="margin-bottom:6px"><small>¿A qué se dedica?</small></div>'
+  +GES_AMB.map(a=>'<button class="phOpt" data-amb="'+a[0]+'"'+(a[0]===gesAmb?' style="background:#2f7fe0"':'')+'><span>'+a[1]+' '+a[2]+'</span><b>€'+a[3]+'</b></button>').join('')
+  +'<div style="margin:8px 0">Tu dinero: <b>€'+money+'</b></div>'
+  +'<button class="phOpt" data-a="ok"'+(A?' style="background:#27ae60"':'')+'><span>✅ Crear empresa</span><b>'+(A?'€'+A[3]:'')+'</b></button>';
+ b.innerHTML=h;
+ const inp=b.querySelector('#gesNom');
+ inp.addEventListener('input',()=>{gesNom=inp.value});
+ ['keydown','keyup','keypress'].forEach(t=>inp.addEventListener(t,e=>e.stopPropagation())); // que al escribir no se mueva el jugador
+ b.querySelectorAll('[data-amb]').forEach(x=>x.addEventListener('click',()=>{gesAmb=x.dataset.amb;gesMsg='';renderGes()}));
+ b.querySelector('[data-a="ok"]').addEventListener('click',gesCreate)}
+function gesCreate(){if(flags.empresa)return;const n=gesNom.replace(/[\u0000-\u001f]/g,'').replace(/\s+/g,' ').trim().slice(0,24),A=gesFind(gesAmb);
+ if(n.length<3){gesMsg='✍️ Escribe un nombre (mínimo 3 letras)';renderGes();return}
+ if(!A){gesMsg='📌 Elige a qué se dedica';renderGes();return}
+ if(money<A[3]){gesMsg='❌ No tienes suficiente dinero (€'+A[3]+')';renderGes();return}
+ if(!confirm('¿Crear la empresa «'+n+'» ('+A[2]+') por €'+A[3]+'? No se podrá cambiar.'))return;
+ if(!pay(A[3]))return;
+ flags.empresa={n,a:A[0],d:new Date().toLocaleDateString('es-ES')};gesMsg='';gesNom='';gesAmb='';
+ toast('🏛️ ¡Empresa «'+n+'» creada!');saveGame();renderGes()}
+
 phoneAdd({k:'bank',n:'Banco',e:'🏦',c:'#c9a227',render:renderBank,key:bankKey,open:()=>{bankMsg=''}});
 phoneAdd({k:'food',n:'Comida',e:'🛵',c:'#e74c3c',render:renderFood,key:foodKey,open:()=>{foodMsg=''},tick:foodTick});
 phoneAdd({k:'taxi',n:'Taxi',e:'🚕',c:'#d4a300',render:renderTaxi,key:taxiKey,open:()=>{taxiMsg='';taxiSel=null;taxiMap=null}});
+phoneAdd({k:'ges',n:'Gestoría',e:'🏛️',c:'#5b6c8f',render:renderGes,key:gesKey,open:()=>{gesMsg=''}});
 })();
