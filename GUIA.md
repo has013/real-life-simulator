@@ -82,7 +82,7 @@ Estás ayudando a un chaval que no programa a hacer su juego. Usa el plan gratui
 | `js/multijugador.js` | conexión, chat, mensajes privados, transferencias, cuentas, llaves | chat, transferencias, cuentas (casi siempre con `server.js`) |
 | `js/bucle-mascotas-gobierno.js` | bucle principal (cada fotograma), mascotas, gobierno y elecciones, propiedades de otros jugadores | mascotas, gobierno, algo que pase en cada fotograma |
 | `js/mapa-satelite.js` | imagen «de satélite» del mundo (`satBuild`). No está en `index.html`: se carga solo la primera vez que se pide la vista satélite | cambiar colores o dibujo de la vista satélite |
-| `js/guardado-sonido-movil.js` | guardar y cargar partida, sonidos y radio, móvil del jugador dentro del juego, arranque | sonidos, apps del móvil del juego, guardado |
+| `js/guardado-sonido-movil.js` | guardar y cargar partida, sonidos y radio, móvil del jugador dentro del juego (apps: chat, mapa, banco, opciones), arranque | sonidos, apps del móvil del juego, guardado |
 | `js/pantalla-tactil.js` | joystick y botones para móvil, ajustes de pantalla | controles de móvil |
 | `server.js` | servidor: cuentas, partidas, chat, hora y clima compartidos, negocios, casas de terrenos, elecciones… | cualquier cosa compartida entre jugadores |
 
@@ -218,6 +218,12 @@ Se hizo así (sirve de modelo para cualquier tipo de tienda nueva):
 - **Parpadeo:** la cabeza lleva dos párpados del color de la piel (`u.lids`, ocultos). `animPerson` los muestra ~0,13 s cada 3,7 s y, a veces, uno doble a los 5,9 s (cada personaje con su desfase `ph0`).
 - **Reposo:** quieto solo hay respiración, un leve balanceo de brazos y la cabeza mirando a los lados. **No hay cambio de peso de una pierna a otra** (se probó y se quitó).
 - `u` (`g.userData.P`) tiene ahora además `fP`, `fM` y `lids`. `redress` los conserva porque coge todo el modelo nuevo.
+
+## Ejemplo real: la app del Banco en el móvil
+
+- `guardado-sonido-movil.js`: la app está en la lista `APPS` (`k:'bank'`). `renderBank()` pinta el dinero, el préstamo (`loan`) y los alquileres/hipotecas (`houseInfoHtml()` de `banco-casas.js`). `bankPay(all)` paga una cuota o todo. Se refresca sola si cambia algo. Pedir préstamos sigue siendo solo en el banco.
+- No llames a `loanPay1`/`loanPayAll` desde el móvil: llaman a `bankRefresh()`, que puede abrir la ventana del banco encima.
+- Para una app nueva: añade una línea en `APPS`, su función de pintar y su caso en `showApp`.
 
 ## Plan en marcha: mejorar los muebles de las tiendas
 
