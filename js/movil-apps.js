@@ -287,4 +287,6 @@ phoneAdd({k:'bank',n:'Banco',e:'🏦',c:'#c9a227',render:renderBank,key:bankKey,
 phoneAdd({k:'food',n:'Comida',e:'🛵',c:'#e74c3c',render:renderFood,key:foodKey,open:()=>{foodMsg=''},tick:foodTick});
 phoneAdd({k:'taxi',n:'Taxi',e:'🚕',c:'#d4a300',render:renderTaxi,key:taxiKey,open:()=>{taxiMsg='';taxiSel=null;taxiMap=null}});
 phoneAdd({k:'ges',n:'Gestoría',e:'🏛️',c:'#5b6c8f',render:renderGes,key:gesKey,open:()=>{gesMsg=''},tick:()=>{if(started){sucSignFix();gesCobrar()}}});
+// app Empleados (empleados.js)
+{const s=document.createElement('script');s.src='js/empleados.js';document.body.appendChild(s)}
 })();
