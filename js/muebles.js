@@ -158,6 +158,40 @@ function gymExtras(F,L,w){const ch=0xb0b6bb;
  F(-.5,0,5.5,.6,.6,.6,0x1e88e5,false);
  [-6.9,-6.3,-5.7].forEach((l,i)=>{F(w/2-.7,0,l,.6,1.9,.55,[0x3b6ea5,0xc0392b,0x4aa35a][i],false);F(w/2-1.02,1,l,.03,.2,.04,ch,false)});
  F(w/2-1,0,5,.5,1.1,.4,0xcfd8dc,false)}
+// Letreros de las tiendas (cada uno ambientado en su tienda): cartel de 1024x256 dibujado en un canvas, con marco, e icono a los dos lados.
+// Lo llama shop() de edificios.js. Colores y textos fijos (no usa rnd()/pick()). Para cambiar el estilo de una tienda, toca su «case».
+function shopSign(key,S,x,y,z,w,fz){const W=1024,H=256,c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d'),n=S.n,
+ E={super:'🛒',dealer:'🚗',food:'🥖',furn:'🛋️',shop:'👗',bar:'🍺',burger:'🍔',pizza:'🍕',ice:'🍦',estate:'🏠',hair:'✂️',gym:'💪',hotel:'🛎️',garage:'🔧',gas:'⛽',town:'🏛️',bank:'🏦',pet:'🐾'},
+ grad=(a,b)=>{const q=g.createLinearGradient(0,0,0,H);q.addColorStop(0,a);q.addColorStop(1,b);g.fillStyle=q;g.fillRect(0,0,W,H)},
+ frame=(col,t)=>{g.strokeStyle=col;g.lineWidth=t;g.strokeRect(t/2,t/2,W-t,H-t)},
+ bands=(y0,hh,c1,c2,k)=>{for(let i=0;i*k<W;i++){g.fillStyle=i%2?c1:c2;g.fillRect(i*k,y0,k,hh)}},
+ diag=(y0,hh,c1,c2)=>{g.save();g.beginPath();g.rect(0,y0,W,hh);g.clip();g.fillStyle=c1;g.fillRect(0,y0,W,hh);g.fillStyle=c2;for(let i=-4;i<W/40+4;i++){g.beginPath();g.moveTo(i*40,y0+hh);g.lineTo(i*40+20,y0+hh);g.lineTo(i*40+20+hh,y0);g.lineTo(i*40+hh,y0);g.fill()}g.restore()},
+ txt=(font,col,o)=>{o=o||{};g.font=font;g.textAlign='center';g.textBaseline='middle';try{g.letterSpacing=o.ls||'0px'}catch(e){}
+  if(o.glow){g.shadowColor=o.glow;g.shadowBlur=26}if(o.st){g.lineWidth=10;g.lineJoin='round';g.strokeStyle=o.st;g.strokeText(n,512,o.y||132,660)}g.fillStyle=col;g.fillText(n,512,o.y||132,660);g.shadowBlur=0;try{g.letterSpacing='0px'}catch(e){}},
+ ico=(e,sz)=>{g.font=sz+'px sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillStyle='#fff';g.fillText(e,100,134);g.fillText(e,924,134)};
+ switch(key){
+  case 'super':grad('#1fa855','#0e6b34');bands(200,56,'#ffd23f','#fff3b0',64);frame('#fff',10);txt('bold 112px sans-serif','#fff',{y:112,st:'#0b4d27'});break;
+  case 'dealer':grad('#2b2f36','#111317');for(let i=0;i<W/32;i++)for(let j=0;j<2;j++){g.fillStyle=(i+j)%2?'#fff':'#111';g.fillRect(i*32,j*16,32,16)}g.fillStyle='#d11f1f';g.fillRect(0,214,W,16);frame('#c9ced2',8);txt('italic bold 118px sans-serif','#fff',{y:128,ls:'4px'});break;
+  case 'food':g.fillStyle='#fff3d6';g.fillRect(0,0,W,H);bands(0,72,'#e8891e','#fff3d6',64);frame('#a85a10',10);txt('bold 100px Georgia, serif','#a85a10',{y:150});break;
+  case 'furn':grad('#8a5a32','#5a371c');g.strokeStyle='rgba(0,0,0,.18)';g.lineWidth=3;for(let i=0;i<16;i++){g.beginPath();g.moveTo(0,i*17+6);g.bezierCurveTo(300,i*17-6,700,i*17+18,W,i*17+6);g.stroke()}frame('#e3c08a',12);txt('bold 110px Georgia, serif','#fbe9c8',{st:'#3a2410'});break;
+  case 'shop':grad('#6a1b9a','#ec407a');frame('#f4d27a',6);g.fillStyle='#f4d27a';g.font='40px serif';g.textAlign='center';g.fillText('✦  ✦  ✦',512,36);g.fillText('✦  ✦  ✦',512,226);txt('italic 106px Georgia, serif','#fff',{ls:'8px',y:132});break;
+  case 'bar':grad('#2b1a0e','#150b05');frame('#7a4a22',16);txt('bold 116px sans-serif','#ffcf7a',{glow:'#ff8a00',y:122});g.strokeStyle='#ff4d6d';g.lineWidth=6;g.shadowColor='#ff4d6d';g.shadowBlur=20;g.beginPath();g.moveTo(230,206);g.lineTo(794,206);g.stroke();g.shadowBlur=0;break;
+  case 'burger':grad('#d32f2f','#9a1b1b');bands(214,42,'#ffd54f','#d32f2f',64);frame('#ffd54f',8);txt('900 124px Impact, sans-serif','#ffd54f',{st:'#6b0f0f',y:112});break;
+  case 'pizza':g.fillStyle='#fff3e0';g.fillRect(0,0,W,H);g.fillStyle='#2e7d32';g.fillRect(0,0,W/3,26);g.fillStyle='#fff';g.fillRect(W/3,0,W/3,26);g.fillStyle='#c62828';g.fillRect(2*W/3,0,W/3+1,26);for(let i=0;i<W/32;i++)for(let j=0;j<2;j++){g.fillStyle=(i+j)%2?'#fff':'#c62828';g.fillRect(i*32,H-64+j*32,32,32)}frame('#2e7d32',8);txt('italic bold 112px Georgia, serif','#c62828',{y:128});break;
+  case 'ice':grad('#b2ebf2','#ffd1e8');g.fillStyle='#ff8ab8';for(let i=0;i<13;i++){g.fillRect(i*80+8,0,60,28+(i%3)*16);g.beginPath();g.arc(i*80+38,28+(i%3)*16,30,0,Math.PI);g.fill()}frame('#ffffff',8);txt('bold 108px "Comic Sans MS", cursive, sans-serif','#d81b60',{st:'#fff',y:150});break;
+  case 'estate':grad('#1f5fa8','#123d6e');g.fillStyle='rgba(255,255,255,.12)';[[160,150,60],[240,120,70],[320,170,50],[640,140,70],[730,110,60],[800,160,50]].forEach(a=>g.fillRect(a[0],H-a[1],a[2],a[1]));frame('#fff',6);txt('bold 104px Georgia, serif','#fff',{ls:'3px'});break;
+  case 'hair':grad('#ec407a','#ad1457');frame('#f4d27a',8);txt('italic bold 108px "Brush Script MT", cursive, serif','#fff',{glow:'#6a0a3a'});break;
+  case 'gym':grad('#1a1a1a','#000');g.fillStyle='#f39c12';[[0,0],[W-150,0]].forEach(a=>{g.beginPath();g.moveTo(a[0]+30,0);g.lineTo(a[0]+150,0);g.lineTo(a[0]+90,H);g.lineTo(a[0]-30,H);g.fill()});txt('italic 900 122px Impact, sans-serif','#fff',{glow:'#f39c12',ls:'4px'});break;
+  case 'hotel':grad('#3b1456','#220a33');frame('#f4d27a',8);g.strokeStyle='#f4d27a';g.lineWidth=2;g.strokeRect(22,22,W-44,H-44);g.fillStyle='#f4d27a';g.font='44px serif';g.textAlign='center';g.fillText('★ ★ ★ ★ ★',512,52);txt('bold 94px Georgia, serif','#f4d27a',{y:150,ls:'6px'});break;
+  case 'garage':grad('#37474f','#263238');diag(0,28,'#ffd600','#111');diag(H-28,28,'#ffd600','#111');txt('900 112px Impact, sans-serif','#ffd600',{ls:'3px'});break;
+  case 'gas':grad('#c62828','#8e1b1b');bands(0,24,'#fff','#c62828',64);bands(H-24,24,'#fff','#c62828',64);txt('bold 112px sans-serif','#fff',{st:'#6b0f0f'});break;
+  case 'town':grad('#6d7580','#454b53');g.fillStyle='rgba(255,255,255,.16)';for(let i=0;i<6;i++){g.fillRect(24+i*18,20,10,216);g.fillRect(W-24-10-i*18,20,10,216)}frame('#d4af37',10);txt('bold 94px Georgia, serif','#f4e6b5');break;
+  case 'bank':grad('#0b6b5c','#06433a');frame('#d4af37',14);g.strokeStyle='#d4af37';g.lineWidth=3;g.strokeRect(26,26,W-52,H-52);txt('bold 112px Georgia, serif','#f1d27a',{ls:'6px'});break;
+  case 'pet':grad('#ff9ec4','#e0457b');g.fillStyle='rgba(255,255,255,.3)';for(let i=0;i<7;i++){const a=190+i*100,b=i%2?40:210;g.beginPath();g.arc(a,b,12,0,7);g.arc(a+22,b-10,8,0,7);g.arc(a-20,b-10,8,0,7);g.fill()}frame('#fff',8);txt('bold 108px "Comic Sans MS", cursive, sans-serif','#fff',{st:'#b0285a'});break;
+  default:g.fillStyle=S.c;g.fillRect(0,0,W,H);txt('bold 110px sans-serif','#fff')}
+ if(E[key])ico(E[key],key==='hotel'?100:120);
+ const h=w/4,tex=new THREE.CanvasTexture(c);tex.anisotropy=4;const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map:tex}));
+ m.position.set(x,y,z+fz*.43);if(fz<0)m.rotation.y=Math.PI;scene.add(m);box(x,y-h/2-.08,z+fz*.32,w+.2,h+.16,.2,0x2b2f33,false)}
 // Piezas básicas del supermercado y las tiendas con pasillos (fase 2): caja con pantalla y cinta, carteles de pasillo, neveras, cestas y carrito.
 // OJO: no usar rnd()/pick()/cl() aquí (colores fijos), para no mover lo que se construye después en el mapa.
 function shopBasics(F,L,w,big,col){const ax=big?14:6;
