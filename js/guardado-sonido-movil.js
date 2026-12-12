@@ -196,7 +196,7 @@ addEventListener('pointerdown',()=>sfx.init());
 
 // =================================================================================================
 // 31. MÓVIL DEL JUGADOR
-//     Teléfono del juego (tecla M): pantalla de inicio y apps de chat, mapa, banco, comida y opciones.
+//     Teléfono del juego (tecla M): pantalla de inicio y apps de chat, mapa y opciones. Las apps de banco, comida y taxi están en js/movil-apps.js.
 // =================================================================================================
 (function(){
 const st=document.createElement('style');
@@ -253,7 +253,7 @@ const mini=document.createElement('div');mini.id='phoneMini';mini.title='Móvil 
 mini.innerHTML='<span class="pmi">📱</span><span id="phMiniT">09:00</span><span class="pmk">M</span><em class="pmb" id="phMiniBadge" style="font-style:normal"></em>';
 document.body.appendChild(mini);
 
-const APPS=[{k:'chat',n:'Chat',e:'💬',c:'#2ecc71'},{k:'map',n:'Mapa',e:'🗺️',c:'#e67e22'},{k:'bank',n:'Banco',e:'🏦',c:'#c9a227'},{k:'food',n:'Comida',e:'🛵',c:'#e74c3c'},{k:'opt',n:'Opciones',e:'⚙️',c:'#7f8c8d'}];
+const APPS=[{k:'chat',n:'Chat',e:'💬',c:'#2ecc71'},{k:'map',n:'Mapa',e:'🗺️',c:'#e67e22'},{k:'opt',n:'Opciones',e:'⚙️',c:'#7f8c8d'}];
 const wrap=document.createElement('div');wrap.id='phoneWrap';
 wrap.innerHTML=`<div id="phone"><div id="phNotch"></div><div id="phScreen">
 <div id="phStatus"><span id="phStT">09:00</span><span>📶 🔋</span></div>
@@ -269,7 +269,7 @@ const $p=id=>document.getElementById(id);
 $p('phChatHost').appendChild(chatPanel);   // el chat de siempre, ahora dentro del móvil
 wrap.querySelector('.phApp[data-k="chat"] i').insertAdjacentHTML('beforeend','<em class="phBadge" id="phChatBadge"></em>');
 
-let phOpen=false,phMap=false,phDock=false;window.phDocked=false;const mapHost=$p('phMapLayer');mapHost.insertBefore(mm,mapHost.firstChild);   // el minimapa de la esquina desaparece: el mapa vive solo en el móvil
+let curApp='',phOpen=false,phMap=false,phDock=false;window.phDocked=false;const mapHost=$p('phMapLayer');mapHost.insertBefore(mm,mapHost.firstChild);   // el minimapa de la esquina desaparece: el mapa vive solo en el móvil
 function showHome(){leaveMap();chatPanel.style.display='none';try{chatInput.blur()}catch(e){}$p('phHome').style.display='block';$p('phApp').style.display='none'}
 const OPTS=[
  {n:'🎬 Tono de cine',v:()=>ren.toneMapping?'Sí':'No',on:()=>!!ren.toneMapping,f:()=>toggleCine()},
@@ -282,92 +282,12 @@ function renderOpts(){const b=$p('phAppBody');b.innerHTML='';
  OPTS.forEach(o=>{const r=document.createElement('button');r.className='phOpt';
   r.innerHTML='<span>'+o.n+'</span><b class="'+(o.on()?'on':'off')+'">'+o.v()+'</b>';
   r.addEventListener('click',()=>{o.f();renderOpts()});b.appendChild(r)})}
-// app del banco: saldo, préstamo y alquileres/hipotecas. Paga aquí mismo (no usa loanPay1, que abriría la ventana del banco)
-let bankMsg='',bankSig='',curApp='';
-const bankNext=()=>loan.n<=1?loan.left:Math.min(loan.cuota,loan.left);
-const bankKey=()=>[money,loan?loan.left+'/'+loan.n+'/'+(loan.late||0):'-',houseInfoHtml()].join('|');
-function renderBank(){const b=$p('phAppBody'),box=h=>'<div style="background:#ffffff1f;border-radius:12px;padding:12px;margin-bottom:9px">'+h+'</div>';
- bankSig=bankKey();
- let h=box('<small>Tu dinero</small><div style="font:700 30px system-ui">€'+money+'</div>');
- if(loan)h+=box('<b>Tu préstamo</b><br>Debes: <b>€'+loan.left+'</b><br>Quedan '+loan.n+' cuotas de €'+loan.cuota+(loan.late?'<br>Impagos: '+loan.late:''))
-  +'<button class="phOpt" data-pay="1"><span>Pagar una cuota</span><b>€'+bankNext()+'</b></button><button class="phOpt" data-pay="all"><span>Pagar todo</span><b>€'+loan.left+'</b></button>';
- else h+=box('No tienes ningún préstamo.<br><small>Para pedir uno, ve al banco.</small>');
- const hi=houseInfoHtml();if(hi)h+=box('<b>Casas</b>'+hi);
- if(bankMsg)h+='<div style="text-align:center;font-weight:700">'+bankMsg+'</div>';
- b.innerHTML=h;
- b.querySelectorAll('[data-pay]').forEach(x=>x.addEventListener('click',()=>bankPay(x.dataset.pay==='all')))}
-function bankPay(all){if(!loan)return;const c=all?loan.left:bankNext();
- if(money<c){bankMsg='❌ No tienes suficiente dinero';renderBank();return}
- if(!pay(c))return;
- if(all)loan=null;else{loan.left-=c;loan.n--;loanCheck()}
- bankMsg=loan?'✅ Pagado: €'+c:'🎉 Préstamo pagado del todo';sfx.cash();saveGame();renderBank()}
-// app de comida a domicilio: eliges sitio propio (casa, piso, local o terreno) y un repartidor en moto te lo lleva; lo recoges con E.
-// El pedido va en flags.order (se guarda solo); la moto se vuelve a crear si recargas.
-const FOOD_FEE=3,FOOD_WAIT=6000,FOOD_SPEED=11,FOOD_AT=['burger','pizza','ice'];
-let foodShop='burger',foodDest=0,foodMsg='',foodSig='',dlv=null;
-function foodPlaces(){const L=HOUSES.filter(h=>h.owned&&h.door).map(h=>{const fz=h.door.fz||1;return{n:(h.local?'🏪 Local':h.apt?'🏢 Piso':'🏠 Casa')+' ('+h.x+', '+h.z+')',x:h.door.x,z:h.door.z+fz*2.2,fz}});
- TERRENOS.filter(t=>t.owned).forEach(t=>L.push(Object.assign({n:'🟩 Terreno nº '+t.id,x:t.x,z:t.z+t.d/2+2,fz:1},dlvDoor(t))));return L}
-// terreno: delante de la puerta que más da a la calle (planta baja). Sin puertas, se queda en el borde del terreno
-function dlvDoor(t){let best=null,bs=-1e9;DOORS.forEach(d=>{const c=d.col;if(d.plot===undefined||!c)return;
- const x=(c.x0+c.x1)/2,z=(c.z0+c.z1)/2,ex=t.w/2-Math.abs(x-t.x),ez=t.d/2-Math.abs(z-t.z);
- if(ex<-.5||ez<-.5||(c.y0||0)>dlvY(x,z)+1)return;
- const alongX=c.x1-c.x0>c.z1-c.z0;
- [1,-1].forEach(n=>{const a=alongX?(n>0?0:Math.PI):n*Math.PI/2,sc=dlvClear(x,z,a)-Math.min(ex,ez)*.1-(d.gar?5:0);
-  if(sc>bs){bs=sc;best={x:x+Math.sin(a)*2.2,z:z+Math.cos(a)*2.2,a}}})});
- return best}
-const foodKey=()=>[money,flags.order?flags.order.n:'',dlv?dlv.st:'',FOOD_AT.map(isOpen).join(),HOUSES.filter(h=>h.owned).length,TERRENOS.filter(t=>t.owned).length].join('|');
-function renderFood(){const b=$p('phAppBody'),S=SHOPS[foodShop],o=flags.order,P=foodPlaces();
- foodSig=foodKey();if(foodDest>=P.length)foodDest=0;
- let h='';
- if(foodMsg)h+='<div style="margin-bottom:9px;font-weight:700;text-align:center">'+foodMsg+'</div>';
- if(o){h+='<div style="background:#ffffff1f;border-radius:12px;padding:12px;margin-bottom:9px;text-align:center">🛵 <b>'+o.n+'</b><br>'+(dlv&&dlv.st==='wait'?'El repartidor te espera':'De camino')+(o.dn?' · '+o.dn:'')+'<br><small>Ponte delante de la moto y pulsa E.</small></div>';
-  if(o.x!==undefined)h+='<button class="phOpt" data-a="route"><span>📍 Marcar en el mapa</span></button><button class="phOpt" data-a="cancel"><span>Cancelar pedido</span><b>+€'+o.c+'</b></button>'}
- else if(!P.length)h+='<div>🏠 Para pedir necesitas una casa, un piso, un local o un terreno tuyo.</div>';
- else{h+='<div style="display:flex;gap:6px;margin-bottom:10px">'+FOOD_AT.map(k=>'<button class="phOpt" data-shop="'+k+'" style="margin:0;justify-content:center;font-size:24px'+(k===foodShop?';background:#e74c3c':'')+'">'+SHOPS[k].L+'</button>').join('')+'</div>'
-   +'<button class="phOpt" data-a="dest"><span>📍 '+P[foodDest].n+'</span><b>'+(P.length>1?'Cambiar':'Aquí')+'</b></button>'
-   +'<div style="margin-bottom:8px">Tu dinero: <b>€'+money+'</b> · Envío: €'+FOOD_FEE+'</div>';
-  if(!isOpen(foodShop))h+='<div>😴 Cerrado. Abre a las '+hrsTxt(foodShop)+'.</div>';
-  else S.items.forEach((it,i)=>h+='<button class="phOpt" data-item="'+i+'"><span>'+(ICON[it[0]]||'🍽️')+' '+it[0]+'</span><b>€'+(it[1]+FOOD_FEE)+'</b></button>')}
- b.innerHTML=h;
- const on=(q,f)=>b.querySelectorAll(q).forEach(x=>x.addEventListener('click',()=>f(x)));
- on('[data-shop]',x=>{foodShop=x.dataset.shop;foodMsg='';renderFood()});
- on('[data-item]',x=>foodOrder(+x.dataset.item));
- on('[data-a="dest"]',()=>{foodDest=(foodDest+1)%P.length;renderFood()});
- on('[data-a="route"]',()=>{foodRoute();foodMsg='📍 Ruta marcada';renderFood()});
- on('[data-a="cancel"]',()=>{const o=flags.order;if(!o)return;money+=o.c;delete flags.order;dlvLeave();foodMsg='Pedido cancelado';saveGame();renderFood()})}
-function foodRoute(){const o=flags.order;if(o&&o.x!==undefined)navPlan({x:o.x,z:o.z,name:'tu pedido'})}
-function foodOrder(i){const it=SHOPS[foodShop].items[i],p=foodPlaces()[foodDest];if(flags.order||!it||!p||!isOpen(foodShop))return;
- const c=it[1]+FOOD_FEE;if(money<c){foodMsg='❌ No tienes suficiente dinero';renderFood();return}
- if(!pay(c))return;
- flags.order={n:it[0],c,x:p.x,z:p.z,fz:p.fz,a:p.a,dn:p.n,at:Date.now()+FOOD_WAIT};foodMsg='';foodRoute();saveGame();renderFood()}
-function foodGive(){const o=flags.order;if(!o)return;delete flags.order;const v=inv[o.n]||(inv[o.n]={n:0,cat:'Comida',act:'Consumir'});v.n++;
- foodMsg='✅ '+o.n+' ya está en tu inventario';sfx.cash();toast('🛵 Pedido recibido: '+o.n+' (en tu inventario)');dlvLeave();saveGame()}
-// ---------- el repartidor ----------
-const dlvY=(x,z)=>groundH(x,z,heightAt(x,z)+1);
-// metros libres en línea recta desde el punto de entrega (para que la moto no atraviese paredes)
-function dlvClear(x,z,a){const g=dlvY(x,z);let d=1;for(;d<=35;d++){const px=x+Math.sin(a)*d,pz=z+Math.cos(a)*d;
- if(colliders.some(c=>c.on!==false&&c.y1>g+.3&&(c.y0||0)<g+1.5&&px>c.x0-.6&&px<c.x1+.6&&pz>c.z0-.6&&pz<c.z1+.6))break}return d-1}
-function dlvSpawn(o){const front=o.a!==undefined?o.a:o.fz>0?0:Math.PI;let a=front,len=-1;
- for(let i=0;i<16;i++){const q=front+(i%2?1:-1)*Math.ceil(i/2)*Math.PI/8,l=dlvClear(o.x,o.z,q);if(l>len){len=l;a=q}}
- len=Math.max(8,len);const m=carMeshMoto(0xe74c3c);if(m.userData.rider)m.userData.rider.visible=true;
- const caja=new THREE.Mesh(new THREE.BoxGeometry(.6,.5,.55),mat(0xf1c40f));caja.position.set(0,1.15,-.85);m.add(caja);scene.add(m);
- dlv={m,st:'in',d:len,len,a,x:o.x,z:o.z,it:null,t:0};dlvPlace();requestAnimationFrame(dlvStep)}
-function dlvPlace(){const x=dlv.x+Math.sin(dlv.a)*dlv.d,z=dlv.z+Math.cos(dlv.a)*dlv.d;dlv.m.position.set(x,dlvY(x,z),z);dlv.m.rotation.y=dlv.st==='out'?dlv.a:dlv.a+Math.PI}
-function dlvStep(t){if(!dlv)return;const dt=dlv.t?Math.min(.05,(t-dlv.t)/1000):0;dlv.t=t;
- if(dlv.st==='in'){dlv.d=Math.max(0,dlv.d-FOOD_SPEED*Math.min(1,.25+dlv.d/8)*dt);dlvPlace();
-  if(!dlv.d){dlv.st='wait';IA(dlv.m,'pedido');dlv.it=INTERACTS[INTERACTS.length-1];dlv.it.y=dlv.m.position.y+.8;toast('🛵 ¡El repartidor ha llegado! Pulsa E delante de la moto')}}
- else if(dlv.st==='out'){dlv.d+=FOOD_SPEED*dt;dlvPlace();if(dlv.d>=dlv.len){scene.remove(dlv.m);dlv=null;return}}
- requestAnimationFrame(dlvStep)}
-function dlvLeave(){if(!dlv)return;const i=INTERACTS.indexOf(dlv.it);if(i>=0)INTERACTS.splice(i,1);dlv.st='out';dlvPlace()}
-IDEF.pedido={txt:o=>'E: recibir pedido',act:o=>foodGive()};
-function foodTick(){const o=flags.order;if(!started||!o||dlv||Date.now()<o.at)return;
- if(o.x===undefined)foodGive();else dlvSpawn(o)} // sin destino: pedido hecho con la versión anterior
 function showApp(k){const a=APPS.find(x=>x.k===k),isChat=k==='chat',isMap=k==='map';$p('phAppT').textContent=a.e+' '+a.n;
  if(!isMap)leaveMap();
  $p('phAppBody').style.display=(isChat||isMap)?'none':'';$p('phChatHost').style.display=isChat?'flex':'none';mapHost.style.display=isMap?'flex':'none';
  if(isChat){chatPanel.style.display='flex';chatRead();setTimeout(()=>{const t=CT.tabs.get(CT.cur);if(t)t.box.scrollTop=t.box.scrollHeight;chatInput.focus()},0)}
  else{chatPanel.style.display='none';try{chatInput.blur()}catch(e){}
-  if(k==='opt')renderOpts();else if(k==='bank'){bankMsg='';renderBank()}else if(k==='food'){foodMsg='';renderFood()}else if(!isMap)$p('phAppBody').innerHTML='<p style="margin:0;opacity:.85">Próximamente.</p>'}
+  if(k==='opt')renderOpts();else if(a.render){if(a.open)a.open();a.render();a.sig=a.key()}}
  curApp=k;$p('phHome').style.display='none';$p('phApp').style.display=isMap?'none':'flex';
  if(isMap)enterMap()}
 function appOpen(k){
@@ -457,14 +377,18 @@ function phBadges(){const n=chatAl.n,men=chatTgl.classList.contains('mention');
 // el móvil pequeño se coloca justo debajo del cuadro «Mundo público» (que ahora ocupa la esquina)
 function placeMini(){const h=document.getElementById('mpHud'),tp=(h?Math.round(h.getBoundingClientRect().bottom)+8:12)+'px';mini.style.top=tp;wrap.style.setProperty('--dockTop',tp)}
 placeMini();
+// apps añadidas desde otros ficheros: {k,n,e (icono),c (color),render(),key() (si cambia se repinta),open(),tick()}
+window.phoneAdd=a=>{APPS.push(a);const g=$p('phGrid'),o=g.querySelector('[data-k="opt"]');
+ o.insertAdjacentHTML('beforebegin',`<button class="phApp" data-k="${a.k}"><i style="background:${a.c}">${a.e}</i>${a.n}</button>`);
+ o.previousElementSibling.addEventListener('click',()=>appOpen(a.k))};
+{const sc=document.createElement('script');sc.src='js/movil-apps.js';document.body.appendChild(sc)}
 // reloj del juego
 setInterval(()=>{placeMini();if(typeof tod!=='number')return;
  const h=Math.floor(tod),m=Math.floor((tod%1)*60),t=(h<10?'0':'')+h+':'+(m<10?'0':'')+m;
  $p('phMiniT').textContent=t;$p('phStT').textContent=t;$p('phClock').textContent=t;
- foodTick();
- if((phOpen||phDock)&&$p('phApp').style.display!=='none'){
-  if(curApp==='bank'&&bankKey()!==bankSig)renderBank();
-  if(curApp==='food'&&foodKey()!==foodSig)renderFood()}},500);
+ APPS.forEach(a=>{if(a.tick)a.tick()});
+ const a=APPS.find(x=>x.k===curApp);
+ if(a&&a.key&&(phOpen||phDock)&&$p('phApp').style.display!=='none'&&a.key()!==a.sig){a.render();a.sig=a.key()}},500);
 })();
 
 
