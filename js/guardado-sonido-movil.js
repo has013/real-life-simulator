@@ -1,410 +1,314 @@
 /* ===============================================================================================
-   FICHA · guardado-sonido-movil.js
-   Qué hay:          Guardado de la partida (29), sonido y radio (30), el teléfono móvil del jugador dentro del juego (31) y el arranque (32).
-   Tócalo si quieres: guardar algo nuevo en la partida, cambiar sonidos, añadir una app al móvil del juego
-   Ojo:              Si añades algo que se tenga que guardar (dinero, objetos, flags...), mira aquí saveGame/loadGame.
-   Este fichero se carga en el orden de la lista de <script> de index.html y comparte variables con todos los demás.
+   FICHA · empleados.js
+   Qué hay:          app «Empleados» del móvil: contratas bots para tu empresa y les pones tarea. Están en el mundo: van andando a la fábrica (en furgoneta si la empresa tiene una libre), cargan cajas y reponen tus sucursales. Van de uniforme: ropa y gorra blancas y el nombre de la empresa en la camiseta. Los demás jugadores ven a tus empleados y furgonetas (van dentro del mensaje «state» de multijugador.js: empMine / empRemote).
+   Tócalo si quieres: cambiar sueldos, precios, carga a pie o en furgoneta, cuándo salen o sus tareas
+   Lo carga movil-apps.js (no está en la lista de <script> de index.html).
    =============================================================================================== */
 'use strict';
-// =================================================================================================
-// 29. GUARDADO DE LA PARTIDA
-//     Guardar y cargar la partida en el navegador (localStorage): cada 30 s y al salir o cambiar de pestaña.
-// =================================================================================================
-const SAVE_KEY='rls_save',SAVE_VER=1;let noSave=false,lastPos=null;
-function gatherState(){
- if(!riding){if(inCar){const c=inCar;lastPos={x:c.x+Math.cos(c.h)*3,z:c.z-Math.sin(c.h)*3,py:c.y||0}}else lastPos={x:pl.x,z:pl.z,py:py}}
- return {v:SAVE_VER,isv:1,pets:pets.map(p=>({t:p.t,n:p.name,c:p.col,h:Math.round(p.hunger),p:Math.round(p.hap),w:Object.assign({},p.wear)})),money,loan,hunger,thirst,energy,tod,wx,pl:lastPos,
-  inv:JSON.parse(JSON.stringify(inv)),worn:Object.assign({},worn),placed:Object.assign({},placed),wh:Object.assign({},wh),flags:Object.assign({},flags),jx:Object.assign({},jx),sk:Object.assign({},skills),fh:JSON.parse(JSON.stringify(HOLD)),fd:fishDay,
-  houses:HOUSES.filter(h=>h.owned).map(h=>({x:h.x,z:h.z,m:h.mode||'own',late:h.late||0,mt:h.mort||null,lv:h.lv||0,tl:h.till||0,ty:h.ty||'',sk:Object.assign({},h.stock||{})})),
-  terrenos:TERRENOS.filter(t=>t.owned).map(t=>({id:t.id,b:bmSer(t),bz:t.biz&&t.biz.ty?{ty:t.biz.ty,lv:t.biz.lv||1,tl:Math.round(t.biz.till||0),sk:Object.assign({},t.biz.stock||{})}:null})),
-  cars:cars.filter(c=>c.owned).concat(window.empCoches?window.empCoches():[]).map(c=>({t:c.t,col:c.col,lm:c.lm||0,lt:c.lt||0,x:c.x,z:c.z,y:c.y||0,h:c.h,fuel:c.fuel}))}}
-function saveGame(){if(noSave||!started)return;
- try{const st=gatherState();st.at=Date.now();const js=JSON.stringify(st);
-  if(ACC.ok){try{localStorage.setItem(SAVE_KEY+':'+ACC.uid,js)}catch(e){} // copia en este dispositivo, por si se juega sin conexión
-   if(MP.ws&&MP.ws.readyState===1)MP.ws.send('{"type":"save","data":'+js+'}')} // la partida de la cuenta se guarda en el servidor (24.4)
-  else localStorage.setItem(SAVE_KEY,js); // sin cuenta (juego abierto como archivo): solo en este dispositivo
-  const d=new Date();$('savemsg').textContent='💾 Guardado a las '+d.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}catch(e){console.warn('No se pudo guardar',e)}}
-function loadGame(src){ // src: partida ya leída (del servidor o de este dispositivo); sin src, la de este dispositivo
- let s;if(src&&typeof src==='object')s=src;else try{s=JSON.parse(localStorage.getItem(SAVE_KEY))}catch(e){return false}
- if(!s||typeof s!=='object')return false;
- if(!s.isv){const mv=o=>{if(o&&typeof o.z==='number'&&o.z>=540)o.z+=ISLDZ};mv(s.pl);(s.houses||[]).forEach(mv);(s.cars||[]).forEach(mv)} // la isla se ha alejado: partidas guardadas antes del cambio
- try{
-  if(typeof s.money==='number')money=s.money;
-  if(s.fh&&typeof s.fh==='object'){for(const n in s.fh){const h=s.fh[n];if(h&&typeof h==='object'){const o={};FISH.forEach(f=>{const v=Number(h[f.k]);if(v>0&&isFinite(v))o[f.k]=Math.round(Math.min(v,FISHCAP)*10)/10});HOLD[n]=o}}}if(typeof s.fd==='number')fishDay=s.fd|0;
-  loan=(s.loan&&typeof s.loan.left==='number'&&typeof s.loan.n==='number'&&typeof s.loan.cuota==='number')?s.loan:null;if(typeof s.tod==='number')prevTod=s.tod;
-  if(typeof s.hunger==='number')hunger=s.hunger;
-  thirst=100;
-  if(typeof s.energy==='number')energy=s.energy;
-  if(typeof s.tod==='number')tod=s.tod;
-  if(typeof s.wx==='number')wx=s.wx;
-  Object.assign(inv,s.inv||{});Object.assign(worn,s.worn||{});Object.assign(placed,s.placed||{});{let nb=0;for(const k of Object.keys(placed)){const n=placed[k]|0;if(n>0&&Object.prototype.hasOwnProperty.call(FURN,k)){const o=inv[k]||(inv[k]={n:0,cat:'Muebles',act:'Colocar en casa'});o.n+=n;nb+=n}delete placed[k]}if(nb)setTimeout(()=>toast('🛋️ Tus '+nb+' muebles antiguos vuelven al inventario: ahora puedes colocarlos de verdad en tu terreno'),1500)}Object.assign(wh,s.wh||{});Object.assign(flags,s.flags||{});Object.assign(jx,s.jx||{});
-  if(s.sk&&typeof s.sk==='object')SKILLS.forEach(q=>{const v=Number(s.sk[q.k]);if(Number.isFinite(v)&&v>0)skills[q.k]=Math.floor(v)});
-  (s.houses||[]).forEach(o=>{let best=null,bd=3;HOUSES.forEach(h=>{const d=Math.hypot(h.x-o.x,h.z-o.z);if(d<bd){bd=d;best=h}});if(best){best.owned=true;best.mode=o.m||'own';best.late=o.late||0;best.lv=o.lv||1;best.till=o.tl||0;best.stock=Object.assign({},o.sk||{});best.ty=(best.local&&LTYPES[o.ty])?o.ty:'';if(best.ty)localIn(best,best.ty);best.mort=(o.mt&&typeof o.mt.left==='number')?o.mt:null;if(best.mode==='mort'&&!best.mort)best.mode='own';setHouseColor(best,best.local?0xf1c40f:best.mode==='rent'?0x2f7fe0:0x22aa44)}});
-  (s.terrenos||[]).forEach(o=>{const id=(o&&typeof o==='object')?o.id:o,t=TERRENOS.find(q=>q.id===id);if(t){t.setOwned(true);if(o&&o.b)bmDes(t,o.b);t.biz=null;const z=o&&o.bz;if(z&&LTYPES[z.ty])t.biz={id:100000+t.id,ty:z.ty,lv:Math.max(1,Math.min(5,Math.floor(Number(z.lv))||1)),till:Math.max(0,Number(z.tl)||0),stock:Object.assign({},z.sk||{})}}});
-  (s.cars||[]).forEach(o=>{if(!SPEC[o.t])return;spawnCar(o.t,o.col,o.x,o.z,o.h||0,'parked',{owned:true,col:o.col,fuel:o.fuel,y:o.y||0,lm:o.lm||0,lt:o.lt||0})});
-  if(s.pl){pl.x=s.pl.x;pl.z=s.pl.z;py=s.pl.py||0;vy=0;body.position.set(pl.x,py,pl.z);lastPos=s.pl}
-  (s.pets||[]).slice(0,PET_MAX).forEach(o=>{if(o&&PET_T[o.t]){const pp=addPet(o.t,petClean(o.n)||'Mascota',typeof o.c==='number'?o.c:PET_T[o.t].col[0],typeof o.h==='number'?o.h:80,typeof o.p==='number'?o.p:70);if(pp&&o.w&&typeof o.w==='object'){Object.keys(o.w).forEach(sl=>{const nm=o.w[sl];if(PET_CLOTH[nm]&&PET_CLOTH[nm].slot===sl)pp.wear[sl]=nm});petDress(pp)}}});
-  applyOutfit();
- }catch(e){console.error('Error al cargar',e);return false}
- return true}
-$('delsave').addEventListener('click',e=>{e.stopPropagation();if(!confirm('¿Seguro que quieres borrar tu partida guardada? No se puede deshacer.'))return;
- const done=()=>{try{localStorage.removeItem(SAVE_KEY);if(ACC.uid)localStorage.removeItem(SAVE_KEY+':'+ACC.uid)}catch(_){}location.reload()};
- if(!ACC.ok){noSave=true;done();return}
- if(!accSend({type:'save_delete'}))return; // con cuenta: se borra en el servidor y después en este dispositivo
- noSave=true;ACC.onDeleted=done;setTimeout(()=>{if(ACC.onDeleted){ACC.onDeleted=null;noSave=false;toast('El servidor no ha respondido: la partida no se ha borrado')}},5000)});
-if(location.protocol==='file:'&&loadGame()){$('savemsg').textContent='💾 Partida guardada cargada';toast('Partida cargada')} // online, la partida se carga al iniciar sesión (24.4)
-setInterval(saveGame,30000);
-addEventListener('beforeunload',saveGame);addEventListener('pagehide',saveGame);
-document.addEventListener('visibilitychange',()=>{if(document.hidden)saveGame()});
-document.addEventListener('pointerlockchange',()=>{if(!document.pointerLockElement)saveGame()});
-
-// =================================================================================================
-// 30. SONIDO
-//     Efectos de sonido con Web Audio y radio del coche (3 emisoras generadas).
-// =================================================================================================
-let stepPh=0;
-const sfx=(()=>{let ac=null,mg=null,nb=null,bn=null,muted=false,L=null,nextEv=0,nextCk=0,R={st:0,n:0,next:0,g:null,f:null,out:null,txt:''};try{muted=localStorage.getItem('rls_mute')==='1'}catch(e){}
- function init(){if(ac){if(ac.state==='suspended')ac.resume();return}
-  try{const A=window.AudioContext||window.webkitAudioContext;if(!A)return;ac=new A();mg=ac.createGain();mg.gain.value=muted?0:.6;mg.connect(ac.destination);
-   nb=ac.createBuffer(1,ac.sampleRate,ac.sampleRate);const d=nb.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
-   bn=ac.createBuffer(1,ac.sampleRate*4,ac.sampleRate);const b=bn.getChannelData(0);let l=0;for(let i=0;i<b.length;i++){l=(l+.02*(Math.random()*2-1))/1.02;b[i]=l*3.5}
-   buildLayers()}catch(e){ac=null}}
- const ok=()=>ac&&!muted;
- const T=(p,v,tc)=>p.setTargetAtTime(v,ac.currentTime,tc||.15);
- function loopNoise(buf,type,f,q){const s=ac.createBufferSource();s.buffer=buf;s.loop=true;const fl=ac.createBiquadFilter();fl.type=type;fl.frequency.value=f;if(q)fl.Q.value=q;const g=ac.createGain();g.gain.value=0;s.connect(fl);fl.connect(g);g.connect(mg);s.start();return{fl,g}}
- function buildLayers(){
-  // Motor: dos osciladores + filtro paso bajo
-  const o1=ac.createOscillator(),o2=ac.createOscillator(),o3=ac.createOscillator(),ef=ac.createBiquadFilter(),eg=ac.createGain();
-  o1.type='sawtooth';o2.type='square';o3.type='sawtooth';ef.type='lowpass';ef.frequency.value=400;ef.Q.value=2;eg.gain.value=0;
-  o1.frequency.value=40;o2.frequency.value=20;o3.frequency.value=41;
-  const m2=ac.createGain(),m3=ac.createGain();m2.gain.value=.5;m3.gain.value=.5;
-  o1.connect(ef);o2.connect(m2);m2.connect(ef);o3.connect(m3);m3.connect(ef);ef.connect(eg);eg.connect(mg);o1.start();o2.start();o3.start();
-  const rain=loopNoise(nb,'bandpass',3000,.5),rumble=loopNoise(bn,'lowpass',220),wind=loopNoise(bn,'bandpass',700,.7);
-  const lfo=ac.createOscillator(),lg=ac.createGain();lfo.frequency.value=.11;lg.gain.value=.012;lfo.connect(lg);lg.connect(wind.g.gain);lfo.start();
-  R.f=ac.createBiquadFilter();R.f.type='lowpass';R.f.frequency.value=9000;R.out=ac.createGain();R.out.gain.value=0;R.f.connect(R.out);R.out.connect(mg);newBus();
-  L={o1,o2,o3,ef,eg,rain,rumble,wind,jet:loopNoise(bn,'bandpass',500,.5),smooth:1}}
- // ---------- RADIO (3 emisoras generadas) ----------
- const RNAMES=['Radio apagada','📻 1 · Pop FM','📻 2 · Lo-Fi FM','📻 3 · Techno 24h'],RBPM=[0,118,76,128],RVOL=[0,.6,.9,.55],RLP=[0,9000,3200,9000];
- const mtof=m=>440*Math.pow(2,(m-69)/12);
- function newBus(){if(R.g)try{R.g.disconnect()}catch(e){}R.g=ac.createGain();R.g.gain.value=RVOL[R.st]||.6;R.g.connect(R.f)}
- function rt(t,type,f,dur,vol,o){o=o||{};const os=ac.createOscillator(),g=ac.createGain();os.type=type;os.frequency.setValueAtTime(f,t);if(o.f1)os.frequency.exponentialRampToValueAtTime(o.f1,t+dur);
-  g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(vol,t+(o.a||.005));g.gain.exponentialRampToValueAtTime(.0001,t+dur);let n=os;
-  if(o.lp){const fl=ac.createBiquadFilter();fl.type='lowpass';fl.frequency.setValueAtTime(o.lp0||o.lp,t);if(o.lp0)fl.frequency.exponentialRampToValueAtTime(o.lp,t+dur);if(o.q)fl.Q.value=o.q;os.connect(fl);n=fl}
-  n.connect(g);g.connect(R.g);os.start(t);os.stop(t+dur+.05)}
- function rn(t,dur,type,f,vol,q){const s=ac.createBufferSource();s.buffer=nb;s.loop=true;const fl=ac.createBiquadFilter();fl.type=type;fl.frequency.value=f;if(q)fl.Q.value=q;const g=ac.createGain();g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.0001,t+dur);s.connect(fl);fl.connect(g);g.connect(R.g);s.start(t,Math.random()*.5);s.stop(t+dur+.02)}
- const kick=(t,v)=>{rt(t,'sine',150,.16,v,{f1:42});rn(t,.02,'highpass',2000,v*.15)};
- const clap=(t,v)=>{for(let k=0;k<3;k++)rn(t+k*.011,.05,'bandpass',1500,v,1.2);rn(t+.03,.14,'bandpass',1300,v*.7,1)};
- const hat=(t,op,v)=>rn(t,op?.13:.04,'highpass',7000,v);
- const POPC=[[57,60,64],[53,57,60],[60,64,67],[55,59,62]],POPB=[45,41,48,43],PENT=[69,72,74,76,79];
- const LOC=[[53,57,60,64],[55,59,62,65],[52,55,59,64],[57,60,64,67]],LOB=[38,43,40,45],LPEN=[74,77,79,81,84];
- const ACID=[45,45,57,45,48,45,60,45,43,43,55,43,48,45,52,57];
- const STEPS=[null,
-  function(n,t){const i=n%16,b=Math.floor(n/16),bar=b%4,ch=POPC[bar];
-   if(i%4===0)kick(t,.8);if(i===4||i===12)clap(t,.16);if(i%2===0)hat(t,i%4===2,i%4===2?.05:.022);
-   if([0,3,6,10,12].includes(i))rt(t,'sawtooth',mtof(POPB[bar]+(i===6||i===14?12:0)),.2,.12,{lp:550});
-   if(i%2===0){const ix=[0,1,2,1,0,1,2,1][(i/2)%8];rt(t,'square',mtof(ch[ix]+12),.14,.03,{lp:2600})}
-   if(i===0)ch.forEach(m=>rt(t,'sawtooth',mtof(m),2,.018,{a:.25,lp:1000}));
-   if(i===0||i===6||i===10){const m=PENT[(b*7+i)%5];rt(t,'triangle',mtof(m),.32,.06,{lp:3500})}},
-  function(n,t0){const i=n%16,b=Math.floor(n/16),bar=b%4,t=t0+(i%2?.04:0),ch=LOC[bar];
-   if(i===0||i===10)kick(t,.55);if(i===8){rn(t,.16,'bandpass',1200,.09,.8);rt(t,'triangle',190,.1,.06,{f1:120})}
-   if(i%2===0)hat(t,false,.016+(i%4===0?.008:0));
-   if(i===0||i===8)rt(t,'sine',mtof(LOB[bar]),.5,.2);
-   if(i===0||i===10||(i===6&&b%2))ch.forEach((m,k)=>{rt(t+k*.012,'sine',mtof(m),1.2,.04,{a:.01});rt(t+k*.012,'triangle',mtof(m+12),.7,.012,{lp:2200})});
-   if(i%4===2&&((b*13+i*7)%10)<4)rt(t,'sine',mtof(LPEN[(b+i)%5]),.6,.035,{a:.02});
-   if(Math.random()<.4)rn(t+Math.random()*.19,.01,'highpass',3000,.03)},
-  function(n,t){const i=n%16,b=Math.floor(n/16),bar=b%4;
-   if(i%4===0)kick(t,.95);if(i%4===2)hat(t,true,.05);else if(i%2===1)hat(t,false,.014);
-   if(i===4||i===12)clap(t,.3);if((i===7||i===15)&&b%2)rn(t,.05,'bandpass',3500,.06,3);
-   rt(t,'sawtooth',mtof(ACID[i]),.1,i%4===0?.1:.07,{lp:180,lp0:600+1500*Math.abs(Math.sin(n/37)),q:12});
-   if(b%2===1&&(i===3||i===10)){const o=[0,0,-2,-4][bar];[57,60,64].forEach(m=>rt(t,'square',mtof(m+o),.12,.025,{lp:1800}))}}];
- function radioKey(car){if(!car)return null;if(car.t==='moto')return'🏍 La moto no tiene radio';if(!ac)init();if(!ac)return null;
-  R.st=(R.st+1)%4;R.n=0;R.next=0;newBus();R.f.frequency.value=RLP[R.st]||9000;R.txt='';
-  if(!muted){const t=ac.currentTime;noise(t,.3,'bandpass',2500,800,.14,1);tone(t,'sine',900,3200,.22,.025)}
-  return RNAMES[R.st]+(R.st?'':' ('+'C: encender)')}
- function radioStep(c,t,run){
-  const on=!!(c&&run&&R.st>0&&!muted);T(R.out.gain,on?1:0,.08);
-  if(!on){R.next=0;return}
-  if(R.next<t-.2)R.next=t+.05;const sd=60/RBPM[R.st]/4;
-  while(R.next<t+.25){STEPS[R.st](R.n,R.next);R.n++;R.next+=sd}}
- function radioHud(c,run){const e=document.getElementById('radio');if(!e)return;const show=!!(c&&run&&c.t!=='moto');e.style.display=show?'block':'none';
-  if(show){const tx=RNAMES[R.st]+(R.st?'  · C: cambiar':'  · C: encender');if(tx!==R.txt){R.txt=tx;e.textContent=tx}}}
- function chirp(t,f){const n=2+Math.floor(Math.random()*3);for(let i=0;i<n;i++){tone(t+i*.11,'sine',f*(1+Math.random()*.15),f*(1.25+Math.random()*.3),.07,.018)}}
- function update(o){
-  if(!ac||!L)return;const run=o.run&&!muted,t=ac.currentTime;
-  const sn=Math.sin((o.tod-6)/24*2*Math.PI),d=Math.min(1,Math.max(0,(sn+.15)/.5)),night=1-d;
-  const car=o.car,inside=!!car||o.indoor||o.ug;
-  // Motor
-  const c=car&&car.spec&&car.mode==='player'&&!car.spec.nf?car:null;
-  radioStep(c,t,o.run);radioHud(c,o.run);
-  if(c&&run&&c.fuel>0){
-   const mx=c.spec.max,sp=Math.min(1,Math.abs(c.v)/mx),gears=c.t==='moto'?4:5,g=Math.min(gears-1,Math.floor(sp*gears)),fr=sp*gears-g;
-   const rpm=Math.min(1,(c.v<0?.35+sp*3:.28+.62*fr+(g>0?.08*g/gears:0))+.1*o.thr);
-   const mult={hatch:1,sport:1.18,van:.82,moto:1.75}[c.t]||1,f=(38+rpm*92)*mult;
-   T(L.o1.frequency,f,.05);T(L.o2.frequency,f*.5,.05);T(L.o3.frequency,f*1.012,.05);
-   T(L.ef.frequency,260+rpm*900+o.thr*300,.08);
-   T(L.eg.gain,(.05+.085*rpm)*(.65+.35*(o.thr||sp)),.08)}
-  else if(o.boat&&run){const b=o.boat,sv=Math.min(1,Math.abs(b.v)/b.spec.max),rpm=Math.min(1,.22+.62*sv+.16*o.thr),f=24+rpm*(b.type==='lancha'?105:70);
-   T(L.o1.frequency,f,.06);T(L.o2.frequency,f*.5,.06);T(L.o3.frequency,f*1.015,.06);T(L.ef.frequency,170+rpm*650,.1);T(L.eg.gain,.04+.075*rpm,.1)}
-  else T(L.eg.gain,0,.1);
-  // Lluvia (apagada/amortiguada dentro de edificios y coche)
-  const rv=run?o.rain*(car?.07:o.indoor?.05:o.ug?0:.2):0;
-  T(L.rain.g.gain,rv,.6);T(L.rain.fl.frequency,inside?1200:3200,.3);
-  // Ambiente de ciudad
-  const cv=run?(o.ug?.02:o.indoor?.05:car?.07:.15)*(.55+.45*d)*(1-.4*o.rain):0;
-  T(L.rumble.g.gain,cv,.8);
-  T(L.wind.g.gain,run&&!inside?.025+.02*o.rain:0,1);
-  T(L.jet.g.gain,run?Math.min(.9,(o.jet||0)*.9):0,.25);T(L.jet.fl.frequency,320+(o.jet||0)*700,.3);
-  // Eventos sueltos: pájaros de día, grillos de noche, bocinas lejanas
-  if(run&&!inside&&t>nextEv){
-   nextEv=t+4+Math.random()*10;
-   if(o.rain<.3&&d>.5)chirp(t,2400+Math.random()*1200);
-   else if(Math.random()<.35&&d>.3){const f=330+Math.random()*60;tone(t,'square',f,null,.28,.012);tone(t+.02,'square',f*1.26,null,.28,.01)}}
-  if(run&&!inside&&night>.5&&o.rain<.3&&t>nextCk){nextCk=t+.9;for(let i=0;i<3;i++)tone(t+i*.12,'sine',4300,null,.05,.007)}}
-
- function noise(t0,dur,type,f0,f1,vol,q){const s=ac.createBufferSource();s.buffer=nb;s.loop=true;const f=ac.createBiquadFilter();f.type=type;f.frequency.setValueAtTime(f0,t0);if(f1)f.frequency.exponentialRampToValueAtTime(f1,t0+dur);if(q)f.Q.value=q;
-  const g=ac.createGain();g.gain.setValueAtTime(vol,t0);g.gain.exponentialRampToValueAtTime(.0001,t0+dur);s.connect(f);f.connect(g);g.connect(mg);s.start(t0,Math.random()*.5);s.stop(t0+dur+.02)}
- function tone(t0,type,f0,f1,dur,vol){const o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.setValueAtTime(f0,t0);if(f1)o.frequency.exponentialRampToValueAtTime(f1,t0+dur);
-  g.gain.setValueAtTime(vol,t0);g.gain.exponentialRampToValueAtTime(.0001,t0+dur);o.connect(g);g.connect(mg);o.start(t0);o.stop(t0+dur+.02)}
- return{init,update,radioKey,
-  isMuted:()=>muted,
-  toggle(){muted=!muted;try{localStorage.setItem('rls_mute',muted?'1':'0')}catch(e){}if(mg)mg.gain.value=muted?0:.6;return muted},
-  step(run){if(!ok())return;const t=ac.currentTime;noise(t,run?.07:.09,'lowpass',(run?900:600)*(.8+Math.random()*.4),200,run?.3:.22)},
-  door(open){if(!ok())return;const t=ac.currentTime;
-   if(open){noise(t,.04,'highpass',2500,null,.12);tone(t+.03,'triangle',70,115,.3,.05);noise(t+.03,.28,'bandpass',400,900,.1,3)}
-   else{tone(t,'sine',140,45,.16,.4);noise(t,.1,'lowpass',500,150,.3)}},
-  cash(){if(!ok())return;const t=ac.currentTime;
-   noise(t,.03,'highpass',3000,null,.16);noise(t+.02,.16,'bandpass',1500,400,.07,2);
-   tone(t+.06,'triangle',1568,null,.5,.13);tone(t+.14,'triangle',2093,null,.6,.11)}}})();
-function sndLabel(){$('sndbtn').textContent=sfx.isMuted()?'🔇 Sonido: silenciado':'🔊 Sonido: activado'}
-sndLabel();
-$('sndbtn').addEventListener('click',e=>{e.stopPropagation();sfx.init();sfx.toggle();sndLabel()});
-// calidad gráfica: Auto (baja sola si los FPS caen) / Baja / Media / Alta
-const QUAL=[{n:'Baja',pr:1,sh:0,sz:1024,r:50,tr:.35},{n:'Media',pr:1.25,sh:1,sz:1024,r:60,tr:.7},{n:'Alta',pr:1.5,sh:1,sz:2048,r:70,tr:1}];
-let qMode='auto',qi=2,qFr=0,qT=0;
-function qLabel(){$('qbtn').textContent='🎛️ Calidad: '+(qMode==='auto'?'Auto ('+QUAL[qi].n+')':QUAL[qi].n)}
-function setQ(i){const q=QUAL[i],was=ren.shadowMap.enabled;qi=i;ren.setPixelRatio(Math.min(devicePixelRatio,q.pr));ren.setSize(innerWidth,innerHeight);ren.shadowMap.enabled=!!q.sh;
- if(sun.shadow.mapSize.x!==q.sz){sun.shadow.mapSize.set(q.sz,q.sz);if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null}}
- const c=sun.shadow.camera;c.left=-q.r;c.right=q.r;c.top=q.r;c.bottom=-q.r;c.updateProjectionMatrix();
- (globalThis.QINST||[]).forEach(m=>{m.count=Math.max(1,Math.floor(m.userData.full*q.tr))});
- if(was!==ren.shadowMap.enabled)scene.traverse(o=>{if(o.material)[].concat(o.material).forEach(m=>m.needsUpdate=true)});qLabel()}
-function qMon(){if(qMode!=='auto'||!started||document.hidden||ov.style.display!=='none'){qFr=0;qT=0;return}const t=performance.now();if(!qT){qT=t;qFr=0;return}qFr++;if(t-qT>=(IS_TOUCH?3000:5000)){const f=qFr*1000/(t-qT);qFr=0;qT=t;if(f<Math.min(IS_TOUCH?40:28,fpsCap?fpsCap*.8:99)&&qi>0){setQ(qi-1);toast('Calidad bajada a '+QUAL[qi].n+' (FPS bajos)')}}}
-$('qbtn').addEventListener('click',e=>{e.stopPropagation();const o=['auto',0,1,2];qMode=o[(o.indexOf(qMode)+1)%4];try{localStorage.setItem('rls_q',String(qMode))}catch(x){}setQ(qMode==='auto'?2:qMode)});
-{let sv=null;try{sv=localStorage.getItem('rls_q')}catch(x){}qMode=sv==='0'||sv==='1'||sv==='2'?+sv:'auto';setQ(qMode==='auto'?2:qMode)}
-function toggleSound(){sfx.init();const m=sfx.toggle();sndLabel();toast(m?'🔇 Sonido silenciado':'🔊 Sonido activado')}
-addEventListener('keydown',e=>{sfx.init();if(e.code==='KeyC'&&started&&!e.repeat&&inCar){const m=sfx.radioKey(inCar);if(m)toast(m)}});
-addEventListener('pointerdown',()=>sfx.init());
-
-// =================================================================================================
-// 31. MÓVIL DEL JUGADOR
-//     Teléfono del juego (tecla M): pantalla de inicio y apps de chat, mapa y opciones. Las apps de banco, comida y taxi están en js/movil-apps.js.
-// =================================================================================================
 (function(){
-const st=document.createElement('style');
-st.textContent=`
-#phoneMini{position:fixed;top:12px;right:12px;width:54px;height:100px;box-sizing:border-box;border:3px solid #111;border-radius:12px;background:linear-gradient(165deg,#1f4fb5,#6a2fae 55%,#d94d86);box-shadow:0 0 0 1px #ffffff66,0 3px 10px #0008;z-index:35;cursor:pointer;color:#fff;font:700 13px system-ui;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:7px 0 5px;user-select:none;text-shadow:0 1px 2px #0008}
-#phoneMini:hover{transform:scale(1.06)}
-#phoneMini .pmk{font:700 10px system-ui;background:#0006;border-radius:6px;padding:1px 6px}
-#phoneMini .pmi{font-size:16px;letter-spacing:1px}
-#phoneWrap{position:fixed;inset:0;z-index:70;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.45)}
-#phone{height:min(640px,92vh);width:calc(min(640px,92vh)*.4865);aspect-ratio:9/18.5;box-sizing:border-box;border:9px solid #101114;border-radius:38px;background:#000;box-shadow:0 0 0 2px #666,0 20px 60px #000c;position:relative;overflow:hidden;color:#fff;font-family:system-ui,sans-serif;user-select:none}
-#phScreen{position:absolute;inset:0;background:linear-gradient(170deg,#1f4fb5,#6a2fae 55%,#d94d86);display:flex;flex-direction:column}
-#phNotch{position:absolute;top:0;left:50%;transform:translateX(-50%);width:34%;height:20px;background:#000;border-radius:0 0 14px 14px;z-index:2}
-#phStatus{display:flex;justify-content:space-between;align-items:center;padding:7px 18px 2px;font:600 12px system-ui}
-#phBody{flex:1;overflow:auto;padding:12px 14px;display:flex;flex-direction:column}
-#phClock{text-align:center;font:300 54px system-ui;margin:22px 0 2px;text-shadow:0 2px 8px #0006}
-#phDate{text-align:center;font-size:13px;opacity:.85;margin-bottom:30px}
-#phGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:18px 6px}
-.phApp{display:flex;flex-direction:column;align-items:center;gap:5px;cursor:pointer;background:none;border:0;color:#fff;font:600 12px system-ui;padding:0}
-.phApp i{font-style:normal;width:56px;height:56px;border-radius:15px;display:flex;align-items:center;justify-content:center;font-size:29px;box-shadow:0 3px 8px #0006;transition:transform .1s}
-.phApp:hover i{transform:scale(1.08)}
-#phApp{display:none;flex-direction:column;flex:1}
-#phAppHead{display:flex;align-items:center;gap:8px;font:700 17px system-ui;padding:6px 0 10px}
-#phBack{width:34px;height:34px;flex:none;background:#0006;border:0;color:#fff;border-radius:50%;font-size:20px;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center}#phBack:hover{background:#000a}
-#phAppBody{background:#0004;border-radius:14px;padding:14px;font-size:14px;flex:1;overflow:auto}
-.phOpt{display:flex;justify-content:space-between;align-items:center;width:100%;box-sizing:border-box;background:#ffffff1f;border:0;border-radius:12px;color:#fff;font:600 14px system-ui;padding:12px 12px;margin-bottom:9px;cursor:pointer;text-align:left}
-.phOpt select.phSel{font:600 13px system-ui;background:#2b2f36;color:#fff;border:1px solid #ffffff44;border-radius:9px;padding:6px 8px;max-width:55%;cursor:pointer}
-.phOpt:hover{background:#ffffff33}.phOpt b{font-size:12px;border-radius:10px;padding:3px 9px;background:#2ecc71;color:#06280f}.phOpt b.off{background:#c0392b;color:#fff}
-#chatToggle{display:none!important}
-#phChatHost{display:none;flex:1;min-height:0}
-#phChatHost #chatPanel{position:static;width:auto;height:auto;flex:1;border-radius:14px;box-shadow:none;border:0;background:rgba(9,18,29,.78)}
-#phChatHost #chatClose{display:none}
-#phoneMini{position:fixed}
-#phoneMini .pmb,.phBadge{display:none;position:absolute;min-width:17px;height:17px;border-radius:9px;background:#e74c3c;color:#fff;font:700 11px/17px system-ui;text-align:center;padding:0 4px;box-sizing:border-box;box-shadow:0 0 0 2px #fff}
-#phoneMini .pmb{top:-8px;right:-8px}.phBadge{top:-6px;right:-6px;font-style:normal}
-#phoneMini.unread{background:#d62c1f!important;border-color:#fff;animation:phRedBlink .8s ease-in-out infinite}
-#phoneMini.unread .pmi{font-size:22px}
-.phApp[data-k="chat"].unread i{background:#d62c1f!important;animation:phRedBlink .8s ease-in-out infinite}
-@keyframes phRedBlink{0%,100%{filter:brightness(1.15);box-shadow:0 0 0 2px #fff,0 0 16px 4px #ff3b30}50%{filter:brightness(.55);box-shadow:0 0 0 1px #fff4,0 0 4px #ff3b3055}}
-.phApp i{position:relative}
-#phScreen{z-index:1}
-#phMapLayer{display:none;position:absolute;inset:0;z-index:3;overflow:hidden;background:#222}
-#phMapLayer #mm{z-index:1}
-#phMapBack{position:absolute;top:26px;left:10px;z-index:6;width:34px;height:34px;border:0;border-radius:50%;background:#000a;color:#fff;font-size:20px;cursor:pointer}
-#phMapCtl{position:absolute;right:10px;bottom:30px;z-index:6;display:flex;flex-direction:column;gap:8px}
-#phMapCtl button{width:36px;height:36px;border:0;border-radius:50%;background:#000a;color:#fff;font-size:16px;cursor:pointer}
-#phMapCtl button:hover,#phMapBack:hover{background:#000d}
-#phMapBar{position:absolute;left:50%;bottom:8px;transform:translateX(-50%);width:90px;height:5px;border-radius:3px;background:#fffb;cursor:pointer;z-index:6}
-#phoneWrap.dock{inset:auto;top:var(--dockTop,100px);right:12px;background:none;pointer-events:none;display:block;z-index:35}
-#phoneWrap.dock #phone{transform:scale(.5);transform-origin:top right;box-shadow:0 0 0 2px #666,0 6px 20px #000a}
-#phBar{height:5px;width:90px;background:#fffb;border-radius:3px;margin:6px auto 9px;cursor:pointer;flex:none}
-`;
-document.head.appendChild(st);
-
-const mini=document.createElement('div');mini.id='phoneMini';mini.title='Móvil (tecla M)';
-mini.innerHTML='<span class="pmi">📱</span><span id="phMiniT">09:00</span><span class="pmk">M</span><em class="pmb" id="phMiniBadge" style="font-style:normal"></em>';
-document.body.appendChild(mini);
-
-const APPS=[{k:'chat',n:'Chat',e:'💬',c:'#2ecc71'},{k:'map',n:'Mapa',e:'🗺️',c:'#e67e22'},{k:'opt',n:'Opciones',e:'⚙️',c:'#7f8c8d'}];
-const wrap=document.createElement('div');wrap.id='phoneWrap';
-wrap.innerHTML=`<div id="phone"><div id="phNotch"></div><div id="phScreen">
-<div id="phStatus"><span id="phStT">09:00</span><span>📶 🔋</span></div>
-<div id="phBody">
- <div id="phHome"><div id="phClock">09:00</div><div id="phDate">Real Life Simulator</div>
-  <div id="phGrid">${APPS.map(a=>`<button class="phApp" data-k="${a.k}"><i style="background:${a.c}">${a.e}</i>${a.n}</button>`).join('')}</div></div>
- <div id="phApp"><div id="phAppHead"><button id="phBack" title="Volver (Retroceso)">←</button><span id="phAppT"></span></div><div id="phAppBody"></div><div id="phChatHost"></div></div>
-</div>
-<div id="phBar" title="Inicio"></div><div id="phMapLayer"><button id="phMapBack" title="Volver (Retroceso)">←</button><div id="phMapCtl"><button data-z="in" title="Acercar">➕</button><button data-z="out" title="Alejar">➖</button><button data-z="reset" title="Vista completa">⟲</button></div><div id="phMapBar" title="Inicio"></div></div></div></div>`;
-document.body.appendChild(wrap);
-const $p=id=>document.getElementById(id);
-['mousedown','contextmenu'].forEach(ev=>wrap.addEventListener(ev,e=>e.stopPropagation()));
-$p('phChatHost').appendChild(chatPanel);   // el chat de siempre, ahora dentro del móvil
-wrap.querySelector('.phApp[data-k="chat"] i').insertAdjacentHTML('beforeend','<em class="phBadge" id="phChatBadge"></em>');
-
-let curApp='',phOpen=false,phMap=false,phDock=false;window.phDocked=false;const mapHost=$p('phMapLayer');mapHost.insertBefore(mm,mapHost.firstChild);   // el minimapa de la esquina desaparece: el mapa vive solo en el móvil
-function showHome(){leaveMap();chatPanel.style.display='none';try{chatInput.blur()}catch(e){}$p('phHome').style.display='block';$p('phApp').style.display='none'}
-const DISTOK=()=>typeof DIST!=='undefined'&&typeof DIST.txt==='function'&&typeof DIST.sig==='function'; // distancia.js nuevo cargado
-const OPTS=[
- {n:'🎬 Tono de cine',v:()=>ren.toneMapping?'Sí':'No',on:()=>!!ren.toneMapping,f:()=>toggleCine()},
- {n:'🌗 Sombras',v:()=>ren.shadowMap.enabled?'Sí':'No',on:()=>ren.shadowMap.enabled,f:()=>toggleShadows()},
- {n:'🔊 Sonido',v:()=>sfx.isMuted()?'Silenciado':'Activado',on:()=>!sfx.isMuted(),f:()=>toggleSound()},
- {n:'🎛️ Calidad',v:()=>qMode==='auto'?'Auto ('+QUAL[qi].n+')':QUAL[qi].n,on:()=>true,f:()=>$('qbtn').click()},
- {n:'🧱 Zona visible',sel:()=>DIST.lados.map(l=>[l,l?l+' × '+l+' m':'Sin límite']),get:()=>DIST.lado,set:v=>{DIST.setLado(v);toast(DIST.lado?'Solo se dibuja un cuadrado de '+DIST.txt()+' a tu alrededor':'Se dibuja todo el mapa (puede ir más lento)')},v:()=>DISTOK()?DIST.txt():'Falta actualizar distancia.js',on:()=>DISTOK()&&DIST.lado>0,f:()=>{toast('Sube también la versión nueva de js/distancia.js')}},
- {n:'🎞️ Límite de FPS',v:()=>fpsCap?fpsCap+' FPS':'Sin límite',on:()=>true,f:()=>{const o=[0,30,45,60];fpsCap=o[(o.indexOf(fpsCap)+1)%o.length];try{localStorage.setItem('rls_fps',String(fpsCap))}catch(e){}toast(fpsCap?'Límite: '+fpsCap+' FPS (más estable)':'Sin límite de FPS')}}
-];
-function renderOpts(){const b=$p('phAppBody');b.innerHTML='';
- OPTS.forEach(o=>{
-  if(o.sel&&DISTOK()){ // fila con desplegable (no se repinta al abrirlo)
-   const r=document.createElement('div');r.className='phOpt';r.style.cursor='default';
-   r.innerHTML='<span>'+o.n+'</span><select class="phSel">'+o.sel().map(x=>'<option value="'+x[0]+'"'+(x[0]===o.get()?' selected':'')+'>'+x[1]+'</option>').join('')+'</select>';
-   const s=r.querySelector('select');
-   s.addEventListener('change',()=>{o.set(+s.value);renderOpts()});
-   ['keydown','keyup','click','mousedown'].forEach(ev=>s.addEventListener(ev,e=>e.stopPropagation()));
-   b.appendChild(r);return}
-  const r=document.createElement('button');r.className='phOpt';
-  r.innerHTML='<span>'+o.n+'</span><b class="'+(o.on()?'on':'off')+'">'+o.v()+'</b>';
-  r.addEventListener('click',()=>{o.f();renderOpts()});b.appendChild(r)})}
-function showApp(k){const a=APPS.find(x=>x.k===k),isChat=k==='chat',isMap=k==='map';$p('phAppT').textContent=a.e+' '+a.n;
- if(!isMap)leaveMap();
- $p('phAppBody').style.display=(isChat||isMap)?'none':'';$p('phChatHost').style.display=isChat?'flex':'none';mapHost.style.display=isMap?'flex':'none';
- if(isChat){chatPanel.style.display='flex';chatRead();setTimeout(()=>{const t=CT.tabs.get(CT.cur);if(t)t.box.scrollTop=t.box.scrollHeight;chatInput.focus()},0)}
- else{chatPanel.style.display='none';try{chatInput.blur()}catch(e){}
-  if(k==='opt')renderOpts();else if(a.render){if(a.open)a.open();a.render();a.sig=a.key()}}
- curApp=k;$p('phHome').style.display='none';$p('phApp').style.display=isMap?'none':'flex';
- if(isMap)enterMap()}
-function appOpen(k){
- if(k==='chat')showApp('chat')
- else if(k==='map')showApp('map')
- else showApp(k)}
-function openPhone(){
- if(phOpen)return;
- if(!phDock&&(big||!playing()))return;
- const wasDock=phDock;
- phOpen=true;phDock=false;window.phDocked=false;wrap.classList.remove('dock');mini.style.display='';
- for(const c in K)K[c]=false;
- dlgOpen=true;try{document.exitPointerLock()}catch(e){}
- if(!wasDock)showHome();
- wrap.style.display='flex';
- if(wasDock&&chatPanel.style.display==='flex')setTimeout(()=>{try{chatInput.focus()}catch(e){}},0)}
-// M con una app abierta: el móvil se queda pequeño (acoplado) con la app abierta; desde el inicio se cierra del todo
-function shrinkPhone(){
- if(!phOpen)return;
- if($p('phHome').style.display!=='none'){closePhone();return}
- phOpen=false;phDock=true;window.phDocked=true;
- for(const c in MKP)delete MKP[c];
- try{chatInput.blur()}catch(e){}
- placeMini();wrap.classList.add('dock');wrap.style.display='block';mini.style.display='none';
- dlgOpen=false;try{ren.domElement.requestPointerLock()}catch(e){}}
-function closePhone(){
- if(!phOpen&&!phDock)return;leaveMap();phOpen=false;phDock=false;window.phDocked=false;
- wrap.classList.remove('dock');mini.style.display='';wrap.style.display='none';chatPanel.style.display='none';try{chatInput.blur()}catch(e){}
- dlgOpen=false;try{ren.domElement.requestPointerLock()}catch(e){}}
-
-mini.addEventListener('click',e=>{e.stopPropagation();openPhone()});
-wrap.addEventListener('click',e=>{if(e.target===wrap&&phOpen)shrinkPhone()});
-$p('phBack').addEventListener('click',showHome);
-$p('phBar').addEventListener('click',showHome);
-wrap.querySelectorAll('.phApp').forEach(b=>b.addEventListener('click',()=>appOpen(b.dataset.k)));
-
-// M abre/cierra el móvil (en fase captura, antes que el resto de teclas)
-addEventListener('keydown',e=>{
- const a=document.activeElement;
- if(a&&(a.tagName==='INPUT'||a.tagName==='TEXTAREA'||a.tagName==='SELECT'||a.isContentEditable))return;
- if(e.code==='KeyM'){
-  if(e.repeat){e.stopImmediatePropagation();e.preventDefault();return}
-  if(phOpen){shrinkPhone()}
-  else if(phDock){openPhone()}              // acoplado: M lo vuelve a poner grande
-  else if(started&&ov.style.display==='none'&&!dlgOpen){openPhone()}
-  else return;
-  e.stopImmediatePropagation();e.preventDefault();return}
- if(phOpen&&e.code==='Backspace'&&$p('phHome').style.display==='none'){
-  if(!e.repeat)showHome();
-  e.stopImmediatePropagation();e.preventDefault();return}
- if(phOpen&&phMap){
-  let h=true;
-  if(e.code.indexOf('Arrow')===0)MKP[e.code]=true;
-  else if(e.key==='+'||e.key==='='||e.code==='NumpadAdd')mapZoom(1.25);
-  else if(e.key==='-'||e.code==='NumpadSubtract')mapZoom(.8);
-  else if(e.key==='0'||e.code==='Numpad0'){mz=1;mox=moz=0}
-  else h=false;
-  if(h){e.stopImmediatePropagation();e.preventDefault();return}}
- if(phOpen&&e.code==='KeyP'){
-  if(!e.repeat){if(chatPanel.style.display==='flex')closePhone();else showApp('chat')}
-  e.stopImmediatePropagation();e.preventDefault();return}
- if(phOpen){
-  if(e.code==='Escape')closePhone();
-  e.stopImmediatePropagation();e.preventDefault()}
-},true);
-
-// mapa: pantalla completa del móvil
-function sizeMap(){mm.width=Math.max(150,mapHost.clientWidth);mm.height=Math.max(150,mapHost.clientHeight);
- const S=mm.style;S.position='absolute';S.left='0';S.top='0';S.right='auto';S.transform='none';S.width='100%';S.height='100%';S.border='0';S.borderRadius='0';S.display='block'}
-function enterMap(){if(phMap)return;phMap=true;if(!big)toggleMap();mapHost.style.display='flex';sizeMap();mz=2;mox=moz=0}
-function leaveMap(){if(!phMap)return;phMap=false;if(big)toggleMap();mapHost.style.display='none'}
-window.phoneMap=function(){if(phMap)return;if(!phOpen)openPhone();if(phOpen)showApp('map')};
-$p('phMapBack').addEventListener('click',showHome);$p('phMapBar').addEventListener('click',showHome);
-$p('phMapCtl').addEventListener('click',e=>{const z=e.target.dataset&&e.target.dataset.z;if(!z)return;
- if(z==='in')mapZoom(1.25);else if(z==='out')mapZoom(.8);else{mz=1;mox=moz=0}});
-// chat: lo usa chatOpen() (tecla P, comando de admin, etc.)
-window.phoneChat=function(open){
- if(open){if(!phOpen)openPhone();if(phOpen)showApp('chat')}
- else if((phOpen||phDock)&&chatPanel.style.display==='flex')closePhone()};
-// contador de mensajes sin leer en el móvil pequeño y en el icono del chat
-function phBadges(){const n=chatAl.n,men=chatTgl.classList.contains('mention');
- [$p('phMiniBadge'),$p('phChatBadge')].forEach(b=>{b.textContent=n>9?'9+':n;b.style.display=n?'block':'none';b.style.background=men?'#e67e22':'#e74c3c'});
- mini.classList.toggle('unread',n>0);
- const mi=mini.querySelector('.pmi');if(mi)mi.textContent=n>0?'💬':'📱';
- const ca=wrap.querySelector('.phApp[data-k="chat"]');if(ca)ca.classList.toggle('unread',n>0)}
-{const _cu=chatUnreadUi;chatUnreadUi=function(m){_cu(m);phBadges()}}
-// el móvil pequeño se coloca justo debajo del cuadro «Mundo público» (que ahora ocupa la esquina)
-function placeMini(){const h=document.getElementById('mpHud'),tp=(h?Math.round(h.getBoundingClientRect().bottom)+8:12)+'px';mini.style.top=tp;wrap.style.setProperty('--dockTop',tp)}
-placeMini();
-// apps añadidas desde otros ficheros: {k,n,e (icono),c (color),render(),key() (si cambia se repinta),open(),tick()}
-window.phoneAdd=a=>{APPS.push(a);const g=$p('phGrid'),o=g.querySelector('[data-k="opt"]');
- o.insertAdjacentHTML('beforebegin',`<button class="phApp" data-k="${a.k}"><i style="background:${a.c}">${a.e}</i>${a.n}</button>`);
- o.previousElementSibling.addEventListener('click',()=>appOpen(a.k))};
-{const sc=document.createElement('script');sc.src='js/movil-apps.js';document.body.appendChild(sc)}
-// reloj del juego
-setInterval(()=>{placeMini();if(typeof tod!=='number')return;
- const h=Math.floor(tod),m=Math.floor((tod%1)*60),t=(h<10?'0':'')+h+':'+(m<10?'0':'')+m;
- $p('phMiniT').textContent=t;$p('phStT').textContent=t;$p('phClock').textContent=t;
- APPS.forEach(a=>{if(a.tick)a.tick()});
- const a=APPS.find(x=>x.k===curApp);
- if(a&&a.key&&(phOpen||phDock)&&$p('phApp').style.display!=='none'&&a.key()!==a.sig){a.render();a.sig=a.key()}},500);
+// ---------- ajustes ----------
+const EMP_ALTA=300,EMP_SUELDO=80,EMP_MAX=5;   // € por contratar, € al día, máximo de empleados
+const EMP_CARGA=40,EMP_CARGA_FURGO=150;       // unidades por viaje: a pie y en furgoneta
+const EMP_BAJO=.5,EMP_VEL=14,EMP_ACERA=3;      // sale cuando algo baja del 50 %, velocidad en furgoneta, metros que anda a la derecha del centro de la calle
+const EMP_ESPERA=3,EMP_SINRUTA=30,EMP_PIE=3.2; // segundos en el mostrador, segundos de viaje sin carretera (a pie, el doble) y velocidad andando
+const EMP_PASO=2.2;                              // metros que avanza en un ciclo de piernas (para que los pies no resbalen)
+const EMP_FURGO=0xf4f4f4,EMP_LETRA='#1f4e9c';  // color de todas las furgonetas y del nombre de la empresa
+const EMP_BLANCO=0xf4f4f4,EMP_ZAPA=0xdcdcdc;      // uniforme: camiseta, pantalón y gorra blancos (y zapatillas casi blancas)
+const NOMBRES=['Lucía','Marcos','Nerea','Iván','Sara','Hugo','Carla','Diego','Elena','Pablo'],COLS=[0x2f7fe0,0x27ae60,0x8e44ad,0xe67e22,0x16a085];
+const RT={}; // lo que no se guarda (muñeco, furgoneta, viaje), por id de empleado
+let empMsg='';const PAUSA={}; // segundos de espera tras un viaje en el que no llegó para comprar nada
+const esc=s=>sucEsc(s);
+// empresa con sus campos de empleados
+function emp(){const E=gesMig();if(!E)return null;E.emp=E.emp||[];E.cta=E.cta||0;return E}
+function mov(E,txt,c){E.cta+=c;E.mov=[[new Date().toLocaleDateString('es-ES'),txt,c]].concat(E.mov||[]).slice(0,8)}
+// ---------- tiendas y fábricas ----------
+// sucursales con un negocio que necesita mercancía
+function tiendas(){const E=emp(),L=[];if(!E)return L;
+ E.s.forEach(s=>{const q=s.t==='l'?HOUSES[s.id]:TERRENOS.find(r=>r.id===s.id);if(!q||!q.owned)return;const h=s.t==='l'?q:q.biz;if(!h||!PRODS[h.ty])return;
+  const T=LTYPES[h.ty];L.push({k:s.t+':'+s.id,h,n:T.i+' '+nomProp(s.t,s.id,'',s.t==='l'?'Local ('+q.x+', '+q.z+')':'Terreno nº '+q.id),x:s.t==='l'?q.door.x:q.x,z:s.t==='l'?q.door.z:q.z+q.d/2+2})});
+ return L}
+const fabKey=ty=>Object.keys(FACT).find(k=>FACT[k].includes(ty));
+const fabPos=k=>{const w=WORKERS.find(q=>q.key===k);return w&&w.sp?{x:w.sp.x,z:w.sp.z}:PLACES.find(p=>p.key===k)||null};
+const falta=h=>PRODS[h.ty].some(q=>((h.stock&&h.stock[q[0]])||0)<stCap(h)*EMP_BAJO);
+// ---------- comprar en la fábrica (paga la cuenta de la empresa; lo que sobra del pack queda en tu almacén) ----------
+function comprar(E,h,max){h.stock=h.stock||{};const carga={};let hueco=max,gasto=0;
+ const P=PRODS[h.ty].slice().sort((a,b)=>(h.stock[a[0]]||0)-(h.stock[b[0]]||0));
+ for(const q of P){let u=Math.min(hueco,stCap(h)-(h.stock[q[0]]||0));if(u<=0)continue;
+  if(h.ty==='pan'){const r=REC[q[0]];let hecho=0;
+   while(u>0){const n=Math.min(10,u),need={};let c=0;
+    Object.keys(r).forEach(k=>{need[k]=Math.ceil(r[k]*n/10);const packs=Math.ceil(Math.max(0,need[k]-(wh['i:'+k]||0))/10);need['$'+k]=packs;c+=packs*Math.round(ING.find(i=>i[0]===k)[1]*10)});
+    if(c>E.cta-gasto)break;gasto+=c;
+    Object.keys(r).forEach(k=>wh['i:'+k]=(wh['i:'+k]||0)+need['$'+k]*10-need[k]);hecho+=n;u-=n}
+   u=hecho}
+  else{const alm=Math.min(u,wh[q[0]]||0),precio=Math.round(q[1]*10),packs=Math.min(Math.ceil((u-alm)/10),Math.floor((E.cta-gasto)/precio));
+   gasto+=packs*precio;u=Math.min(u,alm+packs*10);const sobra=(wh[q[0]]||0)+packs*10-u;if(sobra>0||wh[q[0]])wh[q[0]]=sobra}
+  if(u>0){carga[q[0]]=u;hueco-=u}}
+ if(gasto)mov(E,'Compra en fábrica',-gasto);
+ return Object.keys(carga).length?carga:null}
+// deja la carga en la tienda; lo que no quepa vuelve al almacén
+function descargar(e){const t=tiendas().find(q=>q.k===e.dest),c=e.carga||{};
+ for(const n in c){let u=c[n];if(t&&PRODS[t.h.ty].some(q=>q[0]===n)){t.h.stock=t.h.stock||{};const cabe=Math.max(0,Math.min(u,stCap(t.h)-(t.h.stock[n]||0)));t.h.stock[n]=(t.h.stock[n]||0)+cabe;u-=cabe}
+  if(u>0&&!PRODS.pan.some(q=>q[0]===n))wh[n]=(wh[n]||0)+u}
+ if(t)toast('👷 '+e.n+' ha repuesto '+t.n);
+ delete e.carga;delete e.dest}
+// ---------- sitios ----------
+// puerta (fuera) y un punto dentro de un local o terreno tuyo; null si ya no lo es
+function sitio(t,id){const q=t==='l'?HOUSES[id]:TERRENOS.find(r=>r.id===id);if(!q||!q.owned)return null;
+ if(t==='t')return{k:t+':'+id,x:q.x,z:q.z+q.d/2+1.5,fz:1,dentro:null};const fz=q.door.fz||1;
+ return{k:t+':'+id,x:q.door.x,z:q.door.z+fz*1.6,fz,dentro:{x:q.door.x,z:q.door.z-fz*1.2}}}
+const deClave=k=>{const [t,id]=(k||'').split(':');return id===undefined?null:sitio(t,+id)};
+// dónde espera: descansando en la sede; con tarea, en la puerta de su tienda
+function casa(E,e,ult){const sede=E.sede?sitio(E.sede.t,E.sede.id):null,L=tiendas(),pri=L[0]?deClave(L[0].k):null;
+ if(!e.task)return sede||pri;if(e.task!=='all')return deClave(e.task)||sede||pri;return deClave(ult)||pri||sede}
+// camino a pie desde la furgoneta hasta el mostrador de la fábrica (entrando por su puerta)
+function caminoFab(k){const f=fabPos(k),d=DOORS.find(q=>q.shop===k&&q.x!==undefined),L=[];
+ if(d){const fz=d.fz||1;L.push({x:d.x,z:d.z+fz*1.5},{x:d.x,z:d.z-fz*1.5})}L.push({x:f.x,z:f.z+1.2});return L}
+const suelo=(x,z,y)=>groundH(x,z,(y===undefined?heightAt(x,z):y)+.8);
+// ---------- modelos: furgoneta cerrada con el nombre, muñeco con su nombre y caja ----------
+const TEX={};
+function rotulo(txt,fondo,letra){const k=txt+fondo+letra;if(TEX[k])return TEX[k];const c=document.createElement('canvas');c.width=512;c.height=128;const g=c.getContext('2d');
+ if(fondo){g.fillStyle=fondo;g.fillRect(0,0,512,128)}g.fillStyle=letra;g.textAlign='center';g.textBaseline='middle';
+ let f=76;do{g.font='bold '+f+'px sans-serif';f-=4}while(g.measureText(txt).width>490&&f>20);g.fillText(txt,256,66);return TEX[k]=new THREE.CanvasTexture(c)}
+function pieza(g,w,h,d,col,x,y,z){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat(col));m.position.set(x,y,z);g.add(m);return m}
+// los tres letreros (lados y detrás) del modelo T ('transporte' o 'van')
+function letreros(T,nombre){const L=new THREE.Group(),q=CARY[T],x=SPEC[T].w/2*q.cwf+.012,zr=q.ct[0][0]-.012,m=new THREE.MeshBasicMaterial({map:rotulo(nombre,'',EMP_LETRA),transparent:true}),
+  R=T==='transporte'?[[x,-1.2,Math.PI/2,3,.75,1.6],[-x,-1.2,-Math.PI/2,3,.75,1.6],[0,zr,Math.PI,1.7,.45,1.55]]:[[x,-1.05,Math.PI/2,2.4,.5,1.46],[-x,-1.05,-Math.PI/2,2.4,.5,1.46],[0,zr,Math.PI,1.5,.38,1.38]]; // [x, z, giro, ancho, alto, y] de cada letrero
+ R.forEach(a=>{const p=new THREE.Mesh(new THREE.PlaneGeometry(a[3],a[4]),m);p.position.set(a[0],a[5],a[1]);p.rotation.y=a[2];L.add(p)});
+ return L}
+// las Furgos de transporte que has comprado son de la empresa
+const misFurgos=()=>cars.filter(c=>c.owned&&c.t==='transporte').concat(enUso());
+// mientras un empleado la usa, tu furgo sale de «cars» (no la puedes conducir) y es su furgoneta (r.c, r.v)
+const enUso=()=>Object.values(RT).filter(r=>r.c).map(r=>r.c);
+window.empCoches=enUso; // guardado-sonido-movil.js las guarda junto al resto de tus coches
+const furgoLibre=h=>cars.filter(c=>c.owned&&c.t==='transporte'&&c!==inCar).sort((a,b)=>Math.hypot(a.x-h.x,a.z-h.z)-Math.hypot(b.x-h.x,b.z-h.z))[0];
+function tomar(r,c){cars.splice(cars.indexOf(c),1);c.v=0;const b=c.m.userData.beams;if(b)b.visible=false;r.c=c;r.v=c.m;r.vx=c.x;r.vz=c.z;r.vy=c.y||0;r.vh=c.h}
+function soltar(r){if(!r.c)return;cars.push(r.c);r.c=r.v=null}
+function rotularMias(E){if(typeof CARY==='undefined'||!CARY.transporte)return;
+ misFurgos().forEach(c=>{if(c.empRot&&c.empRot.parent===c.m&&c.empNom===E.n)return;
+  if(c.empRot&&c.empRot.parent)c.empRot.parent.remove(c.empRot);
+  c.empRot=letreros('transporte',E.n);c.empNom=E.n;c.m.add(c.empRot)})}
+function furgo(nombre){
+ const T=typeof carMeshY==='function'&&typeof CARY!=='undefined'?(CARY.transporte&&SPEC.transporte?'transporte':(CARY.van&&SPEC.van?'van':null)):null;
+ if(T){ // la Furgo de transporte del concesionario (si coches.js es antiguo, la Califurnia): blanca y cerrada (sin cristales detrás)
+  const g=carMeshY(T,EMP_FURGO,{ex:['closed']});g.add(letreros(T,nombre));
+  return g}
+ const g=new THREE.Group(); // (modelo de reserva, por si coches.js no estuviera)
+ pieza(g,2,1.75,3.3,EMP_FURGO,0,1.42,-.75);            // caja cerrada, sin ventanas
+ pieza(g,1.96,1.05,1.5,EMP_FURGO,0,1.07,1.65);          // morro
+ pieza(g,1.94,.6,.8,EMP_FURGO,0,1.89,1.3);              // techo de la cabina
+ pieza(g,1.7,.5,.04,0x223344,0,1.85,1.72);              // parabrisas
+ pieza(g,2.04,.22,.2,0x333333,0,.6,2.4);pieza(g,2.04,.22,.2,0x333333,0,.6,-2.4);
+ [-.65,.65].forEach(x=>{pieza(g,.34,.18,.05,0xfff3b0,x,1.15,2.41);pieza(g,.2,.3,.05,0xcc2222,x*1.35,1,-2.42)});
+ [-.92,.92].forEach(x=>[1.6,-1.5].forEach(z=>{const r=new THREE.Mesh(new THREE.CylinderGeometry(.43,.43,.3,14),mat(0x1c1c1c));r.rotation.z=Math.PI/2;r.position.set(x,.43,z);g.add(r)}));
+ const m=new THREE.MeshBasicMaterial({map:rotulo(nombre,'',EMP_LETRA),transparent:true});
+ [[1.006,-.75,Math.PI/2,3,.75],[-1.006,-.75,-Math.PI/2,3,.75],[0,-2.406,Math.PI,1.8,.45]].forEach(a=>{const p=new THREE.Mesh(new THREE.PlaneGeometry(a[3],a[4]),m);p.position.set(a[0],1.55,a[1]);p.rotation.y=a[2];g.add(p)});
+ return g}
+// uniforme: el nombre de la empresa, curvado sobre el pecho de la camiseta (mismo rótulo que las furgonetas)
+function uniforme(g,nombre,fem){const up=g.userData.P&&g.userData.P.up;if(!up||!nombre)return;
+ const sh=fem?.185:.21,wst=fem?.145:.165,rad=y=>wst+(sh-wst)*((y-.02)/.56)+.004,   // radio del torso a la altura y (como en person())
+  L=.3/rad(.48),geo=new THREE.CylinderGeometry(rad(.52),rad(.44),.075,12,1,true,-L/2,L),  // trozo de cilindro de unos 30 × 7,5 cm
+  m=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({map:rotulo(nombre,'',EMP_LETRA),transparent:true}));
+ m.scale.z=.58;m.position.y=.48;up.add(m)}   // .58 = lo aplastado que está el torso de person() por delante y por detrás
+function muneco(e,empresa){const i=NOMBRES.indexOf(e.n),fem=i>=0?i%2===0:e.id%2===1; // los nombres de NOMBRES alternan mujer/hombre
+ const g=person(EMP_BLANCO,{noIdle:1,fem,top:{s:'tee',c:EMP_BLANCO},pants:EMP_BLANCO,shoe:EMP_ZAPA,head:{s:'cap',c:EMP_BLANCO}}); // noIdle: si no, el juego le pone las piernas quietas cada fotograma
+ uniforme(g,empresa,fem);
+ const s=new THREE.Sprite(new THREE.SpriteMaterial({map:rotulo(e.n,'rgba(0,0,0,.55)','#fff')}));s.scale.set(1.2,.3,1);s.position.set(0,2.25,0);g.add(s);
+ const caja=new THREE.Mesh(new THREE.BoxGeometry(.55,.4,.4),mat(0xb9874f));caja.position.set(0,1.05,.42);caja.visible=false;g.add(caja);g.userData.caja=caja;return g}
+// ---------- cada empleado en el mundo ----------
+function quitar(id){const r=RT[id];if(!r)return;soltar(r);scene.remove(r.p);const i=INTERACTS.indexOf(r.it);if(i>=0)INTERACTS.splice(i,1);delete RT[id]}
+function crear(E,e,h){const r=RT[e.id]={fase:'libre',home:h,i:Math.max(0,E.emp.indexOf(e)),p:muneco(e,E.n),v:null,c:null,ph:0,cam:[]};
+ scene.add(r.p);IDEF['empl'+e.id]={txt:()=>'E: hablar con '+e.n,act:()=>charla(e)};IA(r.p,'empl'+e.id);r.it=INTERACTS[INTERACTS.length-1];
+ ponerCasa(r,h);return r}
+function charla(e){openDlg();dlg.innerHTML='<h2>👷 '+esc(e.n)+'</h2><p>Mi tarea: <b>'+esc(tareaTxt(e))+'</b></p><p>Ahora: '+esc(e.st||'Descansando')+(e.debe?'<br>Se me deben €'+e.debe:'')+'</p><p><small>Mi tarea se cambia en la app Empleados.</small></p><div><button onclick="closeDlg()" style="background:#666">Salir</button></div>'}
+// persona a pie: la coloca, o la esconde si va al volante
+function poner(r,x,z,h){r.x=x;r.z=z;r.y=suelo(x,z,r.y);r.p.position.set(x,r.y,z);if(h!==undefined)r.p.rotation.y=h}
+function ver(r,si){r.p.visible=si;if(!si){r.it.x=r.it.z=1e9}}
+// punto de la carretera a «s» metros del principio
+function enRuta(P,s){for(let i=0;i<P.length-1;i++){const a=P[i],b=P[i+1],l=Math.hypot(b[0]-a[0],b[1]-a[1]);
+  if(s<=l||i===P.length-2){const f=l?Math.max(0,Math.min(1,s/l)):0;return{x:a[0]+(b[0]-a[0])*f,z:a[1]+(b[1]-a[1])*f,h:Math.atan2(b[0]-a[0],b[1]-a[1])}}s-=l}}
+const largo=P=>P.reduce((n,p,i)=>i?n+Math.hypot(p[0]-P[i-1][0],p[1]-P[i-1][1]):0,0);
+function ruta(a,b){try{navInit();const m=NAVC.road,s=navSnap(m,a.x,a.z,60),t=navSnap(m,b.x,b.z,60);if(s<0||t<0)return null;const p=navAStar(m,s,t);
+  if(!p)return null;const pts=navSimp(p.map(navXZ),2.5);return pts.length>1?pts:null}catch(_){return null}}
+function aparcar(r,s){const q=enRuta(r.pts,s);r.s=s;r.vx=q.x;r.vz=q.z;r.vh=q.h;r.vy=suelo(q.x,q.z,r.vy);if(!r.c)return;r.v.position.set(q.x,r.vy,q.z);r.v.rotation.y=q.h;r.v.visible=true;const c=r.c;c.x=q.x;c.z=q.z;c.y=r.vy;c.h=q.h}
+// la ruta de «h» a la fábrica; s0 y s1 son donde aparca la furgoneta en cada punta (una detrás de otra)
+function preparar(r,h,fk){r.fk=fk;r.pts=ruta(h,fabPos(fk));r.vy=undefined;if(r.pts){r.len=largo(r.pts);r.s0=Math.min(r.len/3,3+r.i*7);r.s1=Math.max(r.len/2,r.len-3-r.i*7)}}
+function ponerCasa(r,h){soltar(r);r.home=h;r.y=undefined;ver(r,true);poner(r,h.x+(r.i%2?1:-1)*(.6+Math.floor(r.i/2)*.9),h.z,h.fz>0?0:Math.PI)}
+const puerta=r=>({x:r.vx+Math.cos(r.vh)*1.7,z:r.vz-Math.sin(r.vh)*1.7}); // junto a la puerta de la furgoneta
+// ---------- buscar el camino a pie (rodea paredes y entra por las puertas) ----------
+// puertas que un empleado puede abrir: las de tiendas y fábricas y las de tus locales
+const suya=d=>!!d.shop||HOUSES.some(h=>h.door===d&&h.owned&&h.local);
+let CAMF=0,CAMU=-1; // CAMF: número de fotograma; CAMU: último fotograma en que se buscó un camino (solo una búsqueda por fotograma)
+function camino(x0,z0,x1,z1,y){const C=.5,R=.25,libres=new Set(),limite=performance.now()+25; // si tarda más de 25 ms se rinde y va en línea recta (así nunca se queda pillado el juego)
+ DOORS.forEach(d=>{if(suya(d)){libres.add(d.col);libres.add(d.col2)}});
+ for(const M of[10,30]){const ax=Math.min(x0,x1)-M,az=Math.min(z0,z1)-M,W=Math.ceil((Math.abs(x1-x0)+2*M)/C),H=Math.ceil((Math.abs(z1-z0)+2*M)/C),n=W*H;if(n>90000)break;
+  const tapa=new Uint8Array(n),marca=(a,b,c,d,f)=>{for(let j=Math.max(0,Math.ceil((b-az)/C-.5));j<=Math.min(H-1,Math.floor((d-az)/C-.5));j++)for(let i=Math.max(0,Math.ceil((a-ax)/C-.5));i<=Math.min(W-1,Math.floor((c-ax)/C-.5));i++)if(!f||f(ax+(i+.5)*C,az+(j+.5)*C))tapa[j*W+i]=1};
+  let nc=0;for(const o of colliders){if((++nc&255)===0&&performance.now()>limite)return[{x:x1,z:z1}];if(o.on&&!o.car&&!libres.has(o)&&(o.y0||0)<y+1.5&&o.y1>y+.35)marca(o.x0-R,o.z0-R,o.x1+R,o.z1+R)}
+  Object.values(RT).forEach(r=>{if(!r.v||!r.v.visible||r.vx===undefined)return;const si=Math.sin(r.v.rotation.y),co=Math.cos(r.v.rotation.y);
+   marca(r.vx-3.3,r.vz-3.3,r.vx+3.3,r.vz+3.3,(x,z)=>Math.abs((x-r.vx)*co-(z-r.vz)*si)<1.25&&Math.abs((x-r.vx)*si+(z-r.vz)*co)<2.95)});
+  const cel=(x,z)=>Math.max(0,Math.min(H-1,Math.floor((z-az)/C)))*W+Math.max(0,Math.min(W-1,Math.floor((x-ax)/C))),px=k=>ax+(k%W+.5)*C,pz=k=>az+((k/W|0)+.5)*C;
+  const libre=k=>!tapa[k]||(px(k)-x0)**2+(pz(k)-z0)**2<.49,ini=cel(x0,z0),fin=cel(x1,z1),coste=new Float32Array(n).fill(1e9),de=new Int32Array(n).fill(-1),falta=k=>Math.hypot(px(k)-x1,pz(k)-z1);
+  const Q=[[0,ini]],meter=(f,k)=>{let i=Q.push([f,k])-1;while(i){const p=(i-1)>>1;if(Q[p][0]<=f)break;Q[i]=Q[p];i=p}Q[i]=[f,k]},
+   sacar1=()=>{const top=Q[0],u=Q.pop();if(Q.length){let i=0;for(;;){let h=2*i+1;if(h>=Q.length)break;if(h+1<Q.length&&Q[h+1][0]<Q[h][0])h++;if(Q[h][0]>=u[0])break;Q[i]=Q[h];i=h}Q[i]=u}return top[1]};
+  coste[ini]=0;let mejor=ini,vuelta=0,cerr=new Uint8Array(n);
+  while(Q.length){if((++vuelta&1023)===0&&performance.now()>limite)return[{x:x1,z:z1}];const k=sacar1();if(cerr[k])continue;cerr[k]=1;if(falta(k)<falta(mejor))mejor=k;if(k===fin){mejor=k;break}const i=k%W,j=k/W|0;
+   for(let dj=-1;dj<=1;dj++)for(let di=-1;di<=1;di++){const a=i+di,b=j+dj;if((!di&&!dj)||a<0||b<0||a>=W||b>=H)continue;const q=b*W+a;if(!libre(q)||(di&&dj&&(!libre(j*W+a)||!libre(b*W+i))))continue;
+    const c=coste[k]+C*(di&&dj?1.414:1);if(c<coste[q]){coste[q]=c;de[q]=k;meter(c+falta(q),q)}}}
+  if(falta(mejor)>2.5){if(performance.now()>limite)return[{x:x1,z:z1}];continue} // no se llega: probar rodeando más lejos
+  const P=[];for(let k=mejor;k>=0;k=de[k])P.unshift({x:px(k),z:pz(k)});P[0]={x:x0,z:z0};if(mejor===fin&&!tapa[fin])P[P.length-1]={x:x1,z:z1};
+  // quitar puntos intermedios cuando se ve en línea recta
+  const recto=(a,b)=>{const m=Math.ceil(Math.hypot(b.x-a.x,b.z-a.z)/.15);for(let t=1;t<=m;t++)if(!libre(cel(a.x+(b.x-a.x)*t/m,a.z+(b.z-a.z)*t/m)))return false;return true};
+  const S=[];for(let i=0;i<P.length-1;){let j=P.length-1;while(j>i+1&&!recto(P[i],P[j]))j--;S.push(P[j]);i=j}
+  return S}
+ return null}
+// andar por una lista de puntos; true al llegar
+function andar(r,dt){let q=r.cam[0];
+ if(q&&!q.ok){if(CAMU===CAMF)return false; // ya se buscó un camino en este fotograma: espera al siguiente
+  CAMU=CAMF;r.cam.shift();const P=camino(r.x,r.z,q.x,q.z,r.y);
+  if(P)r.cam=P.map(p=>({x:p.x,z:p.z,ok:true})).concat(r.cam);else poner(r,q.x,q.z); // sin camino posible: aparece allí en vez de atravesar la pared
+  q=r.cam[0]}
+ if(!q){r.mov=0;animPerson(r.p,r.ph,0,dt);return true}
+ const dx=q.x-r.x,dz=q.z-r.z,d=Math.hypot(dx,dz),v=EMP_PIE*dt;
+ if(d<=v){poner(r,q.x,q.z);r.cam.shift()}else{r.ph+=v*Math.PI*2/EMP_PASO;poner(r,r.x+dx/d*v,r.z+dz/d*v,Math.atan2(dx,dz));r.mov=1;animPerson(r.p,r.ph,1,dt)}
+ return false}
+// al volante: avanza la furgoneta hasta «fin» metros (sin carretera, espera un rato); true al llegar
+function conducir(r,fin,dt){if(!r.pts){r.t-=dt;return r.t<=0}
+ const d=fin-r.s,v=EMP_VEL*dt,llega=Math.abs(d)<=v;aparcar(r,llega?fin:r.s+Math.sign(d)*v);if(d<0&&r.c)r.c.h=r.v.rotation.y=r.vh+Math.PI;return llega}
+function bajar(r,destino){ver(r,true);if(r.pts){const p=puerta(r);r.y=undefined;poner(r,p.x,p.z)}else{const q=destino[destino.length-1];r.y=undefined;poner(r,q.x,q.z)}r.cam=destino.slice()}
+const caja=(r,si)=>r.p.userData.caja.visible=si;
+// ---------- puertas: se abren al llegar el empleado y se cierran al alejarse ----------
+const ABRIERTAS=new Set();
+function puertas(){const R=Object.values(RT).filter(r=>r.p.visible),cerca=(d,m)=>R.some(r=>Math.hypot(d.x-r.x,d.z-r.z)<m);
+ DOORS.forEach(d=>{if(d.x!==undefined&&!d.open&&suya(d)&&cerca(d,2.4)){d.open=true;if(d.col)d.col.on=false;if(d.col2)d.col2.on=false;ABRIERTAS.add(d)}});
+ ABRIERTAS.forEach(d=>{if(!cerca(d,3)){d.open=false;if(d.col)d.col.on=true;if(d.col2)d.col2.on=true;ABRIERTAS.delete(d)}})}
+// ---------- las furgonetas no se atraviesan (ni a pie ni conduciendo) ----------
+function sacar(o,v,h,m){const s=Math.sin(h),c=Math.cos(h),dx=o.x-v.x,dz=o.z-v.z;let lx=dx*c-dz*s,lz=dx*s+dz*c;const W=1.05+m,L=2.75+m;
+ if(Math.abs(lx)>=W||Math.abs(lz)>=L)return;
+ if(W-Math.abs(lx)<L-Math.abs(lz))lx=lx<0?-W:W;else lz=lz<0?-L:L;
+ o.x=v.x+lx*c+lz*s;o.z=v.z-lx*s+lz*c}
+function choques(){if(pax)return;Object.values(RT).forEach(r=>{if(!r.v||!r.v.visible||r.vx===undefined)return;const v={x:r.vx,z:r.vz},h=r.v.rotation.y;
+ if(inCar)sacar(inCar,v,h,1.1);else if(Math.abs(py-r.vy)<2)sacar(pl,v,h,.45)})}
+// ---------- furgonetas libres y viaje a pie ----------
+// la ruta por carretera, desplazada hacia el lado derecho según se avanza
+function acera(P){const N=[];for(let i=0;i<P.length-1;i++){const dx=P[i+1][0]-P[i][0],dz=P[i+1][1]-P[i][1],l=Math.hypot(dx,dz)||1;N.push([-dz/l,dx/l])}
+ return P.map((p,i)=>{const a=N[i-1]||N[i],b=N[i]||a,k=EMP_ACERA/Math.max(.5,1+a[0]*b[0]+a[1]*b[1]);return{x:p[0]+(a[0]+b[0])*k,z:p[1]+(a[1]+b[1])*k,ok:true}})}
+// hasta el principio de la calle busca camino (rodea paredes); luego sigue la calle
+const porCalle=P=>{const L=acera(P);L[0].ok=false;return L};
+const irAPie=r=>r.cam=porCalle(r.pts).concat(caminoFab(r.fk));
+// de la fábrica a la tienda (r.home); con carga, entra hasta dentro
+function volverAPie(e,r){const h=r.home,L=caminoFab(r.fk).slice(0,-1).reverse().concat(porCalle(r.pts.slice().reverse()),{x:h.x,z:h.z});
+ if(e.carga&&h.dentro)L.push(h.dentro);r.cam=L;r.fase='mete';caja(r,!!e.carga);e.st=e.carga?'Vuelve andando con la mercancía':'Vuelve andando de vacío'}
+// ---------- lo que hace cada empleado ----------
+function buscar(E,e,r){
+ if(!e.task)return void(e.st='Descansando');
+ if(e.debe)return void(e.st='Sin cobrar: mete dinero en la cuenta');
+ const L=tiendas().filter(t=>e.task==='all'||t.k===e.task);
+ if(!L.length)return void(e.st='No tiene ninguna tienda que reponer');
+ const t=L.find(q=>falta(q.h)&&!E.emp.some(o=>o!==e&&o.dest===q.k));
+ if(!t)return void(e.st='Esperando: las tiendas tienen género');
+ const k=fabKey(t.h.ty);if(!k||!fabPos(k))return void(e.st='No encuentra la fábrica');
+ if(!isOpen(k))return void(e.st='La fábrica está cerrada (abre a las '+hrsTxt(k)+')');
+ if(E.cta<=0)return void(e.st='No hay dinero en la cuenta');
+ const h=deClave(t.k);e.dest=t.k;
+ const c=furgoLibre(r),P=c&&ruta(c,fabPos(k)); // tu furgo, desde donde la dejaste (si no hay carretera cerca, va andando)
+ if(P){e.furgo=1;r.pie=false;r.home=h;tomar(r,c);r.fk=k;r.pts=[[c.x,c.z]].concat(P);r.len=largo(r.pts);r.s=r.s0=0;r.s1=r.len;
+  r.cam=[puerta(r)];r.fase='subir';e.st='Va a por tu furgo';return}
+ delete e.furgo;
+ preparar(r,r.home,k);r.pie=!!r.pts; // sale andando desde donde está
+ if(r.pie){irAPie(r);r.fase='entra';e.st='Va andando a la fábrica'}
+ else{if(r.home.k!==h.k)ponerCasa(r,h);r.cam=[];r.fase='subir';e.st='Sale hacia la fábrica'}}
+function paso(E,e,dt){let r=RT[e.id];
+ if(!r){const h=e.carga?deClave(e.dest):casa(E,e);
+  if(e.carga){const t=tiendas().find(q=>q.k===e.dest),k=t&&fabKey(t.h.ty);if(!h||!k||!fabPos(k)){delete e.furgo;return descargar(e)}
+   r=crear(E,e,h);const c=e.furgo&&furgoLibre(h);if(c)tomar(r,c);else delete e.furgo;preparar(r,h,k);r.pie=!e.furgo&&!!r.pts;
+   if(r.pie){const c=caminoFab(k).pop();r.y=undefined;poner(r,c.x,c.z);volverAPie(e,r)}
+   else{if(e.furgo&&r.pts)aparcar(r,r.s1);r.t=EMP_SINRUTA*(e.furgo?1:2);r.fase='vuelta';ver(r,false)}}
+  else{delete e.dest;delete e.furgo;if(!h)return void(e.st='Sin sitio donde esperar (monta una sede o una sucursal)');r=crear(E,e,h)}}
+ r.mov=0; // lo pone a 1 «andar» si se mueve (se envía a los demás jugadores)
+ if(r.p.visible){r.it.x=r.x;r.it.y=r.y+.8;r.it.z=r.z}
+ switch(r.fase){
+  case'libre':{andar(r,dt);const h=casa(E,e,r.home.k);if(!h)return quitar(e.id);if(h.k!==r.home.k)ponerCasa(r,h);
+   if(PAUSA[e.id]>0){PAUSA[e.id]-=dt;return}buscar(E,e,r);return}
+  case'subir':if(andar(r,dt)){ver(r,false);r.t=EMP_SINRUTA*(e.furgo?1:2);r.fase='ida';e.st='Va a la fábrica'}return;
+  case'ida':if(conducir(r,r.s1,dt)){bajar(r,caminoFab(r.fk));r.fase='entra';e.st='Entra en la fábrica'}return;
+  case'entra':if(andar(r,dt)){r.t=EMP_ESPERA;r.fase='compra';e.st='Comprando en la fábrica'}return;
+  case'compra':{r.t-=dt;if(r.t>0)return;const t=tiendas().find(q=>q.k===e.dest),c=t&&isOpen(r.fk)?comprar(E,t.h,e.furgo?EMP_CARGA_FURGO:EMP_CARGA):null;
+   if(c){e.carga=c;caja(r,true);saveGame()}else{PAUSA[e.id]=60;delete e.dest}
+   if(r.pie){const h=c&&deClave(e.dest);if(h)r.home=h;preparar(r,r.home,r.fk);if(r.pts)return volverAPie(e,r)}
+   const ida=caminoFab(r.fk).slice(0,-1).reverse();r.cam=r.pts?ida.concat(puerta(r)):ida;r.fase='sale';caja(r,!!c);e.st=c?(e.furgo?'Lleva la mercancía a la furgoneta':'Sale con la mercancía'):'No pudo comprar';return}
+  case'sale':if(andar(r,dt)){if(r.c){preparar(r,r.home,r.fk);if(r.pts)r.s=r.s1}ver(r,false);caja(r,false);r.t=EMP_SINRUTA*(e.furgo?1:2);r.fase='vuelta';e.st=e.carga?'Vuelve con la mercancía':'Vuelve de vacío'}return;
+  case'vuelta':{e.st=e.carga?'Vuelve con la mercancía':'Vuelve de vacío';if(!conducir(r,r.s0,dt))return;
+   const h=r.home,fin={x:h.x,z:h.z};bajar(r,e.carga?(h.dentro?[fin,h.dentro]:[fin]):[fin]);soltar(r); // la furgo se queda aparcada junto a la tienda
+  caja(r,!!e.carga);r.fase=e.carga?'mete':'sitio';e.st=e.carga?'Metiendo las cajas en la tienda':'Vuelve a la puerta';return}
+  case'mete':if(andar(r,dt)){const c=e.carga;if(c){descargar(e);saveGame()}else delete e.dest;caja(r,false);r.cam=[{x:r.home.x,z:r.home.z}];r.fase='sitio';e.st=c?'Tienda repuesta':'Ha vuelto de vacío'}return;
+  case'sitio':if(andar(r,dt)){delete e.furgo;ponerCasa(r,r.home);r.fase='libre'}}}
+// sueldos: se apuntan al cambiar de día y se pagan en cuanto haya saldo
+function sueldos(E){const antes=E.hora;E.hora=tod;
+ if(antes!==undefined&&tod<antes-6)E.emp.forEach(e=>e.debe=(e.debe||0)+EMP_SUELDO);
+ E.emp.forEach(e=>{if(e.debe&&E.cta>=e.debe){mov(E,'Sueldo de '+e.n,-e.debe);e.debe=0;saveGame()}})}
+// ---------- que los demás jugadores los vean ----------
+// Lo que envío: solo lo que está en el mundo (quien descansa dentro del local o va al volante no sale). multijugador.js lo mete en cada mensaje "state".
+// Formato: {n:empresa, l:[[id,nombre,x,y,z,giro,anda,caja]], v:[[id,x,y,z,giro]]} (l = empleados a pie, v = furgonetas)
+const r1=x=>Math.round(x*10)/10,r2=x=>Math.round(x*100)/100;
+window.empMine=function(){const E=started&&emp();if(!E||!E.emp.length)return null;const l=[],v=[];
+ E.emp.forEach(e=>{const r=RT[e.id];if(!r)return;
+  if(r.p.visible)l.push([e.id,e.n,r1(r.x),r1(r.y||0),r1(r.z),r2(r.p.rotation.y),r.mov?1:0,r.p.userData.caja.visible?1:0]);
+  if(r.v&&r.v.visible)v.push([e.id,r1(r.v.position.x),r1(r.v.position.y),r1(r.v.position.z),r2(r.v.rotation.y)])});
+ return l.length||v.length?{n:E.n,l,v}:null};
+// Lo que recibo: muñecos y furgonetas de otros jugadores (solo para mirar: sin E, sin choques). Clave: «p:jugador:empleado» o «v:jugador:empleado»
+const REM=new Map(),num=x=>Number(x)||0;
+function remQuita(k){const o=REM.get(k);if(!o)return;MP.remoteRoot.remove(o.g);mpDispose(o.g);REM.delete(k)}
+window.empRemoteClear=pid=>{for(const k of [...REM.keys()])if(k.split(':')[1]===pid)remQuita(k)};
+window.empRemote=function(pid,d){const vistos=new Set(),emp=d&&typeof d==='object'&&typeof d.n==='string'?d:null;
+ if(emp){
+  const pon=(k,huella,crea,x,y,z,h,extra)=>{vistos.add(k);let o=REM.get(k);
+   if(o&&o.huella!==huella){remQuita(k);o=null}
+   if(!o){const g=crea();g.position.set(x,y,z);g.rotation.y=h;MP.remoteRoot.add(g);o=REM.set(k,{g,huella,ph:0}).get(k)}
+   o.tx=x;o.ty=y;o.tz=z;o.th=h;o.w=0;o.c=0;if(extra)extra(o)};
+  (Array.isArray(emp.l)?emp.l.slice(0,5):[]).forEach(a=>{if(!Array.isArray(a))return;const id=Math.floor(num(a[0])),n=String(a[1]||'').slice(0,14);
+   pon('p:'+pid+':'+id,n+'|'+emp.n,()=>muneco({id,n},emp.n),num(a[2]),num(a[3]),num(a[4]),num(a[5]),o=>{o.w=a[6]?1:0;o.g.userData.caja.visible=!!a[7]})});
+  (Array.isArray(emp.v)?emp.v.slice(0,5):[]).forEach(a=>{if(!Array.isArray(a))return;const id=Math.floor(num(a[0]));
+   pon('v:'+pid+':'+id,emp.n,()=>furgo(emp.n),num(a[1]),num(a[2]),num(a[3]),num(a[4]))})}
+ for(const k of [...REM.keys()]){const q=k.split(':');if(q[1]===pid&&!vistos.has(k))remQuita(k)}};
+// cada fotograma: los acerca poco a poco a la última posición recibida y anima las piernas de los que andan
+function remotos(dt){if(!REM.size)return;const k=1-Math.exp(-dt*9);
+ REM.forEach(o=>{const g=o.g,dx=o.tx-g.position.x,dz=o.tz-g.position.z;
+  if(Math.hypot(dx,dz)>10){g.position.set(o.tx,o.ty,o.tz);g.rotation.y=o.th}
+  else{g.position.x+=dx*k;g.position.z+=dz*k;g.position.y+=(o.ty-g.position.y)*k;
+   const da=((o.th-g.rotation.y+Math.PI)%(Math.PI*2)+Math.PI*2)%(Math.PI*2)-Math.PI;g.rotation.y+=da*k}
+  if(g.userData.caja){if(o.w)o.ph+=EMP_PIE*dt*Math.PI*2/EMP_PASO;animPerson(g,o.ph,o.w,dt)}})}
+let ult=0;
+function bucle(now){const dt=ult?Math.min(.05,(now-ult)/1000):0;ult=now;CAMF++;
+ remotos(dt);
+ if(started){const E=emp();if(E){rotularMias(E);sueldos(E);E.emp.forEach(e=>paso(E,e,dt));puertas();choques()}}
+ requestAnimationFrame(bucle)}
+requestAnimationFrame(bucle);
+// ---------- la app ----------
+const tareaTxt=e=>!e.task?'Descansar':e.task==='all'?'Reponer todas mis tiendas':'Reponer '+((tiendas().find(t=>t.k===e.task)||{}).n||'(tienda que ya no está)');
+window.empTarea=tareaTxt; // la Gestoría lo usa para enseñar los empleados
+function contratar(){const E=emp();if(!E||E.emp.length>=EMP_MAX)return;
+ if(E.cta<EMP_ALTA){empMsg='❌ La cuenta de la empresa necesita €'+EMP_ALTA+' (ingresa dinero en Gestoría)';render();return}
+ const id=E.emp.reduce((m,e)=>Math.max(m,e.id),0)+1,n=NOMBRES.find(x=>!E.emp.some(e=>e.n===x))||'Empleado '+id;
+ mov(E,'Alta de '+n,-EMP_ALTA);E.emp.push({id,n,task:''});phFoldAbrir('e'+id);empMsg='✅ Has contratado a '+n+'. Ponle una tarea.';sfx.cash();saveGame();render()}
+function cambiar(id){const E=emp(),e=E&&E.emp.find(q=>q.id===id);if(!e)return;delete PAUSA[id];
+ const op=['','all'].concat(tiendas().map(t=>t.k));e.task=op[(op.indexOf(e.task)+1)%op.length];
+ if(!e.carga){quitar(id);delete e.dest;delete e.furgo}empMsg='';saveGame();render()}
+function despedir(id){const E=emp(),e=E&&E.emp.find(q=>q.id===id);if(!e)return;
+ if(!confirm('¿Despedir a '+e.n+'?'+(e.debe?' Se le pagará lo que se le debe si hay saldo.':'')))return;
+ if(e.debe&&E.cta>=e.debe)mov(E,'Finiquito de '+e.n,-e.debe);
+ for(const n in e.carga||{})if(!PRODS.pan.some(q=>q[0]===n))wh[n]=(wh[n]||0)+e.carga[n];
+ quitar(id);E.emp.splice(E.emp.indexOf(e),1);empMsg='Has despedido a '+e.n;saveGame();render()}
+const box=h=>'<div style="background:#ffffff1f;border-radius:12px;padding:12px;margin-bottom:9px;text-align:center">'+h+'</div>';
+function render(){const b=document.getElementById('phAppBody'),E=emp();
+ if(!E){b.innerHTML=box('👷 Primero crea tu empresa en la app <b>Gestoría</b>.');return}
+ let h=box('<small>Cuenta de la empresa</small><div style="font:700 26px system-ui">€'+E.cta+'</div><small>Sueldo: €'+EMP_SUELDO+' al día por empleado'+(misFurgos().length?'<br>Furgonetas: '+misFurgos().length:'<br>Sin furgonetas: van andando ('+EMP_CARGA+' uds por viaje)')+'</small>');
+ if(empMsg)h+='<div style="margin-bottom:9px;font-weight:700;text-align:center">'+empMsg+'</div>';
+ if(!tiendas().length)h+=box('Aún no tienes tiendas que reponer.<br><small>Convierte un local o terreno en sucursal y monta un negocio.</small>');
+ E.emp.forEach(e=>{h+=phFold('e'+e.id,'👷 '+esc(e.n),box('<small>'+esc(e.st||'Descansando')+(e.debe?' · se le deben €'+e.debe:'')+'</small>')
+  +'<button class="phOpt" data-task="'+e.id+'"><span>📋 '+tareaTxt(e)+'</span><b>Cambiar</b></button><button class="phOpt" data-fire="'+e.id+'"><span>Despedir</span><b class="off">✕</b></button>')});
+ h+=E.emp.length<EMP_MAX?'<button class="phOpt" data-hire="1" style="background:#27ae60"><span>➕ Contratar empleado</span><b>€'+EMP_ALTA+'</b></button>':box('Has llegado al máximo de '+EMP_MAX+' empleados.');
+ b.innerHTML=h;phFoldOn(b);
+ const on=(q,f)=>b.querySelectorAll(q).forEach(x=>x.addEventListener('click',()=>f(x)));
+ on('[data-hire]',contratar);on('[data-task]',x=>cambiar(+x.dataset.task));on('[data-fire]',x=>despedir(+x.dataset.fire))}
+const key=()=>{const E=emp();return E?[nomVer,E.cta,misFurgos().length,tiendas().length,E.emp.map(e=>e.id+e.task+e.st+(e.debe||0)).join()].join('|'):'n'};
+phoneAdd({k:'emp',n:'Empleados',e:'👷',c:'#2e8b57',render,key,open:()=>{empMsg=''}});
 })();
-
-
-// =================================================================================================
-// 32. ARRANQUE
-//     Empieza el bucle principal (al final, cuando ya está todo definido).
-// =================================================================================================
-loop();
