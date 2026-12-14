@@ -275,6 +275,7 @@ function signE(text,x,y,z,w,fz,col,emp,est){
  m.position.set(x,y,z+fz*.3);if(fz<0)m.rotation.y=Math.PI;scene.add(m)}
 // Interior del local comercial: vacío al comprarlo; al elegir negocio se monta según el tipo (se reconstruye al mejorar)
 function localIn(h,t){const q=h.inner;if(!q)return;
+ if(LTYPES[t]&&typeof locQuita==='function')locQuita(h); // el negocio trae sus muebles: los que puso el dueño vuelven al inventario
  const rm=(ms,cs,is)=>{ms.forEach(m=>{scene.remove(m);if(m.geometry)m.geometry.dispose()});const C=new Set(cs),I=new Set(is);
   for(let i=colliders.length-1;i>=0;i--)if(C.has(colliders[i]))colliders.splice(i,1);for(let i=INTERACTS.length-1;i>=0;i--)if(I.has(INTERACTS[i])||I.has(INTERACTS[i].m))INTERACTS.splice(i,1)};
  if(!h.lcl)rm(q.meshes,q.cols,q.meshes);else rm(h.lcl.m,h.lcl.c,h.lcl.i);
@@ -314,4 +315,43 @@ function localIn(h,t){const q=h.inner;if(!q)return;
   P(wx,wl,0x2255aa);
   const sp=[[-2,1],[2,2.5],[-2,3.3],[2,0],[-2,-.8]];for(let i=0;i<Math.min(lv+1,5);i++)P(sp[i][0],Math.min(sp[i][1],L-.8),pick([0xd9473a,0x3a9ad9,0xe0b020,0x4aa35a,0x888888]));
   signE(cfg.n||T.n,cx,G+3,cz+fz*q.d/2,5,fz,T.c,emp,cfg.e)}
- h.lcl={m:scene.children.slice(s0),c:colliders.slice(c0),i:INTERACTS.slice(i0)}}
+ h.lcl={m:scene.children.slice(s0),c:colliders.slice(c0),i:INTERACTS.slice(i0),t:T?t:''}}
+
+// =================================================================================================
+// LOCALES VACÍOS + MODO MUEBLES (vista desde arriba, igual que en los terrenos)
+// Los locales en venta (LOCAL_IDS de edificios.js) no traen muebles. Junto a la puerta, por dentro, hay un cuadro de reformas
+// (IA 'locmue'): con la E y siendo el dueño se abre el editor de construccion.js con SOLO la herramienta de muebles y borrar.
+// El local se trata como un «terreno de mentira» (h.lt) del tamaño del interior; los muebles salen del inventario y se guardan en
+// flags.locMue={idCasa:datos} (los mismos datos que bmSer/bmDes de construccion.js). Solo los ve su dueño (no pasa por server.js).
+// =================================================================================================
+const LOC={on:false,pl:null,cp0:null};
+// cuadro de reformas pegado a la pared de la entrada (al lado derecho de la puerta). Se llama desde house() (edificios.js) solo para los locales
+function locPanel(px,cz,fz,w,d,id){
+ const x=px+2.25,z=cz+fz*(d/2-.24),B=(dx,y,dz,sx,sy,sz,c)=>box(x+dx,G+y,z+fz*dz,sx,sy,sz,c,false);
+ const m=B(0,.95,0,1,1.2,.08,0x2a4d7a);B(0,1.05,-.05,.84,1,.02,0xe8f0fa);
+ B(-.22,1.55,-.065,.3,.12,.02,0x8b5a2b);B(.15,1.5,-.065,.36,.2,.02,0x3b6ea5);B(-.15,1.15,-.065,.5,.28,.02,0x7a3f30);B(.28,1.12,-.065,.2,.2,.02,0x4aa35a);
+ B(0,.8,-.06,.9,.06,.02,0xd4af37); // rótulo dorado
+ m.userData.hid=id;IA(m,'locmue')}
+IDEF.locmue={txt:o=>'E: amueblar tu local · vista desde arriba',act:o=>locEdit(HOUSES[o.m.userData.hid])};
+function locEdit(h){
+ if(!h||!h.owned){toast('🔒 Solo el dueño del local puede amueblarlo');return}
+ if(h.lcl&&h.lcl.t){toast('🏪 Este local ya tiene un negocio montado: sus muebles vienen puestos');return}
+ if(typeof bmEnter!=='function'){toast('Falta actualizar construccion.js');return}
+ bmEnter(locT(h))}
+// «terreno de mentira» con la rejilla de 3 m dentro del local (centrado, w×d del interior). by = altura del suelo del local (los muebles se apoyan en by+.14)
+function locT(h){if(h.lt)return h.lt;const q=h.inner;h.lt={id:'L'+h.id,local:h,owned:true,x:q.cx,z:q.cz,w:q.w,d:q.d,by:G-.09};bmData(h.lt);return h.lt}
+// guarda los muebles del local en la partida (flags se guarda solo)
+function locSave(t){const h=t.local,o=bmSer(t);flags.locMue=flags.locMue||{};if(o)flags.locMue[h.id]=o;else delete flags.locMue[h.id];h._lsrc=o||null}
+// el dueño monta un negocio: sus muebles vuelven al inventario
+function locQuita(h){const t=h.lt;if(!t||!t.b||!t.b.m.size)return;if(typeof BM!=='undefined'&&BM.on&&BM.t===t)bmExit();bmFReturn(t);bmRebuild(t);locSave(t);toast('🛋️ Los muebles que habías puesto vuelven a tu inventario')}
+// mientras amueblas se corta todo lo que hay por encima de 3 m (techo, plantas de arriba, tejado) con un plano de corte; al salir se quita
+function locClip(on){if(on===LOC.on)return;LOC.on=on;document.body.classList.toggle('bmloc',on);
+ if(on){LOC.cp0=ren.clippingPlanes;LOC.pl=LOC.pl||new THREE.Plane(new THREE.Vector3(0,-1,0),G+3.09);ren.clippingPlanes=[LOC.pl]}else ren.clippingPlanes=LOC.cp0||[]}
+// cada segundo: pone o quita los muebles de tus locales según flags.locMue (así también salen al cargar la partida)
+function locTick(){if(typeof flags==='undefined'||!flags||typeof bmDes!=='function'||typeof HOUSES==='undefined')return;
+ const d=flags.locMue||{};
+ for(const h of HOUSES){if(!h.local||!h.inner)continue;const s=(h.owned&&!(h.lcl&&h.lcl.t)&&d[h.id])||null;if((h._lsrc||null)===s)continue;
+  if(typeof BM!=='undefined'&&BM.on&&BM.t===h.lt)continue; // no toques lo que estás editando
+  h._lsrc=s;const t=locT(h);t.b=null;bmData(t);if(s)bmDes(t,s);else bmRebuild(t)}}
+setInterval(locTick,1000);
+document.head.appendChild(Object.assign(document.createElement('style'),{textContent:'body.bmloc #bmLvs,body.bmloc #bmBz,body.bmloc #bmTools button[data-w],body.bmloc #bmTools button[data-s]{display:none!important}'}));
