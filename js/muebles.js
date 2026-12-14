@@ -241,11 +241,11 @@ function hairIn(F,L,w,cl){for(let i=0;i<(w>20?6:4)*3*2;i++)cl();
  [2.4,4.2].forEach(l=>IA(F(5.8,0,l,.6,.5,.6,0xc2185b,false),'sit'));F(6.9,0,3.3,.5,.5,.9,0x6b4a2b,true);
  F(0,2.55,-L+.05,6,.5,.05,0xec407a,false);F(-3.3,0,L-1.2,.8,1.2,.8,0x4a8a5a,true);hairExtras(F,L,w)}
 // Interior de tienda para los locales comerciales: quita los muebles de casa y monta una tienda
-const LTYPES={super:{n:'SUPERMERCADO',i:'🛒',c:'#27ae60',m:1.15,fl:0xe9e9e4,d:'Pasillos con productos, neveras y caja.'},
- bar:{n:'BAR',i:'🍺',c:'#a0522d',m:1.1,fl:0x8a6a48,d:'Barra con taburetes, botellas, mesas y gramola.'},
- ropa:{n:'BOUTIQUE',i:'👕',c:'#8a2be2',m:1,fl:0xdcd4e4,d:'Percheros, maniquíes, probadores y espejo.'},
- muebles:{n:'MUEBLES',i:'🛋️',c:'#2980b9',m:1.2,fl:0xcdb892,d:'Sofás, camas, mesas y armarios de exposición.'},
- pan:{n:'PANADERÍA',i:'🥖',c:'#d68910',m:.95,fl:0xe8d3a8,d:'Horno, vitrina de pan y mesitas.'}};
+const LTYPES={super:{n:'SUPERMERCADO',i:'🛒',c:'#27ae60',m:1.15,fl:0xe9e9e4,d:'Local vacío: lo amueblas tú (estanterías, neveras, caja…).'},
+ bar:{n:'BAR',i:'🍺',c:'#a0522d',m:1.1,fl:0x8a6a48,d:'Local vacío: lo amueblas tú (barra, taburetes, mesas…).'},
+ ropa:{n:'BOUTIQUE',i:'👕',c:'#8a2be2',m:1,fl:0xdcd4e4,d:'Local vacío: lo amueblas tú (percheros, espejos, mostrador…).'},
+ muebles:{n:'MUEBLES',i:'🛋️',c:'#2980b9',m:1.2,fl:0xcdb892,d:'Local vacío: lo amueblas tú (sofás, camas, mesas, armarios…).'},
+ pan:{n:'PANADERÍA',i:'🥖',c:'#d68910',m:.95,fl:0xe8d3a8,d:'Local vacío: lo amueblas tú (vitrinas, mostrador, mesitas…).'}};
 // Letrero de un local propio: a doble resolución y, si el local es sucursal de una empresa (emp), con su nombre en una etiqueta pequeña abajo a la derecha.
 // est = adornos elegidos por el jugador (nombres.js): c color · s diseño · f letra · i dibujo · x,y letras movidas (píxeles del lienzo de 512×128). Sin nada, sale liso como siempre.
 const LET_F={normal:'sans-serif',elegante:'Georgia,serif',maquina:'"Courier New",monospace',fuerte:'Impact,"Arial Black",sans-serif',divertida:'"Comic Sans MS","Comic Neue",cursive'};
@@ -273,49 +273,17 @@ function signCanvas(text,col,emp,est){const c=document.createElement('canvas');c
 function signE(text,x,y,z,w,fz,col,emp,est){
  const m=new THREE.Mesh(new THREE.PlaneGeometry(w,w/4),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(signCanvas(text,col,emp,est))}));
  m.position.set(x,y,z+fz*.3);if(fz<0)m.rotation.y=Math.PI;scene.add(m)}
-// Interior del local comercial: vacío al comprarlo; al elegir negocio se monta según el tipo (se reconstruye al mejorar)
+// Interior del local comercial: sigue vacío al elegir negocio (solo cambia el color del suelo y sale el letrero); los muebles los pone el dueño con el modo muebles (locEdit, abajo)
 function localIn(h,t){const q=h.inner;if(!q)return;
- if(LTYPES[t]&&typeof locQuita==='function')locQuita(h); // el negocio trae sus muebles: los que puso el dueño vuelven al inventario
  const rm=(ms,cs,is)=>{ms.forEach(m=>{scene.remove(m);if(m.geometry)m.geometry.dispose()});const C=new Set(cs),I=new Set(is);
   for(let i=colliders.length-1;i>=0;i--)if(C.has(colliders[i]))colliders.splice(i,1);for(let i=INTERACTS.length-1;i>=0;i--)if(I.has(INTERACTS[i])||I.has(INTERACTS[i].m))INTERACTS.splice(i,1)};
  if(!h.lcl)rm(q.meshes,q.cols,q.meshes);else rm(h.lcl.m,h.lcl.c,h.lcl.i);
- const s0=scene.children.length,c0=colliders.length,i0=INTERACTS.length,T=LTYPES[t]||null,lv=h.lv||1,emp=typeof sucEmp==='function'?sucEmp(h):'';h.signEmp=emp;const cfg=letCfg(h.id);h.signNom=JSON.stringify(cfg); // cfg: nombre y adornos de tu letrero · emp: nombre de la empresa si el local es sucursal (sucEmp, tiendas-negocios.js)
+ const s0=scene.children.length,c0=colliders.length,i0=INTERACTS.length,T=LTYPES[t]||null,emp=typeof sucEmp==='function'?sucEmp(h):'';h.signEmp=emp;const cfg=letCfg(h.id);h.signNom=JSON.stringify(cfg); // cfg: nombre y adornos de tu letrero · emp: nombre de la empresa si el local es sucursal (sucEmp, tiendas-negocios.js)
  
- const cx=q.cx,cz=q.cz,fz=q.fz,w=q.w,L=q.d/2-.4,F=(x,y,l,sx,sy,sz,c,s)=>box(cx+x,G+.03+y,cz+fz*l,sx,sy,sz,c,s),cl=()=>pick([0xd9473a,0x3a9ad9,0xe0b020,0x4aa35a,0xe8e8e8,0xff8a3a]),
- P=(x,l,col)=>{const p=person(col);p.position.set(cx+x,G+.03,cz+fz*l);p.rotation.y=fz>0?0:Math.PI;scene.add(p);return p},
- backRows=(c0,n,fn)=>{for(let r=0;r<n;r++)for(let x=-(w-4)/2;x<=(w-4)/2;x+=1.2)F(x,.35+r*.55,-L+.85,.9,.4,.3,fn(),false)},
- till=(x,l)=>{F(x,1.06,l,.6,.35,.45,0x222222,false);F(x-2.4,1.06,l,.5,.3,.4,0xffffff,false)};
- F(0,0,0,w-.8,.02,q.d-.8,T?T.fl:0xe6e1d6,false);
- if(T){let wx=0,wl=-L+1.9;
-  if(t==='super'){F(0,0,-L+.35,w-3,2.4,.5,0xcfe6f2,true);backRows(0,4,cl);F(0,2.55,-L+.02,6,.4,.04,0x27ae60,false);
-   F(0,0,-L+3.3,5,1,.9,0x8b5a2b,true);F(0,1,-L+3.3,5.2,.06,1.05,0x2f2f2f,false);till(1.5,-L+3.3);
-   [-6,-3.6,3.6,6].forEach(x=>{F(x,0,.8,1,.1,6,0x999999,false);for(let r=0;r<3;r++)for(let k=0;k<2;k++){const m=F(x,.1+r*.6,-.7+k*3.1,.95,.4,2.8,cl(),true)}});
-   [-2.2,-1.4].forEach(x=>F(x,0,L-.8,.7,.4,.5,0xd9473a,false));F(2.2,0,L-.8,.9,.8,.6,0x999999,false)}
-  else if(t==='bar'){wl=-L+1.8;F(0,0,-L+.35,w-3,2.4,.5,0x3a2a1a,true);backRows(0,3,()=>pick([0x2e8b57,0xc0392b,0xe0b020,0x8e44ad,0xdcdcdc]));
-   F(0,2.55,-L+.02,7,.2,.04,0xff4d6d,false);F(-5.5,1.6,-L+.05,1.6,.9,.05,0x111111,false);F(5.5,1.6,-L+.05,1.6,.9,.05,0x111111,false);
-   F(0,0,-L+3.3,9,1.05,.9,0x5a3a1e,true);F(0,1.05,-L+3.3,9.3,.07,1.1,0x2a1a0e,false);till(1.5,-L+3.3);
-   [-3.5,-1.75,0,1.75,3.5].forEach(x=>IA(F(x,0,-L+4.5,.4,.65,.4,0xaa3333,false),'sit'));
-   [[-5.5,.8],[5.5,.8],[-5.5,2.8],[5.5,2.8]].forEach(a=>{F(a[0],0,a[1],1.1,.75,1.1,0x6b4a2b,true);[[1,0],[-1,0]].forEach(o=>IA(F(a[0]+o[0]*.95,0,a[1],.45,.5,.45,0x3a2a1a,false),'sit'))});
-   F(w/2-1.2,0,L-1,.9,1.5,.5,0x8e44ad,true);F(w/2-1.2,.9,L-1.27,.6,.4,.05,0xffe066,false)}
-  else if(t==='ropa'){wx=0;wl=-L+1.3;F(0,0,-L+.35,w-3,2.4,.5,0xf0e8f5,true);backRows(0,4,cl);F(0,2.55,-L+.02,6,.4,.04,0x8a2be2,false);
-   F(0,0,-L+2.4,4,1,.9,0xf2f2f2,true);till(.8,-L+2.4);
-   [-3.5,3.5].forEach(x=>[.5,2.8].forEach(l=>{F(x,1.5,l,2.4,.05,.05,0x888888,false);F(x-1.1,0,l,.05,1.5,.05,0x888888,false);F(x+1.1,0,l,.05,1.5,.05,0x888888,false);for(let i=-2;i<=2;i++)F(x+i*.45,.8,l,.25,.7,.1,cl(),false)}));
-   [-2,2].forEach(x=>P(x,1.5,0xdddddd));
-   [-1.5,1.5].forEach(l=>{F(-6.4,0,l,1.5,2.3,1.5,0xb48ad8,true);F(-5.65,0,l,.06,2.1,1.3,0xe9d5f7,false)});F(w/2-1,.3,L-2.5,.1,1.8,1.2,0xdfe6ee,false)}
-  else if(t==='muebles'){wx=w/2-1.5;wl=L-2.6;
-   [[-5,0x3b6ea5],[5,0xa53b3b]].forEach(a=>{IA(F(a[0],0,1.6,3,.45,1.2,a[1],true),'sit');F(a[0],.45,2.2,3,.6,.3,a[1],false);F(a[0],0,-.2,1.4,.4,.8,0x6b4a2b,true);
-    IA(F(a[0],0,-L+2,2,.4,3.2,0xdddddd,true),'bed');F(a[0],.4,-L+2,1.8,.25,3,0xf4f4f4,false);F(a[0],.65,-L+3,1.6,.15,.4,0xffffff,false)});
-   F(0,0,-L+.6,3,2.2,.8,0x7a5a3a,true);F(-2.4,0,-L+.6,.3,1.6,.3,0xfffbe0,false);F(2.4,0,-L+.6,.3,1.6,.3,0xfffbe0,false);
-   F(0,0,.2,2.4,.8,1.4,0x7a5a3a,true);[[-1.6,.2],[1.6,.2]].forEach(a=>IA(F(a[0],0,a[1],.5,.5,.5,0x3a2a1a,false),'sit'));F(0,.02,.2,3.6,.02,2.4,0xc0584a,false);
-   F(wx,0,L-1.2,2,1,.8,0x8b5a2b,true);till(wx+1,L-1.2)}
-  else if(t==='pan'){wl=-L+2.3;F(0,0,-L+.7,5,2,1.2,0x9c4a2b,true);F(0,.5,-L+1.32,3,.8,.05,0x1a1a1a,false);F(0,.6,-L+1.35,2.6,.5,.03,0xff9933,false);
-   [-5.5,5.5].forEach(x=>{F(x,0,-L+.5,3.5,2.2,.7,0xc08a4a,true);for(let r=0;r<4;r++)for(let i=-1;i<=1;i++)F(x+i*1.1,.3+r*.5,-L+.9,.8,.3,.3,pick([0xc98a4b,0xe0b070,0xa8672b]),false)});
-   F(0,0,-L+3.6,5.5,1,.9,0xcfe8f0,true);for(let i=-2;i<=2;i++)F(i*1,1,-L+3.6,.7,.25,.5,pick([0xc98a4b,0xe0b070,0xa8672b]),false);F(0,1.3,-L+3.6,5.7,.05,1,0xeeeeee,false);till(2,-L+3.6);
-   [[-5,.8],[5,.8],[-5,2.9],[5,2.9]].forEach(a=>{F(a[0],0,a[1],.9,.75,.9,0xe8d3a8,true);IA(F(a[0]-.9,0,a[1],.4,.5,.4,0x8a5a2b,false),'sit');IA(F(a[0]+.9,0,a[1],.4,.5,.4,0x8a5a2b,false),'sit')})}
-  P(wx,wl,0x2255aa);
-  const sp=[[-2,1],[2,2.5],[-2,3.3],[2,0],[-2,-.8]];for(let i=0;i<Math.min(lv+1,5);i++)P(sp[i][0],Math.min(sp[i][1],L-.8),pick([0xd9473a,0x3a9ad9,0xe0b020,0x4aa35a,0x888888]));
-  signE(cfg.n||T.n,cx,G+3,cz+fz*q.d/2,5,fz,T.c,emp,cfg.e)}
- h.lcl={m:scene.children.slice(s0),c:colliders.slice(c0),i:INTERACTS.slice(i0),t:T?t:''}}
+ const cx=q.cx,cz=q.cz,fz=q.fz,w=q.w;
+ box(cx,G+.03,cz,w-.8,.02,q.d-.8,T?T.fl:0xe6e1d6,false); // suelo (con el color del tipo de negocio). Los muebles los pone el dueño con el modo muebles (locEdit)
+ if(T)signE(cfg.n||T.n,cx,G+3,cz+fz*q.d/2,5,fz,T.c,emp,cfg.e);
+ h.lcl={m:scene.children.slice(s0),c:colliders.slice(c0),i:INTERACTS.slice(i0)}}
 
 // =================================================================================================
 // LOCALES VACÍOS + MODO MUEBLES (vista desde arriba, igual que en los terrenos)
@@ -335,22 +303,19 @@ function locPanel(px,cz,fz,w,d,id){
 IDEF.locmue={txt:o=>'E: amueblar tu local · vista desde arriba',act:o=>locEdit(HOUSES[o.m.userData.hid])};
 function locEdit(h){
  if(!h||!h.owned){toast('🔒 Solo el dueño del local puede amueblarlo');return}
- if(h.lcl&&h.lcl.t){toast('🏪 Este local ya tiene un negocio montado: sus muebles vienen puestos');return}
  if(typeof bmEnter!=='function'){toast('Falta actualizar construccion.js');return}
  bmEnter(locT(h))}
 // «terreno de mentira» con la rejilla de 3 m dentro del local (centrado, w×d del interior). by = altura del suelo del local (los muebles se apoyan en by+.14)
 function locT(h){if(h.lt)return h.lt;const q=h.inner;h.lt={id:'L'+h.id,local:h,owned:true,x:q.cx,z:q.cz,w:q.w,d:q.d,by:G-.09};bmData(h.lt);return h.lt}
 // guarda los muebles del local en la partida (flags se guarda solo)
 function locSave(t){const h=t.local,o=bmSer(t);flags.locMue=flags.locMue||{};if(o)flags.locMue[h.id]=o;else delete flags.locMue[h.id];h._lsrc=o||null}
-// el dueño monta un negocio: sus muebles vuelven al inventario
-function locQuita(h){const t=h.lt;if(!t||!t.b||!t.b.m.size)return;if(typeof BM!=='undefined'&&BM.on&&BM.t===t)bmExit();bmFReturn(t);bmRebuild(t);locSave(t);toast('🛋️ Los muebles que habías puesto vuelven a tu inventario')}
 // mientras amueblas se corta todo lo que hay por encima de 3 m (techo, plantas de arriba, tejado) con un plano de corte; al salir se quita
 function locClip(on){if(on===LOC.on)return;LOC.on=on;document.body.classList.toggle('bmloc',on);
  if(on){LOC.cp0=ren.clippingPlanes;LOC.pl=LOC.pl||new THREE.Plane(new THREE.Vector3(0,-1,0),G+3.09);ren.clippingPlanes=[LOC.pl]}else ren.clippingPlanes=LOC.cp0||[]}
 // cada segundo: pone o quita los muebles de tus locales según flags.locMue (así también salen al cargar la partida)
 function locTick(){if(typeof flags==='undefined'||!flags||typeof bmDes!=='function'||typeof HOUSES==='undefined')return;
  const d=flags.locMue||{};
- for(const h of HOUSES){if(!h.local||!h.inner)continue;const s=(h.owned&&!(h.lcl&&h.lcl.t)&&d[h.id])||null;if((h._lsrc||null)===s)continue;
+ for(const h of HOUSES){if(!h.local||!h.inner)continue;const s=(h.owned&&d[h.id])||null;if((h._lsrc||null)===s)continue;
   if(typeof BM!=='undefined'&&BM.on&&BM.t===h.lt)continue; // no toques lo que estás editando
   h._lsrc=s;const t=locT(h);t.b=null;bmData(t);if(s)bmDes(t,s);else bmRebuild(t)}}
 setInterval(locTick,1000);
