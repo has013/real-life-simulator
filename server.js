@@ -251,6 +251,14 @@ function cleanParked(a) { // coches propios aparcados de un jugador (se ven aunq
   return a.slice(0, 6).filter(q => q && typeof q === 'object' && CARS4.concat(['moto','bici','patinete']).includes(q.t))
     .map(q => ({ t: q.t, col: Number.isFinite(Number(q.col)) ? Math.floor(n(q.col, 0, 0xffffff)) : 0x4477aa, x: r1(n(q.x, -1000, 2000)), y: r1(Math.max(-30, Math.min(300, n(q.y, -30, 300)))), z: r1(n(q.z, -1000, 2000)), h: Math.round(n(q.h, -100, 100) * 100) / 100 }));
 }
+function cleanEmp(e) { // empleados y furgonetas de la empresa de un jugador que están en el mundo (los ven todos): máx. 5 de cada
+  if (!e || typeof e !== 'object') return null;
+  const n = (x, lo, hi) => Number.isFinite(Number(x)) ? Math.max(lo, Math.min(hi, Number(x))) : 0, r1 = x => Math.round(x * 10) / 10, r2 = x => Math.round(x * 100) / 100;
+  const l = (Array.isArray(e.l) ? e.l : []).slice(0, 5).filter(Array.isArray).map(a => [toInt(a[0], 1, 999), cleanStr(a[1], 14), r1(n(a[2], -1000, 2000)), r1(n(a[3], -30, 300)), r1(n(a[4], -1000, 2000)), r2(n(a[5], -100, 100)), a[6] ? 1 : 0, a[7] ? 1 : 0]); // [id, nombre, x, y, z, giro, ¿anda?, ¿lleva caja?]
+  const v = (Array.isArray(e.v) ? e.v : []).slice(0, 5).filter(Array.isArray).map(a => [toInt(a[0], 1, 999), r1(n(a[1], -1000, 2000)), r1(n(a[2], -30, 300)), r1(n(a[3], -1000, 2000)), r2(n(a[4], -100, 100))]); // furgonetas: [id, x, y, z, giro]
+  const name = cleanStr(e.n, 24);
+  return (l.length || v.length) && name ? { n: name, l, v } : null;
+}
 function pub(p) { // versión pública del jugador: sin uid y con rango 9 si es el Alcalde
   const o = Object.assign({}, p); delete o.uid; delete o.vit; // vit (hambre/energía) solo lo ve el administrador
   if (isMayor(p)) o.profile = Object.assign({}, p.profile, { rk: 9 });
@@ -979,6 +987,7 @@ wss.on('connection', ws => {
     p.outfit=(msg.outfit&&typeof msg.outfit==='object')?Object.fromEntries(Object.entries(msg.outfit).slice(0,12).map(([k,v])=>[String(k).slice(0,12),String(v).slice(0,50)])):{};
     p.look=cleanLook(msg.look); // aspecto de la peluquería y estética
     p.pk=cleanParked(msg.pk); // coches aparcados del jugador
+    p.emp=cleanEmp(msg.emp); // empleados y furgonetas de su empresa que están en el mundo
     { // acompañante: solo vale si ese jugador existe, es otro y va en un coche de 4 ruedas
       const dr = msg.rid == null ? null : [...players.values()].find(q => q !== p && String(q.id) === String(msg.rid));
       p.rid = (dr && dr.vehicle && CARS4.includes(dr.vType)) ? dr.id : null;
