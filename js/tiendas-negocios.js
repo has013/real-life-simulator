@@ -60,7 +60,7 @@ function paintCar(i){const c=paintTarget(),a=PALETTE_GARAGE[i];if(!c||!a){toast(
 function pay(p){if(money<p){toast('No tienes suficiente dinero');return false}money-=p;sfx.cash();return true}
 function buy(k,i){const it=SHOPS[k].items[i];if(PET_CLOTH[it[0]]&&inv[it[0]]&&inv[it[0]].n>0){toast('Ya tienes '+it[0]+' (póntelo a tu mascota)');return}if(!pay(it[1]))return;const cat=it[0]==='Comida para mascotas'?'Mascotas':PET_CLOTH[it[0]]?'Ropa de mascota':it[0]==='Bidón de gasolina'?'Combustible':k==='furn'?'Muebles':k==='shop'?'Ropa':'Comida',o=inv[it[0]]||(inv[it[0]]={n:0,cat,act:cat==='Ropa de mascota'?'Poner / quitar':cat==='Mascotas'?'Dar de comer':cat==='Muebles'?'Colocar en casa':cat==='Ropa'?'Ponerse':cat==='Combustible'?'Echar 8 L al coche':'Consumir'});o.n++;toast('Comprado: '+it[0]+' (guardado en el inventario)');if(k==='shop')shopTab(SHOPTAB);if(k==='pet'&&petW)talk(petW)}
 function buyCar(i){const c=dealerCars()[i],w=WORKERS.find(x=>x.key==='dealer');if(!pay(c[1]))return;
- const k=spawnCar(c[0],c[2],w.sp.x+rr(-8,8),w.sp.z,Math.PI/2,'parked',{owned:true,col:c[2],fuel:SPEC[c[0]].tank*.8});flags.car=1;closeDlg();enterCar(k);toast('¡Nuevo '+SPEC[c[0]].name+'!')}
+ const k=spawnCar(c[0],c[2],w.sp.x+rr(-8,8),w.sp.z,Math.PI/2,'parked',{owned:true,col:c[2],fuel:SPEC[c[0]].tank*.8});flags.car=1;closeDlg();enterCar(k);toast(c[0]==='transporte'&&flags.empresa?'🚐 ¡Furgo nueva de '+flags.empresa.n+'!':'¡Nuevo '+SPEC[c[0]].name+'!')}
 
 // ---------- 13.4 Negocios propios (locales): productos, almacén, obrador de pan, caja y mejoras ----------
 const BIZN=['','Kiosco','Tienda','Tienda grande','Comercio','Gran comercio'],BIZINC=[0,600,1300,2400,4000,6500],BIZUP=[0,3000,7000,14000,26000];
