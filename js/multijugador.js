@@ -31,13 +31,13 @@ function mpParked(p,list){const arr=Array.isArray(list)?list.slice(0,6):[];if(!p
   e.mesh.position.set(Number(q.x)||0,Number(q.y)||0,Number(q.z)||0);e.mesh.rotation.y=Number(q.h)||0});
  while(p.pk.length>arr.length){const e=p.pk.pop();if(e){MP.remoteRoot.remove(e.mesh);mpDispose(e.mesh)}}}
 function mpParkedClear(p){if(!p.pk)return;p.pk.forEach(e=>{if(e){MP.remoteRoot.remove(e.mesh);mpDispose(e.mesh)}});p.pk=[]}
-function mpRemove(id){const p=MP.players.get(id);if(!p)return;MP.remoteRoot.remove(p.mesh);mpDispose(p.mesh);if(p.vehicleMesh){MP.remoteRoot.remove(p.vehicleMesh);mpDispose(p.vehicleMesh)}mpParkedClear(p);for(const q of p.pets.values()){MP.remoteRoot.remove(q.mesh);mpDispose(q.mesh)}MP.players.delete(id);mpCount()}
+function mpRemove(id){const p=MP.players.get(id);if(!p)return;MP.remoteRoot.remove(p.mesh);mpDispose(p.mesh);if(p.vehicleMesh){MP.remoteRoot.remove(p.vehicleMesh);mpDispose(p.vehicleMesh)}mpParkedClear(p);if(window.empRemoteClear)empRemoteClear(id);for(const q of p.pets.values()){MP.remoteRoot.remove(q.mesh);mpDispose(q.mesh)}MP.players.delete(id);mpCount()}
 function mpCount(){const e=document.getElementById('mpCount');if(e)e.textContent=(MP.players.size+1)+' / 20 jugadores'}
 function mpConnect(){mpHud();if(location.protocol==='file:'){mpStatus('Abre el juego desde el servidor online',false);return}
  // el nombre ya no se pregunta: es el de la cuenta (24.4). Tu propio nombre no se dibuja sobre tu cabeza (los demás jugadores sí ven el tuyo)
  const proto=location.protocol==='https:'?'wss://':'ws://';let ws;try{ws=new WebSocket(proto+location.host)}catch(e){mpStatus('No se pudo conectar',false);return}MP.ws=ws;
  // el peinado propio (flags.look) viaja en cada mensaje de estado; así no hay que tocar el fichero que los envía
- {const s0=ws.send.bind(ws);ws.send=t=>{try{if(typeof t==='string'&&t.indexOf('"type":"state"')>=0){const o=JSON.parse(t);if(typeof flags!=='undefined'&&flags.look)o.look=flags.look;o.pk=mpParkedMine();o.rid=(typeof pax!=='undefined'&&pax)?pax.id:null;t=JSON.stringify(o)}}catch(e){}return s0(t)}}
+ {const s0=ws.send.bind(ws);ws.send=t=>{try{if(typeof t==='string'&&t.indexOf('"type":"state"')>=0){const o=JSON.parse(t);if(typeof flags!=='undefined'&&flags.look)o.look=flags.look;o.pk=mpParkedMine();try{o.emp=window.empMine?window.empMine():null}catch(e2){}o.rid=(typeof pax!=='undefined'&&pax)?pax.id:null;t=JSON.stringify(o)}}catch(e){}return s0(t)}}
  ws.onopen=()=>{MP.connected=true;MP.retry=0;mpStatus('Conectado',true);accOnOpen()}; // primero se inicia sesión (24.4); cuando el servidor la acepta se envía 'join'
  ws.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch(_){return}if(accOnMsg(m)||keysOnMsg(m))return;
   if(m.type==='welcome'){MP.id=m.id;MP.feat=m.features||{};if(m.world){tod=m.world.tod;wx=m.world.wx} (m.players||[]).forEach(d=>{if(d.id!==MP.id)mpUpsert(d)});(m.chat||[]).forEach(chatAdd);mpCount()}
@@ -151,6 +151,7 @@ function mpUpsert(d){if(!d||!d.id)return;let p=MP.players.get(d.id);if(!p){p=mpM
  const incoming=Array.isArray(d.pets)?d.pets.slice(0,3):[],seen=new Set();incoming.forEach((q,i)=>{const key=String(i);seen.add(key);let rp=p.pets.get(key);if(!rp||rp.t!==q.t){if(rp){MP.remoteRoot.remove(rp.mesh);mpDispose(rp.mesh)}const mesh=petMesh(q.t,q.col);MP.remoteRoot.add(mesh);rp={mesh,t:q.t,wearKey:''};p.pets.set(key,rp)}const wk=JSON.stringify(q.wear||{});if(rp.wearKey!==wk){if(rp.mesh.userData.wg){rp.mesh.remove(rp.mesh.userData.wg);mpDispose(rp.mesh.userData.wg)}const wg=new THREE.Group(),A=PET_A[q.t];Object.keys(q.wear||{}).forEach(sl=>{const c=PET_CLOTH[q.wear[sl]];if(c)c.mk(wg,A)});rp.mesh.add(wg);rp.mesh.userData.wg=wg;rp.wearKey=wk}rp.mesh.position.set(Number(q.x)||0,Number(q.y)||0,Number(q.z)||0);rp.mesh.rotation.y=Number(d.yaw)||0;rp.mesh.visible=!vt&&p.rid==null});
  for(const [key,rp] of p.pets)if(!seen.has(key)){MP.remoteRoot.remove(rp.mesh);mpDispose(rp.mesh);p.pets.delete(key)}
  mpParked(p,d.pk);
+ if(window.empRemote)empRemote(String(d.id),d.emp); // empleados y furgonetas de su empresa (empleados.js)
  mpCount()}
 
 function mpProfileSnapshot(){
