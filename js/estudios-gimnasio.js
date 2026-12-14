@@ -264,7 +264,7 @@ function renderInv(){const e=$('inv'),st=e.scrollTop,cats={};
   h+=invSec('c_'+c,b,(INVE[c]||'📦')+' '+c+' ('+cats[c].reduce((s,k)=>s+inv[k].n,0)+')')});
  const cs=cars.filter(c=>c.owned),hs=HOUSES.filter(x=>x.owned);
  h+=invSec('veh',cs.map(c=>'<div>'+c.spec.name+'</div>').join('')||'<div>ninguno</div>','🚗 Vehículos');
- const ts=TERRENOS.filter(x=>x.owned);h+=invSec('prop',(hs.map(x=>'<div>Casa en ('+x.x+', '+x.z+')</div>').join('')+ts.map(x=>'<div>Terreno nº '+x.id+' ('+x.w+'×'+x.d+' m)</div>').join(''))||'<div>ninguna</div>','🏘️ Propiedades');
+ h+=invSec('prop',nomInvHtml()||'<div>ninguna</div>','🏘️ Propiedades'); // con nombre propio editable (nombres.js)
  h+=invSec('keys',keysInvHtml(),'🔑 Llaves');h+=invSec('rank',rankHtml(),'🏅 Rango');h+=invSec('skills',skillsHtml(),'🧠 Habilidades');h+=invSec('jobs',jobsInv(),'💼 Carrera laboral');
  const pc={};TERRENOS.forEach(t=>{if(t.owned&&t.b)for(const v of t.b.m.values())pc[v[0]]=(pc[v[0]]||0)+1});const pk=Object.keys(pc);if(pk.length)h+=invSec('col',pk.map(k=>'<div>'+k+' ×'+pc[k]+'</div>').join(''),'🛋️ Colocado en casa');
  e.innerHTML=h+'<div><button onclick="toggleInv()" style="background:#666">Cerrar (I)</button></div>';e.style.display='block';e.scrollTop=st;keysInvBind()}
