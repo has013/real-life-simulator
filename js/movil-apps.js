@@ -34,8 +34,8 @@ function bankPay(all){if(!loan)return;const c=all?loan.left:bankNext();
 // El pedido va en flags.order (se guarda solo); la moto se vuelve a crear si recargas.
 const FOOD_FEE=3,FOOD_WAIT=6000,FOOD_SPEED=11,FOOD_AT=['burger','pizza','ice'];
 let foodShop='burger',foodDest=0,foodMsg='',dlv=null;
-function foodPlaces(){const L=HOUSES.filter(h=>h.owned&&h.door).map(h=>{const fz=h.door.fz||1;return{n:(h.local?'🏪 Local':h.apt?'🏢 Piso':'🏠 Casa')+' ('+h.x+', '+h.z+')',x:h.door.x,z:h.door.z+fz*2.2,fz}});
- TERRENOS.filter(t=>t.owned).forEach(t=>L.push(Object.assign({n:'🟩 Terreno nº '+t.id,x:t.x,z:t.z+t.d/2+2,fz:1},dlvDoor(t))));return L}
+function foodPlaces(){const L=HOUSES.filter(h=>h.owned&&h.door).map(h=>{const fz=h.door.fz||1;return{n:nomProp(nomTipo(h),h.id,h.local?'🏪':h.apt?'🏢':'🏠',(h.local?'Local':h.apt?'Piso':'Casa')+' ('+h.x+', '+h.z+')'),x:h.door.x,z:h.door.z+fz*2.2,fz}});
+ TERRENOS.filter(t=>t.owned).forEach(t=>L.push(Object.assign({n:nomProp('t',t.id,'🟩','Terreno nº '+t.id),x:t.x,z:t.z+t.d/2+2,fz:1},dlvDoor(t))));return L}
 // terreno: delante de la puerta que más da a la calle (planta baja). Sin puertas, se queda en el borde del terreno
 function dlvDoor(t){let best=null,bs=-1e9;DOORS.forEach(d=>{const c=d.col;if(d.plot===undefined||!c)return;
  const x=(c.x0+c.x1)/2,z=(c.z0+c.z1)/2,ex=t.w/2-Math.abs(x-t.x),ez=t.d/2-Math.abs(z-t.z);
@@ -44,7 +44,7 @@ function dlvDoor(t){let best=null,bs=-1e9;DOORS.forEach(d=>{const c=d.col;if(d.p
  [1,-1].forEach(n=>{const a=alongX?(n>0?0:Math.PI):n*Math.PI/2,sc=dlvClear(x,z,a)-Math.min(ex,ez)*.1-(d.gar?5:0);
   if(sc>bs){bs=sc;best={x:x+Math.sin(a)*2.2,z:z+Math.cos(a)*2.2,a}}})});
  return best}
-const foodKey=()=>[money,flags.order?flags.order.n:'',dlv?dlv.st:'',FOOD_AT.map(isOpen).join(),HOUSES.filter(h=>h.owned).length,TERRENOS.filter(t=>t.owned).length].join('|');
+const foodKey=()=>[nomVer,money,flags.order?flags.order.n:'',dlv?dlv.st:'',FOOD_AT.map(isOpen).join(),HOUSES.filter(h=>h.owned).length,TERRENOS.filter(t=>t.owned).length].join('|');
 function renderFood(){const b=$p('phAppBody'),S=SHOPS[foodShop],o=flags.order,P=foodPlaces();
  if(foodDest>=P.length)foodDest=0;
  let h='';
@@ -194,7 +194,7 @@ function gesMov(E,txt,c){E.cta=(E.cta||0)+c;E.mov=[[new Date().toLocaleDateStrin
 // lo que haya en la caja de cada sucursal pasa solo a la cuenta (con los mismos impuestos que al recogerlo a mano)
 function gesCobrar(){const E=gesMig();if(!E)return;let hay=false;
  E.s.forEach(s=>{const q=s.t==='l'?HOUSES[s.id]:TERRENOS.find(r=>r.id===s.id);if(!q||!q.owned)return;const h=s.t==='l'?q:q.biz,c=h?Math.round(h.till||0):0;if(c<=0)return;
-  h.till=0;gesMov(E,s.t==='l'?'Local ('+q.x+', '+q.z+')':'Terreno nº '+q.id,Math.round(taxNet(c)));hay=true});
+  h.till=0;gesMov(E,nomProp(s.t,s.id,'',s.t==='l'?'Local ('+q.x+', '+q.z+')':'Terreno nº '+q.id),Math.round(taxNet(c)));hay=true});
  if(hay)saveGame()}
 // pasar dinero: dir 1 = del personaje a la empresa, -1 = de la empresa al personaje
 function gesPasar(dir){const E=gesMig();if(!E)return;const n=Math.floor(Number(gesImp)),hay=dir>0?money:E.cta||0;
@@ -209,17 +209,17 @@ function gesCuentaHtml(E){const btn=(a,t,c)=>'<button class="phOpt" data-cta="'+
 // datos de un sitio de la empresa (sede o sucursal); null si ya no es tuyo
 function gesSucInfo(s){
  if(s.t==='l'){const h=HOUSES[s.id];if(!h||!h.local||!h.owned)return null;
-  return{n:'🏪 Local ('+h.x+', '+h.z+')',x:h.door.x,z:h.door.z,T:h.ty&&LTYPES[h.ty]?LTYPES[h.ty]:null,lv:h.lv||1,till:Math.round(h.till||0)}}
+  return{n:nomProp('l',h.id,'🏪','Local ('+h.x+', '+h.z+')'),x:h.door.x,z:h.door.z,T:h.ty&&LTYPES[h.ty]?LTYPES[h.ty]:null,lv:h.lv||1,till:Math.round(h.till||0)}}
  const t=TERRENOS.find(q=>q.id===s.id);if(!t||!t.owned)return null;const b=t.biz;
- return{n:'🟩 Terreno nº '+t.id,x:t.x,z:t.z,T:b&&b.ty&&LTYPES[b.ty]?LTYPES[b.ty]:null,lv:b?b.lv||1:0,till:b?Math.round(b.till||0):0}}
+ return{n:nomProp('t',t.id,'🟩','Terreno nº '+t.id),x:t.x,z:t.z,T:b&&b.ty&&LTYPES[b.ty]?LTYPES[b.ty]:null,lv:b?b.lv||1:0,till:b?Math.round(b.till||0):0}}
 // sitios tuyos que pueden ser la sede: locales y terrenos sin negocio (ok:false = el edificio del terreno aún no está terminado)
 function gesSites(){const L=[];if(!gesMig())return L;
- HOUSES.forEach(h=>{if(!h.local||!h.owned||h.ty||sucEs('l',h.id))return;L.push({t:'l',id:h.id,n:'🏪 Local ('+h.x+', '+h.z+')',ok:true})});
- TERRENOS.forEach(t=>{if(!t.owned||t.biz||sucEs('t',t.id))return;L.push({t:'t',id:t.id,n:'🟩 Terreno nº '+t.id,ok:terrBizCheck(t).ok})});
+ HOUSES.forEach(h=>{if(!h.local||!h.owned||h.ty||sucEs('l',h.id))return;L.push({t:'l',id:h.id,n:nomProp('l',h.id,'🏪','Local ('+h.x+', '+h.z+')'),ok:true})});
+ TERRENOS.forEach(t=>{if(!t.owned||t.biz||sucEs('t',t.id))return;L.push({t:'t',id:t.id,n:nomProp('t',t.id,'🟩','Terreno nº '+t.id),ok:terrBizCheck(t).ok})});
  return L}
 const gesIK=s=>{const i=s?gesSucInfo(s):null;return i?(i.T?i.T.n:'-')+'.'+i.lv+'.'+i.till:'x'};
 const gesKey=()=>{const E=gesMig();if(!E)return'n|'+gesAmb;
- return['e',E.n,E.a,(E.emp||[]).map(e=>e.n+e.st+e.task+(e.debe||0)).join(),E.cta||0,money,E.sede?gesIK(E.sede):'-',E.s.map(gesIK).join(),E.sede?'':gesSites().map(x=>x.t+x.id+x.ok).join()].join('|')};
+ return['e',nomVer,E.n,E.a,(E.emp||[]).map(e=>e.n+e.st+e.task+(e.debe||0)).join(),E.cta||0,money,E.sede?gesIK(E.sede):'-',E.s.map(gesIK).join(),E.sede?'':gesSites().map(x=>x.t+x.id+x.ok).join()].join('|')};
 function renderGes(){const b=$p('phAppBody'),E=gesMig(),box=h=>'<div style="background:#ffffff1f;border-radius:12px;padding:12px;margin-bottom:9px;text-align:center">'+h+'</div>';
  if(E){const A=gesFind(E.a)||['','🏢','Otros',0],tp=(GES_TIPOS[E.a]||[]).filter(k=>LTYPES[k]);
   let h=box('<small>Tu empresa</small><div style="font:700 24px system-ui;margin:6px 0">'+A[1]+' '+gesEsc(E.n)+'</div><small>'+A[2]+' · creada el '+gesEsc(E.d)+'</small>');
