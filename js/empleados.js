@@ -23,7 +23,7 @@ function mov(E,txt,c){E.cta+=c;E.mov=[[new Date().toLocaleDateString('es-ES'),tx
 // sucursales con un negocio que necesita mercancía
 function tiendas(){const E=emp(),L=[];if(!E)return L;
  E.s.forEach(s=>{const q=s.t==='l'?HOUSES[s.id]:TERRENOS.find(r=>r.id===s.id);if(!q||!q.owned)return;const h=s.t==='l'?q:q.biz;if(!h||!PRODS[h.ty])return;
-  const T=LTYPES[h.ty];L.push({k:s.t+':'+s.id,h,n:T.i+' '+(s.t==='l'?'Local ('+q.x+', '+q.z+')':'Terreno nº '+q.id),x:s.t==='l'?q.door.x:q.x,z:s.t==='l'?q.door.z:q.z+q.d/2+2})});
+  const T=LTYPES[h.ty];L.push({k:s.t+':'+s.id,h,n:T.i+' '+nomProp(s.t,s.id,'',s.t==='l'?'Local ('+q.x+', '+q.z+')':'Terreno nº '+q.id),x:s.t==='l'?q.door.x:q.x,z:s.t==='l'?q.door.z:q.z+q.d/2+2})});
  return L}
 const fabKey=ty=>Object.keys(FACT).find(k=>FACT[k].includes(ty));
 const fabPos=k=>{const w=WORKERS.find(q=>q.key===k);return w&&w.sp?{x:w.sp.x,z:w.sp.z}:PLACES.find(p=>p.key===k)||null};
@@ -230,6 +230,6 @@ function render(){const b=document.getElementById('phAppBody'),E=emp();
  b.innerHTML=h;phFoldOn(b);
  const on=(q,f)=>b.querySelectorAll(q).forEach(x=>x.addEventListener('click',()=>f(x)));
  on('[data-hire]',contratar);on('[data-task]',x=>cambiar(+x.dataset.task));on('[data-fire]',x=>despedir(+x.dataset.fire))}
-const key=()=>{const E=emp();return E?[E.cta,tiendas().length,E.emp.map(e=>e.id+e.task+e.st+(e.debe||0)).join()].join('|'):'n'};
+const key=()=>{const E=emp();return E?[nomVer,E.cta,tiendas().length,E.emp.map(e=>e.id+e.task+e.st+(e.debe||0)).join()].join('|'):'n'};
 phoneAdd({k:'emp',n:'Empleados',e:'👷',c:'#2e8b57',render,key,open:()=>{empMsg=''}});
 })();
