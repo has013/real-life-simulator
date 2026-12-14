@@ -1,7 +1,7 @@
 /* ===============================================================================================
    FICHA · empleados.js
-   Qué hay:          app «Empleados» del móvil: contratas bots para tu empresa y les pones tarea. Están en el mundo: van andando a la fábrica (en furgoneta si la empresa tiene una libre), cargan cajas y reponen tus sucursales. Van de uniforme: ropa y gorra blancas y el nombre de la empresa en la camiseta. Los demás jugadores ven a tus empleados y furgonetas (van dentro del mensaje «state» de multijugador.js: empMine / empRemote).
-   Tócalo si quieres: cambiar sueldos, precios, carga a pie o en furgoneta, cuándo salen o sus tareas
+   Qué hay:          app «Empleados» del móvil: contratas bots para tu empresa y les pones tarea. Están en el mundo: van andando a la fábrica (en furgoneta si la empresa tiene una libre; la furgoneta va por su carril derecho y frena ante coches y personas), cargan cajas y reponen tus sucursales. Van de uniforme: ropa y gorra blancas y el nombre de la empresa en la camiseta. Los demás jugadores ven a tus empleados y furgonetas (van dentro del mensaje «state» de multijugador.js: empMine / empRemote).
+   Tócalo si quieres: cambiar sueldos, precios, carga a pie o en furgoneta, cómo conducen, cuándo salen o sus tareas
    Lo carga movil-apps.js (no está en la lista de <script> de index.html).
    =============================================================================================== */
 'use strict';
@@ -11,6 +11,8 @@ const EMP_ALTA=300,EMP_SUELDO=80,EMP_MAX=5;   // € por contratar, € al día,
 const EMP_CARGA=40,EMP_CARGA_FURGO=150;       // unidades por viaje: a pie y en furgoneta
 const EMP_BAJO=.5,EMP_VEL=14,EMP_ACERA=3;      // sale cuando algo baja del 50 %, velocidad en furgoneta, metros que anda a la derecha del centro de la calle
 const EMP_ESPERA=3,EMP_SINRUTA=30,EMP_PIE=3.2; // segundos en el mostrador, segundos de viaje sin carretera (a pie, el doble) y velocidad andando
+const EMP_FRENO=7,EMP_HUECO=1.5,EMP_PACIENCIA=10; // frenada (más alto = más brusca), metros que deja delante y segundos que espera tras un vehículo parado antes de pasar
+const EMP_ARCEN=5.4;                             // en la ciudad, aparca a estos metros del centro de la calle (pegada a la acera)
 const EMP_PASO=2.2;                              // metros que avanza en un ciclo de piernas (para que los pies no resbalen)
 const EMP_FURGO=0xf4f4f4,EMP_LETRA='#1f4e9c';  // color de todas las furgonetas y del nombre de la empresa
 const EMP_BLANCO=0xf4f4f4,EMP_ZAPA=0xdcdcdc;      // uniforme: camiseta, pantalón y gorra blancos (y zapatillas casi blancas)
@@ -129,9 +131,57 @@ function enRuta(P,s){for(let i=0;i<P.length-1;i++){const a=P[i],b=P[i+1],l=Math.
 const largo=P=>P.reduce((n,p,i)=>i?n+Math.hypot(p[0]-P[i-1][0],p[1]-P[i-1][1]):0,0);
 function ruta(a,b){try{navInit();const m=NAVC.road,s=navSnap(m,a.x,a.z,60),t=navSnap(m,b.x,b.z,60);if(s<0||t<0)return null;const p=navAStar(m,s,t);
   if(!p)return null;const pts=navSimp(p.map(navXZ),2.5);return pts.length>1?pts:null}catch(_){return null}}
-function aparcar(r,s){const q=enRuta(r.pts,s);r.s=s;r.vx=q.x;r.vz=q.z;r.vh=q.h;r.vy=suelo(q.x,q.z,r.vy);if(!r.c)return;r.v.position.set(q.x,r.vy,q.z);r.v.rotation.y=q.h;r.v.visible=true;const c=r.c;c.x=q.x;c.z=q.z;c.y=r.vy;c.h=q.h}
-// la ruta de «h» a la fábrica; s0 y s1 son donde aparca la furgoneta en cada punta (una detrás de otra)
-function preparar(r,h,fk){r.fk=fk;r.pts=ruta(h,fabPos(fk));r.vy=undefined;if(r.pts){r.len=largo(r.pts);r.s0=Math.min(r.len/3,3+r.i*7);r.s1=Math.max(r.len/2,r.len-3-r.i*7)}}
+function aparcar(r,s,dt){const q=enRuta(r.via,s);if(dt)q.h=r.vh+Math.atan2(Math.sin(q.h-r.vh),Math.cos(q.h-r.vh))*Math.min(1,7*dt); // con dt gira poco a poco
+ if(dt){const l=r.des||0;r.des=l+Math.max(-3.5*dt,Math.min(3.5*dt,(r.salta>0?4.5:0)-l))}
+ const l=r.des||0;q.x+=Math.cos(q.h)*l;q.z-=Math.sin(q.h)*l; // l = metros que se abre a la izquierda para adelantar
+ r.s=s;r.vx=q.x;r.vz=q.z;r.vh=q.h;r.vy=suelo(q.x,q.z,r.vy);if(!r.c)return;r.v.position.set(q.x,r.vy,q.z);r.v.rotation.y=q.h;r.v.visible=true;const c=r.c;c.x=q.x;c.z=q.z;c.y=r.vy;c.h=q.h}
+// ---------- carriles: de la ruta del mapa (R) a la línea que sigue la furgoneta, siempre por la derecha ----------
+const enCiudad=(x,z)=>x>-16&&z>-16&&x<N*P+4&&z<N*P+4;
+const calle=v=>Math.max(0,Math.min(N,Math.round((v+7)/P))),eje=m=>m*P-7; // calle más cercana y su centro
+// puntos cada 2 m; cada uno recuerda hacia dónde iba su tramo
+function trocear(R){const L=[];for(let i=0;i<R.length-1;i++){const a=R[i],b=R[i+1],dx=b[0]-a[0],dz=b[1]-a[1],n=Math.ceil(Math.hypot(dx,dz)/2);
+  for(let k=0;k<n;k++)L.push([a[0]+dx*k/n,a[1]+dz*k/n,dx,dz])}
+ if(R.length){const a=R[R.length-1],u=L[L.length-1]||[0,0,0,1];L.push([a[0],a[1],u[2],u[3]])}return L}
+// en la ciudad, pasa la ruta al centro de cada calle y deja las esquinas en ángulo recto
+function centrar(R){const G=[];
+ trocear(R).forEach(p=>{const [x,z,dx,dz]=p;let k=null;
+  if(enCiudad(x,z)){const mx=calle(x),mz=calle(z),h=Math.abs(z-eje(mz))<=9&&['h',mz],v=Math.abs(x-eje(mx))<=9&&['v',mx];k=Math.abs(dx)>=Math.abs(dz)?h||v:v||h}
+  const id=k?k.join(''):'',g=G[G.length-1];if(g&&g.id===id)g.p.push(p);else G.push({id,k,p:[p]})});
+ // los trocitos de menos de 20 m en otra calle son ruido de los cruces
+ const B=[];G.filter((g,i)=>!g.k||g.p.length>=10||i===0||i===G.length-1).forEach(g=>{const u=B[B.length-1];if(u&&u.id===g.id)u.p=u.p.concat(g.p);else B.push(g)});
+ const C=[];B.forEach((g,i)=>{if(!g.k){g.p.forEach(p=>C.push([p[0],p[1]]));return}
+  const [t,m]=g.k,en=p=>t==='h'?[p[0],eje(m)]:[eje(m),p[1]],cruce=o=>o&&o.k&&o.k[0]!==t?(t==='h'?[eje(o.k[1]),eje(m)]:[eje(m),eje(o.k[1])]):null;
+  C.push(cruce(B[i-1])||en(g.p[0]));if(!cruce(B[i+1]))C.push(en(g.p[g.p.length-1]))});
+ return C.filter((p,i)=>!i||Math.hypot(p[0]-C[i-1][0],p[1]-C[i-1][1])>.5)}
+// redondea las esquinas (unos 6 m)
+function curvar(C){if(C.length<3)return C;const L=[C[0]];
+ for(let i=1;i<C.length-1;i++){const a=C[i-1],b=C[i],c=C[i+1],l1=Math.hypot(b[0]-a[0],b[1]-a[1]),l2=Math.hypot(c[0]-b[0],c[1]-b[1]),t=Math.min(6,l1/2,l2/2);
+  if(t<1||((b[0]-a[0])*(c[0]-b[0])+(b[1]-a[1])*(c[1]-b[1]))/(l1*l2)>.94){L.push(b);continue}
+  const p=[b[0]-(b[0]-a[0])/l1*t,b[1]-(b[1]-a[1])/l1*t],q=[b[0]+(c[0]-b[0])/l2*t,b[1]+(c[1]-b[1])/l2*t];
+  [0,.25,.5,.75,1].forEach(u=>L.push([(1-u)*(1-u)*p[0]+2*u*(1-u)*b[0]+u*u*q[0],(1-u)*(1-u)*p[1]+2*u*(1-u)*b[1]+u*u*q[1]]))}
+ L.push(C[C.length-1]);return L}
+// fuera de la ciudad: centro de la autopista (o de su carretera) que va en la misma dirección que la furgoneta, y distancia de su carril
+function autovia(x,z,tx,tz){let best=null,bd=1e9;if(typeof HW==='undefined')return null;
+ HW.polys.forEach(po=>{const ring=po.kind==='ring',max=ring?9:5;
+  for(let i=0;i<po.length-1;i++){const a=po[i],b=po[i+1],dx=b[0]-a[0],dz=b[1]-a[1],l=Math.hypot(dx,dz);if(!l||Math.abs(x-a[0])>l+10||Math.abs(z-a[1])>l+10)continue;
+   const u=Math.max(0,Math.min(1,((x-a[0])*dx+(z-a[1])*dz)/(l*l))),px=a[0]+dx*u,pz=a[1]+dz*u,d=Math.hypot(x-px,z-pz);
+   if(d<max&&d<bd&&Math.abs(dx*tx+dz*tz)/l>.8){bd=d;best={x:px,z:pz,off:ring?6:2.1}}}});
+ return best}
+// la línea final; m = metros desde cada punta donde aparca (ahí se arrima a la acera)
+function carril(R,m){const L=trocear(curvar(centrar(R))),n=L.length;if(n<2)return R;
+ let total=0;const D=L.map((p,i)=>total+=i?Math.hypot(p[0]-L[i-1][0],p[1]-L[i-1][1]):0);
+ return L.map((p,i)=>{const a=L[Math.max(0,i-1)],b=L[Math.min(n-1,i+1)],l=Math.hypot(b[0]-a[0],b[1]-a[1])||1,tx=(b[0]-a[0])/l,tz=(b[1]-a[1])/l;let x=p[0],z=p[1],off=2;
+  if(enCiudad(x,z)){const f=Math.max(0,Math.min(1,(m+8-Math.min(D[i],total-D[i]))/8));off=2.5+(EMP_ARCEN-2.5)*f}
+  else{const q=autovia(x,z,tx,tz);if(q){x=q.x;z=q.z;off=q.off}}
+  return[x-tz*off,z+tx*off]})}
+// pone la furgoneta a seguir el carril de la ruta R; si ya está en la calle (d = [x,z]), sale desde donde está
+function trazar(r,R,d){const m=3+r.i*7;let L=carril(R,m);
+ if(d){let s=0,i=0;while(i<L.length-2&&s<10){s+=Math.hypot(L[i+1][0]-L[i][0],L[i+1][1]-L[i][1]);i++}L=[d].concat(L.slice(i))}
+ r.via=L;r.len=largo(L);r.s=0;r.s1=Math.max(r.len/2,r.len-m);r.sp=0;r.esp=0;r.salta=0;r.des=0}
+// media vuelta: el camino de regreso, por el otro lado de la calle
+const volver=r=>{if(r.pts)trazar(r,r.pts.slice().reverse(),r.vx===undefined?null:[r.vx,r.vz])};
+// la ruta de «h» a la fábrica (r.pts: por el centro de la calle, la usan también los que van a pie)
+function preparar(r,h,fk){r.fk=fk;r.pts=ruta(h,fabPos(fk));r.via=null;r.vy=undefined}
 function ponerCasa(r,h){soltar(r);r.home=h;r.y=undefined;ver(r,true);poner(r,h.x+(r.i%2?1:-1)*(.6+Math.floor(r.i/2)*.9),h.z,h.fz>0?0:Math.PI)}
 const puerta=r=>({x:r.vx+Math.cos(r.vh)*1.7,z:r.vz-Math.sin(r.vh)*1.7}); // junto a la puerta de la furgoneta
 // ---------- buscar el camino a pie (rodea paredes y entra por las puertas) ----------
@@ -170,9 +220,30 @@ function andar(r,dt){let q=r.cam[0];
  const dx=q.x-r.x,dz=q.z-r.z,d=Math.hypot(dx,dz),v=EMP_PIE*dt;
  if(d<=v){poner(r,q.x,q.z);r.cam.shift()}else{r.ph+=v*Math.PI*2/EMP_PASO;poner(r,r.x+dx/d*v,r.z+dz/d*v,Math.atan2(dx,dz));r.mov=1;animPerson(r.p,r.ph,1,dt)}
  return false}
-// al volante: avanza la furgoneta hasta «fin» metros (sin carretera, espera un rato); true al llegar
-function conducir(r,fin,dt){if(!r.pts){r.t-=dt;return r.t<=0}
- const d=fin-r.s,v=EMP_VEL*dt,llega=Math.abs(d)<=v;aparcar(r,llega?fin:r.s+Math.sign(d)*v);if(d<0&&r.c)r.c.h=r.v.rotation.y=r.vh+Math.PI;return llega}
+// lo primero que hay en el camino de la furgoneta: {g: metros libres delante del morro, p: es una persona} o null
+function estorbo(r){const S=[];for(let d=0;d<=32&&r.s+d<=r.s1+3;d+=1.5){const q=enRuta(r.via,r.s+d),l=r.salta>0?4.5:r.des||0;S.push([q.x+Math.cos(q.h)*l,q.z-Math.sin(q.h)*l,d])}
+ const fx=Math.sin(r.vh),fz=Math.cos(r.vh);let mejor=null;
+ const ver1=(x,z,y,rad,p)=>{const dx=x-r.vx,dz=z-r.vz;if(dx>36||dx<-36||dz>36||dz<-36||Math.abs((y||0)-r.vy)>2||dx*fx+dz*fz<.5)return;
+  const q=S.find(a=>Math.hypot(a[0]-x,a[1]-z)<rad+1.05);if(q&&(!mejor||q[2]-2.7<mejor.g))mejor={g:q[2]-2.7,p}};
+ const coche=(x,z,y,h,w,l)=>{const rad=w/2,m=Math.max(0,l/2-rad);[-m,-m/2,0,m/2,m].forEach(f=>ver1(x+Math.sin(h)*f,z+Math.cos(h)*f,y,rad,false))};
+ if(!inCar&&!pax)ver1(pl.x,pl.z,py,.8,true);
+ Object.values(RT).forEach(o=>{if(o!==r&&o.p.visible)ver1(o.x,o.z,o.y,.8,true)});
+ if(typeof MP!=='undefined'&&MP.remoteRoot)MP.remoteRoot.children.forEach(o=>{if(o.visible)ver1(o.position.x,o.position.z,o.position.y,.8,true)}); // otros jugadores, sus empleados y furgonetas
+ if(r.salta>0)return mejor; // adelantando: solo frena por las personas
+ cars.forEach(c=>coche(c.x,c.z,c.y,c.h,c.spec.w,c.spec.l));
+ BUSES.forEach(b=>coche(b.x,b.z,0,b.h,2.6,10.6));
+ Object.values(RT).forEach(o=>{if(o!==r&&o.v&&o.v.visible&&o.vx!==undefined)coche(o.vx,o.vz,o.vy,o.v.rotation.y,2,5.4)});
+ return mejor}
+// al volante: avanza por su carril frenando ante lo que tenga delante (sin carretera, espera un rato); true al llegar
+function conducir(r,dt){if(!r.via){r.t-=dt;return r.t<=0}
+ const resto=r.s1-r.s;if(resto<=.05){r.sp=0;return true}
+ if(r.salta>0)r.salta-=dt;
+ const o=estorbo(r),v=Math.min(r.salta>0?4:EMP_VEL,Math.sqrt(12*resto)+1,o?Math.sqrt(2*EMP_FRENO*Math.max(0,o.g-EMP_HUECO)):1e9);
+ r.sp=v<r.sp?v:Math.min(v,r.sp+4*dt);
+ aparcar(r,Math.min(r.s1,r.s+r.sp*dt),dt);
+ // un vehículo que no se quita no la deja parada para siempre: lo adelanta por la izquierda. A las personas las espera siempre
+ if(o&&!o.p&&r.sp<.3){r.esp+=dt;if(r.esp>EMP_PACIENCIA){r.salta=5;r.esp=0}}else r.esp=0;
+ return false}
 function bajar(r,destino){ver(r,true);if(r.pts){const p=puerta(r);r.y=undefined;poner(r,p.x,p.z)}else{const q=destino[destino.length-1];r.y=undefined;poner(r,q.x,q.z)}r.cam=destino.slice()}
 const caja=(r,si)=>r.p.userData.caja.visible=si;
 // ---------- puertas: se abren al llegar el empleado y se cierran al alejarse ----------
@@ -210,18 +281,18 @@ function buscar(E,e,r){
  if(E.cta<=0)return void(e.st='No hay dinero en la cuenta');
  const h=deClave(t.k);e.dest=t.k;
  const c=furgoLibre(r),P=c&&(ruta(c,fabPos(k))||ruta(h,fabPos(k))||[[fabPos(k).x,fabPos(k).z]]); // tu furgo, esté donde esté: si no hay carretera a su lado, va recta hasta la de la tienda
- if(P){e.furgo=1;r.pie=false;r.home=h;tomar(r,c);r.fk=k;r.pts=[[c.x,c.z]].concat(P);r.len=largo(r.pts);r.s=r.s0=0;r.s1=r.len;
+ if(P){e.furgo=1;r.pie=false;r.home=h;tomar(r,c);r.fk=k;r.pts=P;trazar(r,P,[c.x,c.z]);
   r.cam=[puerta(r)];r.fase='subir';e.st='Va a por tu furgo';return}
  delete e.furgo;
  preparar(r,r.home,k);r.pie=!!r.pts; // sale andando desde donde está
  if(r.pie){irAPie(r);r.fase='entra';e.st='Va andando: '+(misFurgos().length?'tu furgo está ocupada o la conduces tú':'no encuentra ninguna Furgo de transporte tuya')}
- else{if(r.home.k!==h.k)ponerCasa(r,h);r.cam=[];r.fase='subir';e.st='Sale hacia la fábrica'}}
+ else{r.pts=r.via=null;if(r.home.k!==h.k)ponerCasa(r,h);r.cam=[];r.fase='subir';e.st='Sale hacia la fábrica'}}
 function paso(E,e,dt){let r=RT[e.id];
  if(!r){const h=e.carga?deClave(e.dest):casa(E,e);
   if(e.carga){const t=tiendas().find(q=>q.k===e.dest),k=t&&fabKey(t.h.ty);if(!h||!k||!fabPos(k)){delete e.furgo;return descargar(e)}
    r=crear(E,e,h);const c=e.furgo&&furgoLibre(h);if(c)tomar(r,c);else delete e.furgo;preparar(r,h,k);r.pie=!e.furgo&&!!r.pts;
    if(r.pie){const c=caminoFab(k).pop();r.y=undefined;poner(r,c.x,c.z);volverAPie(e,r)}
-   else{if(e.furgo&&r.pts)aparcar(r,r.s1);r.t=EMP_SINRUTA*(e.furgo?1:2);r.fase='vuelta';ver(r,false)}}
+   else{if(e.furgo&&r.pts){trazar(r,r.pts,null);aparcar(r,r.s1);volver(r)}r.t=EMP_SINRUTA*(e.furgo?1:2);r.fase='vuelta';ver(r,false)}}
   else{delete e.dest;delete e.furgo;if(!h)return void(e.st='Sin sitio donde esperar (monta una sede o una sucursal)');r=crear(E,e,h)}}
  r.mov=0; // lo pone a 1 «andar» si se mueve (se envía a los demás jugadores)
  if(r.p.visible){r.it.x=r.x;r.it.y=r.y+.8;r.it.z=r.z}
@@ -229,14 +300,14 @@ function paso(E,e,dt){let r=RT[e.id];
   case'libre':{andar(r,dt);const h=casa(E,e,r.home.k);if(!h)return quitar(e.id);if(h.k!==r.home.k)ponerCasa(r,h);
    if(PAUSA[e.id]>0){PAUSA[e.id]-=dt;return}buscar(E,e,r);return}
   case'subir':if(andar(r,dt)){ver(r,false);r.t=EMP_SINRUTA*(e.furgo?1:2);r.fase='ida';e.st='Va a la fábrica'}return;
-  case'ida':if(conducir(r,r.s1,dt)){bajar(r,caminoFab(r.fk));r.fase='entra';e.st='Entra en la fábrica'}return;
+  case'ida':if(conducir(r,dt)){bajar(r,caminoFab(r.fk));r.fase='entra';e.st='Entra en la fábrica'}return;
   case'entra':if(andar(r,dt)){r.t=EMP_ESPERA;r.fase='compra';e.st='Comprando en la fábrica'}return;
   case'compra':{r.t-=dt;if(r.t>0)return;const t=tiendas().find(q=>q.k===e.dest),c=t&&isOpen(r.fk)?comprar(E,t.h,e.furgo?EMP_CARGA_FURGO:EMP_CARGA):null;
    if(c){e.carga=c;caja(r,true);saveGame()}else{PAUSA[e.id]=60;delete e.dest}
    if(r.pie){const h=c&&deClave(e.dest);if(h)r.home=h;preparar(r,r.home,r.fk);if(r.pts)return volverAPie(e,r)}
    const ida=caminoFab(r.fk).slice(0,-1).reverse();r.cam=r.pts?ida.concat(puerta(r)):ida;r.fase='sale';caja(r,!!c);e.st=c?(e.furgo?'Lleva la mercancía a la furgoneta':'Sale con la mercancía'):'No pudo comprar';return}
-  case'sale':if(andar(r,dt)){if(r.c){preparar(r,r.home,r.fk);if(r.pts)r.s=r.s1}ver(r,false);caja(r,false);r.t=EMP_SINRUTA*(e.furgo?1:2);r.fase='vuelta';e.st=e.carga?'Vuelve con la mercancía':'Vuelve de vacío'}return;
-  case'vuelta':{e.st=e.carga?'Vuelve con la mercancía':'Vuelve de vacío';if(!conducir(r,r.s0,dt))return;
+  case'sale':if(andar(r,dt)){if(r.c){preparar(r,r.home,r.fk);volver(r)}ver(r,false);caja(r,false);r.t=EMP_SINRUTA*(e.furgo?1:2);r.fase='vuelta';e.st=e.carga?'Vuelve con la mercancía':'Vuelve de vacío'}return;
+  case'vuelta':{e.st=e.carga?'Vuelve con la mercancía':'Vuelve de vacío';if(!conducir(r,dt))return;
    const h=r.home,fin={x:h.x,z:h.z};bajar(r,e.carga?(h.dentro?[fin,h.dentro]:[fin]):[fin]);soltar(r); // la furgo se queda aparcada junto a la tienda
   caja(r,!!e.carga);r.fase=e.carga?'mete':'sitio';e.st=e.carga?'Metiendo las cajas en la tienda':'Vuelve a la puerta';return}
   case'mete':if(andar(r,dt)){const c=e.carga;if(c){descargar(e);saveGame()}else delete e.dest;caja(r,false);r.cam=[{x:r.home.x,z:r.home.z}];r.fase='sitio';e.st=c?'Tienda repuesta':'Ha vuelto de vacío'}return;
