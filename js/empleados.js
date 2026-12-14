@@ -1,15 +1,16 @@
 /* ===============================================================================================
    FICHA · empleados.js
-   Qué hay:          app «Empleados» del móvil: contratas bots para tu empresa y les pones tarea. Están en el mundo: andan, van en furgoneta a la fábrica, cargan cajas y reponen tus sucursales. Van de uniforme: ropa y gorra blancas y el nombre de la empresa en la camiseta.
-   Tócalo si quieres: cambiar sueldos, precios, carga de la furgoneta, cuándo salen o sus tareas
+   Qué hay:          app «Empleados» del móvil: contratas bots para tu empresa y les pones tarea. Están en el mundo: van andando a la fábrica (en furgoneta si la empresa tiene una libre), cargan cajas y reponen tus sucursales. Van de uniforme: ropa y gorra blancas y el nombre de la empresa en la camiseta.
+   Tócalo si quieres: cambiar sueldos, precios, carga a pie o en furgoneta, cuándo salen o sus tareas
    Lo carga movil-apps.js (no está en la lista de <script> de index.html).
    =============================================================================================== */
 'use strict';
 (function(){
 // ---------- ajustes ----------
 const EMP_ALTA=300,EMP_SUELDO=80,EMP_MAX=5;   // € por contratar, € al día, máximo de empleados
-const EMP_CARGA=150,EMP_BAJO=.5,EMP_VEL=14;   // unidades por viaje, sale cuando algo baja del 50 %, velocidad
-const EMP_ESPERA=3,EMP_SINRUTA=30,EMP_PIE=3.2; // segundos en el mostrador, duración de un viaje sin carretera y velocidad andando
+const EMP_CARGA=40,EMP_CARGA_FURGO=150;       // unidades por viaje: a pie y en furgoneta
+const EMP_BAJO=.5,EMP_VEL=14,EMP_ACERA=3;      // sale cuando algo baja del 50 %, velocidad en furgoneta, metros que anda a la derecha del centro de la calle
+const EMP_ESPERA=3,EMP_SINRUTA=30,EMP_PIE=3.2; // segundos en el mostrador, segundos de viaje sin carretera (a pie, el doble) y velocidad andando
 const EMP_PASO=2.2;                              // metros que avanza en un ciclo de piernas (para que los pies no resbalen)
 const EMP_FURGO=0xf4f4f4,EMP_LETRA='#1f4e9c';  // color de todas las furgonetas y del nombre de la empresa
 const EMP_BLANCO=0xf4f4f4,EMP_ZAPA=0xdcdcdc;      // uniforme: camiseta, pantalón y gorra blancos (y zapatillas casi blancas)
@@ -30,7 +31,7 @@ const fabKey=ty=>Object.keys(FACT).find(k=>FACT[k].includes(ty));
 const fabPos=k=>{const w=WORKERS.find(q=>q.key===k);return w&&w.sp?{x:w.sp.x,z:w.sp.z}:PLACES.find(p=>p.key===k)||null};
 const falta=h=>PRODS[h.ty].some(q=>((h.stock&&h.stock[q[0]])||0)<stCap(h)*EMP_BAJO);
 // ---------- comprar en la fábrica (paga la cuenta de la empresa; lo que sobra del pack queda en tu almacén) ----------
-function comprar(E,h){h.stock=h.stock||{};const carga={};let hueco=EMP_CARGA,gasto=0;
+function comprar(E,h,max){h.stock=h.stock||{};const carga={};let hueco=max,gasto=0;
  const P=PRODS[h.ty].slice().sort((a,b)=>(h.stock[a[0]]||0)-(h.stock[b[0]]||0));
  for(const q of P){let u=Math.min(hueco,stCap(h)-(h.stock[q[0]]||0));if(u<=0)continue;
   if(h.ty==='pan'){const r=REC[q[0]];let hecho=0;
@@ -99,7 +100,7 @@ function muneco(e,empresa){const i=NOMBRES.indexOf(e.n),fem=i>=0?i%2===0:e.id%2=
 // ---------- cada empleado en el mundo ----------
 function quitar(id){const r=RT[id];if(!r)return;if(r.v)scene.remove(r.v);scene.remove(r.p);const i=INTERACTS.indexOf(r.it);if(i>=0)INTERACTS.splice(i,1);delete RT[id]}
 function crear(E,e,h){const r=RT[e.id]={fase:'libre',home:h,i:Math.max(0,E.emp.indexOf(e)),p:muneco(e,E.n),v:furgo(E.n),ph:0,cam:[]};
- scene.add(r.p);scene.add(r.v);IDEF['empl'+e.id]={txt:()=>'E: hablar con '+e.n,act:()=>charla(e)};IA(r.p,'empl'+e.id);r.it=INTERACTS[INTERACTS.length-1];
+ r.v.visible=false;scene.add(r.p);scene.add(r.v);IDEF['empl'+e.id]={txt:()=>'E: hablar con '+e.n,act:()=>charla(e)};IA(r.p,'empl'+e.id);r.it=INTERACTS[INTERACTS.length-1];
  ponerCasa(r,h);return r}
 function charla(e){openDlg();dlg.innerHTML='<h2>👷 '+esc(e.n)+'</h2><p>Mi tarea: <b>'+esc(tareaTxt(e))+'</b></p><p>Ahora: '+esc(e.st||'Descansando')+(e.debe?'<br>Se me deben €'+e.debe:'')+'</p><p><small>Mi tarea se cambia en la app Empleados.</small></p><div><button onclick="closeDlg()" style="background:#666">Salir</button></div>'}
 // persona a pie: la coloca, o la esconde si va al volante
@@ -112,10 +113,9 @@ const largo=P=>P.reduce((n,p,i)=>i?n+Math.hypot(p[0]-P[i-1][0],p[1]-P[i-1][1]):0
 function ruta(a,b){try{navInit();const m=NAVC.road,s=navSnap(m,a.x,a.z,60),t=navSnap(m,b.x,b.z,60);if(s<0||t<0)return null;const p=navAStar(m,s,t);
   if(!p)return null;const pts=navSimp(p.map(navXZ),2.5);return pts.length>1?pts:null}catch(_){return null}}
 function aparcar(r,s){const q=enRuta(r.pts,s);r.s=s;r.vx=q.x;r.vz=q.z;r.vh=q.h;r.vy=suelo(q.x,q.z,r.vy);r.v.position.set(q.x,r.vy,q.z);r.v.rotation.y=q.h;r.v.visible=true}
-// la ruta de la tienda «h» a la fábrica; la furgoneta queda aparcada junto a la tienda (una detrás de otra)
-function preparar(r,h,fk){r.fk=fk;r.pts=ruta(h,fabPos(fk));r.vy=undefined;if(r.pts){r.len=largo(r.pts);r.s0=Math.min(r.len/3,3+r.i*6);r.s1=Math.max(r.len/2,r.len-3-r.i*6)}else r.v.visible=false}
-function ponerCasa(r,h){r.home=h;r.y=undefined;ver(r,true);poner(r,h.x+(r.i%2?1:-1)*(.6+Math.floor(r.i/2)*.9),h.z,h.fz>0?0:Math.PI);
- const t=tiendas()[0],fk=(t&&fabKey(t.h.ty))||'ffood';if(fabPos(fk)){preparar(r,h,fk);if(r.pts)aparcar(r,r.s0)}else r.v.visible=false}
+// la ruta de «h» a la fábrica; s0 y s1 son donde aparca la furgoneta en cada punta (una detrás de otra)
+function preparar(r,h,fk){r.fk=fk;r.pts=ruta(h,fabPos(fk));r.vy=undefined;if(r.pts){r.len=largo(r.pts);r.s0=Math.min(r.len/3,3+r.i*6);r.s1=Math.max(r.len/2,r.len-3-r.i*6)}}
+function ponerCasa(r,h){r.home=h;r.y=undefined;ver(r,true);poner(r,h.x+(r.i%2?1:-1)*(.6+Math.floor(r.i/2)*.9),h.z,h.fz>0?0:Math.PI);r.v.visible=false}
 const puerta=r=>({x:r.vx+Math.cos(r.vh)*1.7,z:r.vz-Math.sin(r.vh)*1.7}); // junto a la puerta de la furgoneta
 // ---------- buscar el camino a pie (rodea paredes y entra por las puertas) ----------
 // puertas que un empleado puede abrir: las de tiendas y fábricas y las de tus locales
@@ -170,6 +170,18 @@ function sacar(o,v,h,m){const s=Math.sin(h),c=Math.cos(h),dx=o.x-v.x,dz=o.z-v.z;
  o.x=v.x+lx*c+lz*s;o.z=v.z-lx*s+lz*c}
 function choques(){if(pax)return;Object.values(RT).forEach(r=>{if(!r.v||!r.v.visible||r.vx===undefined)return;const v={x:r.vx,z:r.vz},h=r.v.rotation.y;
  if(inCar)sacar(inCar,v,h,1.1);else if(Math.abs(py-r.vy)<2)sacar(pl,v,h,.45)})}
+// ---------- furgonetas libres y viaje a pie ----------
+// E.furgos = furgonetas que tiene la empresa (de momento ninguna); e.furgo = la lleva ese empleado
+const hayFurgo=E=>(E.furgos||0)>E.emp.filter(o=>o.furgo).length;
+// la ruta por carretera, desplazada hacia el lado derecho según se avanza
+function acera(P){const N=[];for(let i=0;i<P.length-1;i++){const dx=P[i+1][0]-P[i][0],dz=P[i+1][1]-P[i][1],l=Math.hypot(dx,dz)||1;N.push([-dz/l,dx/l])}
+ return P.map((p,i)=>{const a=N[i-1]||N[i],b=N[i]||a,k=EMP_ACERA/Math.max(.5,1+a[0]*b[0]+a[1]*b[1]);return{x:p[0]+(a[0]+b[0])*k,z:p[1]+(a[1]+b[1])*k,ok:true}})}
+// hasta el principio de la calle busca camino (rodea paredes); luego sigue la calle
+const porCalle=P=>{const L=acera(P);L[0].ok=false;return L};
+const irAPie=r=>r.cam=porCalle(r.pts).concat(caminoFab(r.fk));
+// de la fábrica a la tienda (r.home); con carga, entra hasta dentro
+function volverAPie(e,r){const h=r.home,L=caminoFab(r.fk).slice(0,-1).reverse().concat(porCalle(r.pts.slice().reverse()),{x:h.x,z:h.z});
+ if(e.carga&&h.dentro)L.push(h.dentro);r.cam=L;r.fase='mete';caja(r,!!e.carga);e.st=e.carga?'Vuelve andando con la mercancía':'Vuelve andando de vacío'}
 // ---------- lo que hace cada empleado ----------
 function buscar(E,e,r){
  if(!e.task)return void(e.st='Descansando');
@@ -181,28 +193,35 @@ function buscar(E,e,r){
  const k=fabKey(t.h.ty);if(!k||!fabPos(k))return void(e.st='No encuentra la fábrica');
  if(!isOpen(k))return void(e.st='La fábrica está cerrada (abre a las '+hrsTxt(k)+')');
  if(E.cta<=0)return void(e.st='No hay dinero en la cuenta');
- const h=deClave(t.k);e.dest=t.k;if(r.home.k!==h.k)ponerCasa(r,h);preparar(r,h,k);
- if(r.pts){aparcar(r,r.s0);r.cam=[puerta(r)]}else r.cam=[];r.fase='subir';e.st='Va a por la furgoneta'}
+ const h=deClave(t.k);e.dest=t.k;
+ if(hayFurgo(E)){e.furgo=1;if(r.home.k!==h.k)ponerCasa(r,h);preparar(r,h,k);
+  if(r.pts){aparcar(r,r.s0);r.cam=[puerta(r)]}else r.cam=[];r.fase='subir';e.st='Va a por la furgoneta';return}
+ preparar(r,r.home,k);r.pie=!!r.pts; // sale andando desde donde está
+ if(r.pie){irAPie(r);r.fase='entra';e.st='Va andando a la fábrica'}
+ else{if(r.home.k!==h.k)ponerCasa(r,h);r.cam=[];r.fase='subir';e.st='Sale hacia la fábrica'}}
 function paso(E,e,dt){let r=RT[e.id];
  if(!r){const h=e.carga?deClave(e.dest):casa(E,e);
-  if(e.carga){const t=tiendas().find(q=>q.k===e.dest),k=t&&fabKey(t.h.ty);if(!h||!k||!fabPos(k))return descargar(e);
-   r=crear(E,e,h);preparar(r,h,k);if(r.pts)aparcar(r,r.s1);r.t=EMP_SINRUTA;r.fase='vuelta';ver(r,false)}
-  else if(!h)return void(e.st='Sin sitio donde esperar (monta una sede o una sucursal)');else r=crear(E,e,h)}
+  if(e.carga){const t=tiendas().find(q=>q.k===e.dest),k=t&&fabKey(t.h.ty);if(!h||!k||!fabPos(k)){delete e.furgo;return descargar(e)}
+   r=crear(E,e,h);preparar(r,h,k);r.pie=!e.furgo&&!!r.pts;
+   if(r.pie){const c=caminoFab(k).pop();r.y=undefined;poner(r,c.x,c.z);volverAPie(e,r)}
+   else{if(e.furgo&&r.pts)aparcar(r,r.s1);r.t=EMP_SINRUTA*(e.furgo?1:2);r.fase='vuelta';ver(r,false)}}
+  else{delete e.dest;delete e.furgo;if(!h)return void(e.st='Sin sitio donde esperar (monta una sede o una sucursal)');r=crear(E,e,h)}}
  if(r.p.visible){r.it.x=r.x;r.it.y=r.y+.8;r.it.z=r.z}
  switch(r.fase){
   case'libre':{andar(r,dt);const h=casa(E,e,r.home.k);if(!h)return quitar(e.id);if(h.k!==r.home.k)ponerCasa(r,h);
    if(PAUSA[e.id]>0){PAUSA[e.id]-=dt;return}buscar(E,e,r);return}
-  case'subir':if(andar(r,dt)){ver(r,false);r.t=EMP_SINRUTA;r.fase='ida';e.st='Va a la fábrica'}return;
+  case'subir':if(andar(r,dt)){ver(r,false);r.t=EMP_SINRUTA*(e.furgo?1:2);r.fase='ida';e.st='Va a la fábrica'}return;
   case'ida':if(conducir(r,r.s1,dt)){bajar(r,caminoFab(r.fk));r.fase='entra';e.st='Entra en la fábrica'}return;
   case'entra':if(andar(r,dt)){r.t=EMP_ESPERA;r.fase='compra';e.st='Comprando en la fábrica'}return;
-  case'compra':{r.t-=dt;if(r.t>0)return;const t=tiendas().find(q=>q.k===e.dest),c=t&&isOpen(r.fk)?comprar(E,t.h):null;
+  case'compra':{r.t-=dt;if(r.t>0)return;const t=tiendas().find(q=>q.k===e.dest),c=t&&isOpen(r.fk)?comprar(E,t.h,e.furgo?EMP_CARGA_FURGO:EMP_CARGA):null;
    if(c){e.carga=c;caja(r,true);saveGame()}else{PAUSA[e.id]=60;delete e.dest}
-   const ida=caminoFab(r.fk).slice(0,-1).reverse();r.cam=r.pts?ida.concat(puerta(r)):ida;r.fase='sale';e.st=c?'Lleva la mercancía a la furgoneta':'No pudo comprar';return}
-  case'sale':if(andar(r,dt)){ver(r,false);caja(r,false);r.t=EMP_SINRUTA;r.fase='vuelta';e.st=e.carga?'Vuelve con la mercancía':'Vuelve de vacío'}return;
+   if(r.pie){const h=c&&deClave(e.dest);if(h)r.home=h;preparar(r,r.home,r.fk);if(r.pts)return volverAPie(e,r)}
+   const ida=caminoFab(r.fk).slice(0,-1).reverse();r.cam=r.pts?ida.concat(puerta(r)):ida;r.fase='sale';caja(r,!!c);e.st=c?(e.furgo?'Lleva la mercancía a la furgoneta':'Sale con la mercancía'):'No pudo comprar';return}
+  case'sale':if(andar(r,dt)){ver(r,false);caja(r,false);r.t=EMP_SINRUTA*(e.furgo?1:2);r.fase='vuelta';e.st=e.carga?'Vuelve con la mercancía':'Vuelve de vacío'}return;
   case'vuelta':{e.st=e.carga?'Vuelve con la mercancía':'Vuelve de vacío';if(!conducir(r,r.s0,dt))return;
    const h=r.home,fin={x:h.x,z:h.z};bajar(r,e.carga?(h.dentro?[fin,h.dentro]:[fin]):[fin]);caja(r,!!e.carga);r.fase=e.carga?'mete':'sitio';e.st=e.carga?'Metiendo las cajas en la tienda':'Vuelve a la puerta';return}
-  case'mete':if(andar(r,dt)){descargar(e);caja(r,false);saveGame();r.cam=[{x:r.home.x,z:r.home.z}];r.fase='sitio';e.st='Tienda repuesta'}return;
-  case'sitio':if(andar(r,dt)){ponerCasa(r,r.home);r.fase='libre'}}}
+  case'mete':if(andar(r,dt)){const c=e.carga;if(c){descargar(e);saveGame()}else delete e.dest;caja(r,false);r.cam=[{x:r.home.x,z:r.home.z}];r.fase='sitio';e.st=c?'Tienda repuesta':'Ha vuelto de vacío'}return;
+  case'sitio':if(andar(r,dt)){delete e.furgo;ponerCasa(r,r.home);r.fase='libre'}}}
 // sueldos: se apuntan al cambiar de día y se pagan en cuanto haya saldo
 function sueldos(E){const antes=E.hora;E.hora=tod;
  if(antes!==undefined&&tod<antes-6)E.emp.forEach(e=>e.debe=(e.debe||0)+EMP_SUELDO);
@@ -221,7 +240,7 @@ function contratar(){const E=emp();if(!E||E.emp.length>=EMP_MAX)return;
  mov(E,'Alta de '+n,-EMP_ALTA);E.emp.push({id,n,task:''});phFoldAbrir('e'+id);empMsg='✅ Has contratado a '+n+'. Ponle una tarea.';sfx.cash();saveGame();render()}
 function cambiar(id){const E=emp(),e=E&&E.emp.find(q=>q.id===id);if(!e)return;delete PAUSA[id];
  const op=['','all'].concat(tiendas().map(t=>t.k));e.task=op[(op.indexOf(e.task)+1)%op.length];
- if(!e.carga){quitar(id);delete e.dest}empMsg='';saveGame();render()}
+ if(!e.carga){quitar(id);delete e.dest;delete e.furgo}empMsg='';saveGame();render()}
 function despedir(id){const E=emp(),e=E&&E.emp.find(q=>q.id===id);if(!e)return;
  if(!confirm('¿Despedir a '+e.n+'?'+(e.debe?' Se le pagará lo que se le debe si hay saldo.':'')))return;
  if(e.debe&&E.cta>=e.debe)mov(E,'Finiquito de '+e.n,-e.debe);
@@ -230,7 +249,7 @@ function despedir(id){const E=emp(),e=E&&E.emp.find(q=>q.id===id);if(!e)return;
 const box=h=>'<div style="background:#ffffff1f;border-radius:12px;padding:12px;margin-bottom:9px;text-align:center">'+h+'</div>';
 function render(){const b=document.getElementById('phAppBody'),E=emp();
  if(!E){b.innerHTML=box('👷 Primero crea tu empresa en la app <b>Gestoría</b>.');return}
- let h=box('<small>Cuenta de la empresa</small><div style="font:700 26px system-ui">€'+E.cta+'</div><small>Sueldo: €'+EMP_SUELDO+' al día por empleado</small>');
+ let h=box('<small>Cuenta de la empresa</small><div style="font:700 26px system-ui">€'+E.cta+'</div><small>Sueldo: €'+EMP_SUELDO+' al día por empleado'+(E.furgos?'':'<br>Sin furgonetas: van andando ('+EMP_CARGA+' uds por viaje)')+'</small>');
  if(empMsg)h+='<div style="margin-bottom:9px;font-weight:700;text-align:center">'+empMsg+'</div>';
  if(!tiendas().length)h+=box('Aún no tienes tiendas que reponer.<br><small>Convierte un local o terreno en sucursal y monta un negocio.</small>');
  E.emp.forEach(e=>{h+=phFold('e'+e.id,'👷 '+esc(e.n),box('<small>'+esc(e.st||'Descansando')+(e.debe?' · se le deben €'+e.debe:'')+'</small>')
