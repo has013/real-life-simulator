@@ -28,7 +28,7 @@ function nomInvHtml(){const hs=HOUSES.filter(x=>x.owned),ts=TERRENOS.filter(x=>x
 // ---------- Letrero del local ----------
 // Es independiente del nombre del mapa: se guarda en flags.letreros = {id del local: texto}
 // cuadro «Nombre del letrero», vista previa y adornos en la ventana de gestionar local (lo llama bizHtml en tiendas-negocios.js). Los negocios de terrenos (id ≥ 100000) no tienen letrero
-// Los adornos se guardan en flags.letEst = {id del local: {c:color, s:diseño, f:letra, i:dibujo}}
+// Los adornos se guardan en flags.letEst = {id del local: {c:color, s:diseño, f:letra, i:dibujo, x:movido a los lados, y:movido arriba/abajo}}
 const LET_C=['#27ae60','#2980b9','#8a2be2','#c0392b','#e91e63','#a0522d','#f1c40f','#f4f4f4','#111111'],
  LET_S={liso:'Liso',rayas:'Rayas',degradado:'Brillo',marco:'Marco dorado',bombillas:'Bombillas',madera:'Madera',neon:'Neón'},
  LET_L={normal:'Normal',elegante:'Elegante',maquina:'Máquina',fuerte:'Fuerte',divertida:'Divertida'},
@@ -46,10 +46,15 @@ function nomBizHtml(h){if(h.id>=100000)return'';const C=letCfg(h.id),e=C.e,a='no
   +fila('Diseño',Object.keys(LET_S).map(k=>bt('s',k,LET_S[k],(e.s||'liso')===k)).join(''))
   +fila('Letra',Object.keys(LET_L).map(k=>bt('f',k,LET_L[k],(e.f||'normal')===k)).join(''))
   +fila('Dibujo',LET_I.map(i=>bt('i',i,i||'Ninguno',(e.i||'')===i)).join(''))
+  +fila('Mover las letras',[['mx',-20,'⬅️'],['mx',20,'➡️'],['my',-8,'⬆️'],['my',8,'⬇️'],['mc',0,'Centrar']].map(m=>bt(m[0],m[1],m[2],false)).join(''))
   +fila('',bt('x','','↺ Dejarlo como al principio',false))+'</details></div>'}
 // cambia un adorno (k='x' los quita todos) y vuelve a pintar la ventana sin perder el sitio ni lo escrito
 function nomBizDeco(id,k,v){if(!flags.letEst||typeof flags.letEst!=='object')flags.letEst={};
- if(k==='x')delete flags.letEst[id];else{const e=flags.letEst[id]||(flags.letEst[id]={});e[k]=v}
+ if(k==='x')delete flags.letEst[id];else{const e=flags.letEst[id]||(flags.letEst[id]={});
+  if(k==='mc'){delete e.x;delete e.y}
+  else if(k==='my')e.y=letLim((e.y||0)+Number(v),-32,32);
+  else if(k==='mx'){const h=HOUSES[id],m=signCanvas(letCfg(id).n||LTYPES[h.ty].n,LTYPES[h.ty].c,sucEmp(h),e).maxX;e.x=letLim(letLim(e.x||0,-m,m)+Number(v),-m,m);if(!m)toast('El nombre es muy largo para moverlo a los lados')}
+  else e[k]=v}
  const i=document.getElementById('nomBiz'),txt=i?i.value:null,sc=dlg.scrollTop;nomDeco=true;nomLetreros();saveGame();bizOpen(id);
  const j=document.getElementById('nomBiz');if(j&&txt!==null)j.value=txt;dlg.scrollTop=sc}
 function nomBizGuardar(id){const i=document.getElementById('nomBiz');if(!i)return;const n=nomLimpia(i.value);
