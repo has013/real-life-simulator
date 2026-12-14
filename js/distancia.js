@@ -6,12 +6,16 @@
 //   los objetos lejanos y volver a mostrarlos al acercarte. Las colisiones y las puertas no se tocan.
 //   Se carga justo después de three.js y ANTES de mundo-base.js, porque necesita enganchar el
 //   renderizador antes de que se cree. No usa rnd(), pick() ni rr().
-//   Ajustes (desde la consola del navegador o editando abajo):  DIST.R = 260  (metros)
-//                                                                DIST.on = false  (apagarlo)
-//                                                                DIST.info()  (cuántos hay ocultos)
+//   La zona que se ve es un CUADRADO centrado en la cámara (como los chunks de Minecraft). Se elige en
+//   el móvil del juego: Opciones → 🧱 Zona visible (se guarda en este dispositivo, clave 'rls_dist').
+//   Consola: DIST.setLado(500) (lado del cuadrado en metros; 0 = sin límite) · DIST.info() · DIST.on=false
 // =================================================================================================
-const DIST={on:true,R:260,scene:null,cam:null,lista:[],tot:0,ocultos:0,
- info(){return 'Objetos vigilados: '+this.lista.length+' · ocultos: '+this.ocultos+' · distancia: '+Math.round(this.R)+' m'}};
+const DIST={on:true,R:250,lado:500,lados:[200,300,400,500,700,1000,0],scene:null,cam:null,lista:[],tot:0,ocultos:0, // R = mitad del lado
+ setLado(l){l=+l||0;this.lado=l;if(l>0){this.R=l/2;this.on=true}else this.on=false;try{localStorage.setItem('rls_dist',String(l))}catch(e){}},
+ sig(){const i=this.lados.indexOf(this.lado);this.setLado(this.lados[(i+1)%this.lados.length])}, // siguiente nivel
+ txt(){return this.lado>0?this.lado+' × '+this.lado+' m':'Sin límite'},
+ info(){return 'Objetos vigilados: '+this.lista.length+' · ocultos: '+this.ocultos+' · zona: '+this.txt()}};
+try{const g=localStorage.getItem('rls_dist');if(g!==null&&DIST.lados.includes(+g))DIST.setLado(+g)}catch(e){}
 (function(){
  // ---- 1) Capturar la escena y la cámara principal cuando el juego dibuja ----
  try{
@@ -72,13 +76,13 @@ const DIST={on:true,R:260,scene:null,cam:null,lista:[],tot:0,ocultos:0,
   const esc=DIST.scene,cam=DIST.cam;if(!esc||!cam)return;
   if(performance.now()-ultimaRec>4000)recoger();
   cam.getWorldPosition(V);
-  const cx=V.x,cz=V.z,R=Math.min(1400,DIST.R+Math.max(0,V.y-12)*4);
+  const cx=V.x,cz=V.z,R=Math.min(1400,DIST.R+Math.max(0,V.y-12)*4) // si vuelas alto, la zona crece;
   let oc=0;
   for(const c of DIST.lista){
    const o=c.o,e=o.matrixWorld.elements;
    if(e[12]!==c.px||e[13]!==c.py||e[14]!==c.pz){ // se ha movido (coche, barco…): recalcular dónde está
     c.px=e[12];c.py=e[13];c.pz=e[14];caja(o,c)}
-   const d=Math.hypot(c.x-cx,c.z-cz)-c.r;
+   const d=Math.max(Math.abs(c.x-cx),Math.abs(c.z-cz))-c.r; // cuadrado, no círculo
    if(!DIST.on||d<R){if(c.h){c.h=false;if(!o.visible)o.visible=true}}
    else if(!c.h&&d>R+20){if(o.visible){o.visible=false;c.h=true}}
    if(c.h)oc++}
