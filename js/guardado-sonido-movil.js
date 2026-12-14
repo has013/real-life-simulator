@@ -276,6 +276,7 @@ const OPTS=[
  {n:'🌗 Sombras',v:()=>ren.shadowMap.enabled?'Sí':'No',on:()=>ren.shadowMap.enabled,f:()=>toggleShadows()},
  {n:'🔊 Sonido',v:()=>sfx.isMuted()?'Silenciado':'Activado',on:()=>!sfx.isMuted(),f:()=>toggleSound()},
  {n:'🎛️ Calidad',v:()=>qMode==='auto'?'Auto ('+QUAL[qi].n+')':QUAL[qi].n,on:()=>true,f:()=>$('qbtn').click()},
+ {n:'🧱 Zona visible',v:()=>typeof DIST!=='undefined'?DIST.txt():'No disponible',on:()=>typeof DIST!=='undefined'&&DIST.lado>0,f:()=>{if(typeof DIST==='undefined')return;DIST.sig();toast(DIST.lado?'Solo se dibuja un cuadrado de '+DIST.txt()+' a tu alrededor':'Se dibuja todo el mapa (puede ir más lento)')}},
  {n:'🎞️ Límite de FPS',v:()=>fpsCap?fpsCap+' FPS':'Sin límite',on:()=>true,f:()=>{const o=[0,30,45,60];fpsCap=o[(o.indexOf(fpsCap)+1)%o.length];try{localStorage.setItem('rls_fps',String(fpsCap))}catch(e){}toast(fpsCap?'Límite: '+fpsCap+' FPS (más estable)':'Sin límite de FPS')}}
 ];
 function renderOpts(){const b=$p('phAppBody');b.innerHTML='';
