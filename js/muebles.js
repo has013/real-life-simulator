@@ -247,10 +247,11 @@ const LTYPES={super:{n:'SUPERMERCADO',i:'🛒',c:'#27ae60',m:1.15,fl:0xe9e9e4,d:
  muebles:{n:'MUEBLES',i:'🛋️',c:'#2980b9',m:1.2,fl:0xcdb892,d:'Sofás, camas, mesas y armarios de exposición.'},
  pan:{n:'PANADERÍA',i:'🥖',c:'#d68910',m:.95,fl:0xe8d3a8,d:'Horno, vitrina de pan y mesitas.'}};
 // Letrero de un local propio: a doble resolución y, si el local es sucursal de una empresa (emp), con su nombre en una etiqueta pequeña abajo a la derecha.
-// est = adornos elegidos por el jugador (nombres.js): c color · s diseño · f letra · i dibujo. Sin nada, sale liso como siempre.
+// est = adornos elegidos por el jugador (nombres.js): c color · s diseño · f letra · i dibujo · x,y letras movidas (píxeles del lienzo de 512×128). Sin nada, sale liso como siempre.
 const LET_F={normal:'sans-serif',elegante:'Georgia,serif',maquina:'"Courier New",monospace',fuerte:'Impact,"Arial Black",sans-serif',divertida:'"Comic Sans MS","Comic Neue",cursive'};
 // lo que ha elegido el jugador para el letrero del local id (vacío mientras se carga el mapa, cuando aún no existe flags)
 const letCfg=id=>{if(typeof flags==='undefined')return{n:'',e:{}};return{n:(flags.letreros&&flags.letreros[id])||'',e:(flags.letEst&&flags.letEst[id])||{}}};
+const letLim=(v,a,b)=>Math.max(a,Math.min(b,v)); // propio: el letrero se dibuja al cargar el mapa
 function signCanvas(text,col,emp,est){const c=document.createElement('canvas');c.width=512;c.height=128;const g=c.getContext('2d'),e=est||{},st=e.s||'liso',base=e.c||col,F=LET_F[e.f]||LET_F.normal;
  let ink=base==='#f1c40f'||base==='#f4f4f4'?'#222':'#fff';
  g.fillStyle=base;g.fillRect(0,0,512,128);
@@ -261,9 +262,10 @@ function signCanvas(text,col,emp,est){const c=document.createElement('canvas');c
  else if(st==='madera'){ink='#fff3d6';for(let i=0;i<4;i++){g.fillStyle=i%2?'#7a4a24':'#8b5a2b';g.fillRect(0,i*32,512,32);g.fillStyle='#4a2c14';g.fillRect(0,i*32,512,3)}g.strokeStyle=base;g.lineWidth=10;g.strokeRect(5,5,502,118)}
  else if(st==='neon'){g.fillStyle='#10101c';g.fillRect(0,0,512,128);const luz=base==='#111111'?'#37e6e6':base;ink='#fff';g.strokeStyle=luz;g.shadowColor=luz;g.shadowBlur=18;g.lineWidth=5;g.strokeRect(12,12,488,104);g.shadowBlur=24}
  g.textAlign='center';g.textBaseline='middle';g.fillStyle=ink;
- const y=emp?44:66,max=e.i?330:452;let px=emp?56:60;g.font='bold '+px+'px '+F;
- const w=Math.min(max,g.measureText(text).width);g.fillText(text,256,y,max);if(st==='neon')g.fillText(text,256,y,max);g.shadowBlur=0;
- if(e.i){g.font='48px sans-serif';g.fillText(e.i,256-w/2-42,y);g.fillText(e.i,256+w/2+42,y)}
+ const by=emp?44:66,y=letLim(by+(e.y||0),30,98),max=e.i?330:452;let px=emp?56:60;g.font='bold '+px+'px '+F;
+ const w=Math.min(max,g.measureText(text).width);c.maxX=Math.max(0,Math.floor(244-w/2-(e.i?68:0)));const tx=256+letLim(e.x||0,-c.maxX,c.maxX); // maxX: cuánto se pueden mover sin salirse
+ g.fillText(text,tx,y,max);if(st==='neon')g.fillText(text,tx,y,max);g.shadowBlur=0;
+ if(e.i){g.font='48px sans-serif';g.fillText(e.i,tx-w/2-42,y);g.fillText(e.i,tx+w/2+42,y)}
  if(emp){g.font='bold 26px sans-serif';const tw=Math.min(300,g.measureText(emp).width),x1=486,x0=x1-tw-24,y0=72,y1=104,r=10;
   g.fillStyle='rgba(0,0,0,.4)';g.beginPath();g.moveTo(x0+r,y0);g.arcTo(x1,y0,x1,y1,r);g.arcTo(x1,y1,x0,y1,r);g.arcTo(x0,y1,x0,y0,r);g.arcTo(x0,y0,x1,y0,r);g.fill();
   g.fillStyle='#fff';g.textAlign='right';g.fillText(emp,x1-12,y0+17,300)}
