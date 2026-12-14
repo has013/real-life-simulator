@@ -10,7 +10,7 @@
 //   el móvil del juego: Opciones → 🧱 Zona visible (se guarda en este dispositivo, clave 'rls_dist').
 //   Consola: DIST.setLado(500) (lado del cuadrado en metros; 0 = sin límite) · DIST.info() · DIST.on=false
 // =================================================================================================
-const DIST={on:true,R:250,lado:500,lados:[200,300,400,500,700,1000,0],scene:null,cam:null,lista:[],tot:0,ocultos:0, // R = mitad del lado
+const DIST={on:true,R:250,lado:500,lados:[50,100,150,200,300,400,500,700,1000,0],scene:null,cam:null,lista:[],tot:0,ocultos:0, // R = mitad del lado
  setLado(l){l=+l||0;this.lado=l;if(l>0){this.R=l/2;this.on=true}else this.on=false;try{localStorage.setItem('rls_dist',String(l))}catch(e){}},
  sig(){const i=this.lados.indexOf(this.lado);this.setLado(this.lados[(i+1)%this.lados.length])}, // siguiente nivel
  txt(){return this.lado>0?this.lado+' × '+this.lado+' m':'Sin límite'},
