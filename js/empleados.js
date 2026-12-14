@@ -1,13 +1,14 @@
 /* ===============================================================================================
    FICHA · empleados.js
    Qué hay:          app «Empleados» del móvil: contratas bots para tu empresa y les pones tarea. Están en el mundo: van andando a la fábrica (en furgoneta si la empresa tiene una libre; la furgoneta va por su carril derecho y frena ante coches y personas), cargan cajas y reponen tus sucursales. Van de uniforme: ropa y gorra blancas y el nombre de la empresa en la camiseta. Los demás jugadores ven a tus empleados y furgonetas (van dentro del mensaje «state» de multijugador.js: empMine / empRemote).
-   Tócalo si quieres: cambiar sueldos, precios, carga a pie o en furgoneta, cómo conducen, cuándo salen o sus tareas
+   Tócalo si quieres: cambiar sueldos, precios, carga a pie o en furgoneta, cómo conducen, cuándo salen, la jornada o sus tareas
    Lo carga movil-apps.js (no está en la lista de <script> de index.html).
    =============================================================================================== */
 'use strict';
 (function(){
 // ---------- ajustes ----------
-const EMP_ALTA=300,EMP_SUELDO=80,EMP_MAX=5;   // € por contratar, € al día, máximo de empleados
+const EMP_ALTA=300,EMP_HORA=10,EMP_MAX=5;     // € por contratar, € por hora de jornada (se paga al día), máximo de empleados
+const EMP_INI=9,EMP_FIN=17;                    // jornada de un empleado recién contratado (de 9:00 a 17:00)
 const EMP_CARGA=40,EMP_CARGA_FURGO=150;       // unidades por viaje: a pie y en furgoneta
 const EMP_BAJO=.5,EMP_VEL=14,EMP_ACERA=3;      // sale cuando algo baja del 50 %, velocidad en furgoneta, metros que anda a la derecha del centro de la calle
 const EMP_ESPERA=3,EMP_SINRUTA=30,EMP_PIE=3.2; // segundos en el mostrador, segundos de viaje sin carretera (a pie, el doble) y velocidad andando
@@ -23,6 +24,10 @@ const esc=s=>sucEsc(s);
 // empresa con sus campos de empleados
 function emp(){const E=gesMig();if(!E)return null;E.emp=E.emp||[];E.cta=E.cta||0;return E}
 function mov(E,txt,c){E.cta+=c;E.mov=[[new Date().toLocaleDateString('es-ES'),txt,c]].concat(E.mov||[]).slice(0,8)}
+// ---------- jornada laboral: e.ini y e.fin son horas del juego (0-23); si son iguales, todo el día; puede pasar de medianoche ----------
+const ini=e=>e.ini===undefined?EMP_INI:e.ini,fin=e=>e.fin===undefined?EMP_FIN:e.fin,horas=e=>(fin(e)-ini(e)+24)%24||24;
+const enJornada=e=>{const a=ini(e),b=fin(e);return a===b||(a<b?tod>=a&&tod<b:tod>=a||tod<b)};
+const hh=h=>h+':00',jornadaTxt=e=>hh(ini(e))+' a '+hh(fin(e))+' · '+horas(e)+' h · €'+horas(e)*EMP_HORA+' al día';
 // ---------- tiendas y fábricas ----------
 // sucursales con un negocio que necesita mercancía
 function tiendas(){const E=emp(),L=[];if(!E)return L;
@@ -121,7 +126,7 @@ function quitar(id){const r=RT[id];if(!r)return;soltar(r);scene.remove(r.p);cons
 function crear(E,e,h){const r=RT[e.id]={fase:'libre',home:h,i:Math.max(0,E.emp.indexOf(e)),p:muneco(e,E.n),v:null,c:null,ph:0,cam:[]};
  scene.add(r.p);IDEF['empl'+e.id]={txt:()=>'E: hablar con '+e.n,act:()=>charla(e)};IA(r.p,'empl'+e.id);r.it=INTERACTS[INTERACTS.length-1];
  ponerCasa(r,h);return r}
-function charla(e){openDlg();dlg.innerHTML='<h2>👷 '+esc(e.n)+'</h2><p>Mi tarea: <b>'+esc(tareaTxt(e))+'</b></p><p>Ahora: '+esc(e.st||'Descansando')+(e.debe?'<br>Se me deben €'+e.debe:'')+'</p><p><small>Mi tarea se cambia en la app Empleados.</small></p><div><button onclick="closeDlg()" style="background:#666">Salir</button></div>'}
+function charla(e){openDlg();dlg.innerHTML='<h2>👷 '+esc(e.n)+'</h2><p>Mi tarea: <b>'+esc(tareaTxt(e))+'</b></p><p>Jornada: <b>'+jornadaTxt(e)+'</b></p><p>Ahora: '+esc(e.st||'Descansando')+(e.debe?'<br>Se me deben €'+e.debe:'')+'</p><p><small>Mi tarea y mi jornada se cambian en la app Empleados.</small></p><div><button onclick="closeDlg()" style="background:#666">Salir</button></div>'}
 // persona a pie: la coloca, o la esconde si va al volante
 function poner(r,x,z,h){r.x=x;r.z=z;r.y=suelo(x,z,r.y);r.p.position.set(x,r.y,z);if(h!==undefined)r.p.rotation.y=h}
 function ver(r,si){r.p.visible=si;if(!si){r.it.x=r.it.z=1e9}}
@@ -272,6 +277,7 @@ function volverAPie(e,r){const h=r.home,L=caminoFab(r.fk).slice(0,-1).reverse().
 function buscar(E,e,r){
  if(!e.task)return void(e.st='Descansando');
  if(e.debe)return void(e.st='Sin cobrar: mete dinero en la cuenta');
+ if(!enJornada(e))return void(e.st='Fuera de su jornada (empieza a las '+hh(ini(e))+')');
  const L=tiendas().filter(t=>e.task==='all'||t.k===e.task);
  if(!L.length)return void(e.st='No tiene ninguna tienda que reponer');
  const t=L.find(q=>falta(q.h)&&!E.emp.some(o=>o!==e&&o.dest===q.k));
@@ -314,7 +320,7 @@ function paso(E,e,dt){let r=RT[e.id];
   case'sitio':if(andar(r,dt)){delete e.furgo;ponerCasa(r,r.home);r.fase='libre'}}}
 // sueldos: se apuntan al cambiar de día y se pagan en cuanto haya saldo
 function sueldos(E){const antes=E.hora;E.hora=tod;
- if(antes!==undefined&&tod<antes-6)E.emp.forEach(e=>e.debe=(e.debe||0)+EMP_SUELDO);
+ if(antes!==undefined&&tod<antes-6)E.emp.forEach(e=>{e.debe=(e.debe||0)+Math.max(e.hm||0,horas(e))*EMP_HORA;delete e.hm});
  E.emp.forEach(e=>{if(e.debe&&E.cta>=e.debe){mov(E,'Sueldo de '+e.n,-e.debe);e.debe=0;saveGame()}})}
 // ---------- que los demás jugadores los vean ----------
 // Lo que envío: solo lo que está en el mundo (quien descansa dentro del local o va al volante no sale). multijugador.js lo mete en cada mensaje "state".
@@ -364,9 +370,24 @@ function contratar(){const E=emp();if(!E||E.emp.length>=EMP_MAX)return;
 const tareas=()=>[['','😴 Descansar'],['all','📦 Reponer todas mis tiendas']].concat(tiendas().map(t=>[t.k,'📦 Reponer '+t.n]));
 function ponerTarea(id,v){const E=emp(),e=E&&E.emp.find(q=>q.id===id);if(!e||v===e.task||!tareas().some(o=>o[0]===v))return;
  delete PAUSA[id];e.task=v;if(!e.carga){quitar(id);delete e.dest;delete e.furgo}empMsg='';saveGame()}
-function selTarea(e){const L=tareas();if(!L.some(o=>o[0]===e.task))L.push([e.task,'❓ '+tareaTxt(e)]);
- return'<div style="margin-bottom:9px"><div style="margin-bottom:4px"><small>📋 Tarea</small></div><select class="phSel" data-task="'+e.id+'" style="width:100%;box-sizing:border-box;padding:11px;font-size:15px">'
-  +L.map(o=>'<option value="'+o[0]+'"'+(o[0]===e.task?' selected':'')+' style="color:#000;background:#fff">'+esc(o[1])+'</option>').join('')+'</select></div>'}
+function ponerHora(id,campo,v){const E=emp(),e=E&&E.emp.find(q=>q.id===id);if(!e||!(v>=0&&v<24)||(campo!=='ini'&&campo!=='fin'))return;
+ e.hm=Math.max(e.hm||0,horas(e));e.ini=ini(e);e.fin=fin(e);e[campo]=v;delete PAUSA[id];empMsg='';saveGame()}
+// ---------- desplegables con el estilo del móvil (solo uno abierto a la vez; se quedan abiertos aunque la app se repinte) ----------
+let abierto=''; // 'task:3', 'ini:3', 'fin:3'... (qué desplegable : id del empleado)
+const BOTON='margin:0;box-sizing:border-box;height:auto;min-width:0;white-space:normal;line-height:1.3;'; // para que la letra quepa siempre
+function cabecera(k,titulo,valor){const si=abierto===k;
+ return'<button class="phOpt" data-drop="'+k+'" style="'+BOTON+'flex:1;width:100%;display:flex;justify-content:space-between;align-items:center;gap:8px;text-align:left;padding:10px 12px;border:2px solid '+(si?'#2f7fe0':'transparent')+'">'
+  +'<span style="min-width:0;overflow-wrap:anywhere"><small style="display:block;opacity:.7">'+titulo+'</small><b>'+valor+'</b></span><span style="opacity:.7">'+(si?'▲':'▼')+'</span></button>'}
+const opcion=(k,v,texto,si,extra)=>'<button class="phOpt" data-pon="'+k+'" data-v="'+v+'" style="'+BOTON+'width:100%;display:flex;justify-content:'+(extra?'center':'flex-start')+';text-align:left;overflow-wrap:anywhere;padding:'+(extra?'9px 0':'10px 12px')+(si?';background:#2f7fe0;font-weight:700':'')+'">'+texto+'</button>';
+const panel=(h,col)=>'<div style="display:grid;grid-template-columns:repeat('+col+',minmax(0,1fr));gap:5px;background:#00000040;border-radius:12px;padding:6px;margin-top:5px">'+h+'</div>';
+function selTarea(e){const k='task:'+e.id,L=tareas();if(!L.some(o=>o[0]===e.task))L.push([e.task,'❓ '+tareaTxt(e)]);
+ const hoy=L.find(o=>o[0]===e.task);
+ return'<div style="margin-bottom:7px">'+cabecera(k,'Tarea',esc(hoy[1]))+(abierto===k?panel(L.map(o=>opcion(k,o[0],esc(o[1]),o[0]===e.task)).join(''),1):'')+'</div>'}
+function selJornada(e){const a='ini:'+e.id,b='fin:'+e.id,k=abierto===a?a:abierto===b?b:'',v=k===a?ini(e):fin(e);
+ return'<div style="margin-bottom:9px"><div style="display:flex;gap:6px">'+cabecera(a,'🕘 Entra',hh(ini(e)))+cabecera(b,'🕔 Sale',hh(fin(e)))+'</div>'
+  +(k?panel(Array.from({length:24},(_,h)=>opcion(k,h,hh(h),h===v,true)).join(''),4):'')
+  +'<div style="margin-top:6px;text-align:center"><small>'+horas(e)+' h · <b>€'+horas(e)*EMP_HORA+' al día</b></small></div></div>'}
+function elegir(k,v){const [que,id]=k.split(':');abierto='';if(que==='task')ponerTarea(+id,v);else ponerHora(+id,que,+v)}
 function despedir(id){const E=emp(),e=E&&E.emp.find(q=>q.id===id);if(!e)return;
  if(!confirm('¿Despedir a '+e.n+'?'+(e.debe?' Se le pagará lo que se le debe si hay saldo.':'')))return;
  if(e.debe&&E.cta>=e.debe)mov(E,'Finiquito de '+e.n,-e.debe);
@@ -374,20 +395,19 @@ function despedir(id){const E=emp(),e=E&&E.emp.find(q=>q.id===id);if(!e)return;
  quitar(id);E.emp.splice(E.emp.indexOf(e),1);empMsg='Has despedido a '+e.n;saveGame();render()}
 const box=h=>'<div style="background:#ffffff1f;border-radius:12px;padding:12px;margin-bottom:9px;text-align:center">'+h+'</div>';
 function render(){const b=document.getElementById('phAppBody'),E=emp();
- const f=document.activeElement;if(f&&f.tagName==='SELECT'&&f.dataset.task&&b.contains(f))return; // no repintar con el desplegable abierto (se cerraría)
  if(!E){b.innerHTML=box('👷 Primero crea tu empresa en la app <b>Gestoría</b>.');return}
- let h=box('<small>Cuenta de la empresa</small><div style="font:700 26px system-ui">€'+E.cta+'</div><small>Sueldo: €'+EMP_SUELDO+' al día por empleado'+(misFurgos().length?'<br>Furgonetas: '+misFurgos().length:'<br>Sin furgonetas: van andando ('+EMP_CARGA+' uds por viaje)')+'</small>');
+ let h=box('<small>Cuenta de la empresa</small><div style="font:700 26px system-ui">€'+E.cta+'</div><small>Sueldo: €'+EMP_HORA+' por hora de jornada'+(misFurgos().length?'<br>Furgonetas: '+misFurgos().length:'<br>Sin furgonetas: van andando ('+EMP_CARGA+' uds por viaje)')+'</small>');
  if(empMsg)h+='<div style="margin-bottom:9px;font-weight:700;text-align:center">'+empMsg+'</div>';
  if(!tiendas().length)h+=box('Aún no tienes tiendas que reponer.<br><small>Convierte un local o terreno en sucursal y monta un negocio.</small>');
  E.emp.forEach(e=>{h+=phFold('e'+e.id,'👷 '+esc(e.n),box('<small>'+esc(e.st||'Descansando')+(e.debe?' · se le deben €'+e.debe:'')+'</small>')
-  +selTarea(e)+'<button class="phOpt" data-fire="'+e.id+'"><span>Despedir</span><b class="off">✕</b></button>')});
+  +selTarea(e)+selJornada(e)+'<button class="phOpt" data-fire="'+e.id+'"><span>Despedir</span><b class="off">✕</b></button>')});
  h+=E.emp.length<EMP_MAX?'<button class="phOpt" data-hire="1" style="background:#27ae60"><span>➕ Contratar empleado</span><b>€'+EMP_ALTA+'</b></button>':box('Has llegado al máximo de '+EMP_MAX+' empleados.');
  b.innerHTML=h;phFoldOn(b);
  const on=(q,f)=>b.querySelectorAll(q).forEach(x=>x.addEventListener('click',()=>f(x)));
- on('[data-hire]',contratar);b.querySelectorAll('[data-task]').forEach(x=>{x.addEventListener('change',()=>{ponerTarea(+x.dataset.task,x.value);x.blur();render()});
-  x.addEventListener('blur',()=>setTimeout(()=>{if(b.contains(x))render()},150));
-  ['keydown','keyup','keypress'].forEach(t=>x.addEventListener(t,ev=>ev.stopPropagation()))}); /* que las teclas no muevan al jugador */
+ on('[data-hire]',contratar);
+ on('[data-drop]',x=>{abierto=abierto===x.dataset.drop?'':x.dataset.drop;render()});
+ on('[data-pon]',x=>{elegir(x.dataset.pon,x.dataset.v);render()});
  on('[data-fire]',x=>despedir(+x.dataset.fire))}
-const key=()=>{const E=emp();return E?[nomVer,E.cta,misFurgos().length,tiendas().length,E.emp.map(e=>e.id+e.task+e.st+(e.debe||0)).join()].join('|'):'n'};
-phoneAdd({k:'emp',n:'Empleados',e:'👷',c:'#2e8b57',render,key,open:()=>{empMsg=''}});
+const key=()=>{const E=emp();return E?[nomVer,E.cta,misFurgos().length,tiendas().length,E.emp.map(e=>e.id+e.task+e.st+(e.debe||0)+'-'+ini(e)+'-'+fin(e)).join()].join('|'):'n'};
+phoneAdd({k:'emp',n:'Empleados',e:'👷',c:'#2e8b57',render,key,open:()=>{empMsg='';abierto=''}});
 })();
