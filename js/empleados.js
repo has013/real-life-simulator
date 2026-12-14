@@ -70,12 +70,21 @@ function rotulo(txt,fondo,letra){const k=txt+fondo+letra;if(TEX[k])return TEX[k]
  if(fondo){g.fillStyle=fondo;g.fillRect(0,0,512,128)}g.fillStyle=letra;g.textAlign='center';g.textBaseline='middle';
  let f=76;do{g.font='bold '+f+'px sans-serif';f-=4}while(g.measureText(txt).width>490&&f>20);g.fillText(txt,256,66);return TEX[k]=new THREE.CanvasTexture(c)}
 function pieza(g,w,h,d,col,x,y,z){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat(col));m.position.set(x,y,z);g.add(m);return m}
+// los tres letreros (lados y detrás) del modelo T ('transporte' o 'van')
+function letreros(T,nombre){const L=new THREE.Group(),q=CARY[T],x=SPEC[T].w/2*q.cwf+.012,zr=q.ct[0][0]-.012,m=new THREE.MeshBasicMaterial({map:rotulo(nombre,'',EMP_LETRA),transparent:true}),
+  R=T==='transporte'?[[x,-1.2,Math.PI/2,3,.75,1.6],[-x,-1.2,-Math.PI/2,3,.75,1.6],[0,zr,Math.PI,1.7,.45,1.55]]:[[x,-1.05,Math.PI/2,2.4,.5,1.46],[-x,-1.05,-Math.PI/2,2.4,.5,1.46],[0,zr,Math.PI,1.5,.38,1.38]]; // [x, z, giro, ancho, alto, y] de cada letrero
+ R.forEach(a=>{const p=new THREE.Mesh(new THREE.PlaneGeometry(a[3],a[4]),m);p.position.set(a[0],a[5],a[1]);p.rotation.y=a[2];L.add(p)});
+ return L}
+// las Furgos de transporte que has comprado son de la empresa
+const misFurgos=()=>cars.filter(c=>c.owned&&c.t==='transporte');
+function rotularMias(E){if(typeof CARY==='undefined'||!CARY.transporte)return;
+ misFurgos().forEach(c=>{if(c.empRot&&c.empRot.parent===c.m&&c.empNom===E.n)return;
+  if(c.empRot&&c.empRot.parent)c.empRot.parent.remove(c.empRot);
+  c.empRot=letreros('transporte',E.n);c.empNom=E.n;c.m.add(c.empRot)})}
 function furgo(nombre){
  const T=typeof carMeshY==='function'&&typeof CARY!=='undefined'?(CARY.transporte&&SPEC.transporte?'transporte':(CARY.van&&SPEC.van?'van':null)):null;
  if(T){ // la Furgo de transporte del concesionario (si coches.js es antiguo, la Califurnia): blanca y cerrada (sin cristales detrás)
-  const g=carMeshY(T,EMP_FURGO,{ex:['closed']}),q=CARY[T],x=SPEC[T].w/2*q.cwf+.012,zr=q.ct[0][0]-.012,m=new THREE.MeshBasicMaterial({map:rotulo(nombre,'',EMP_LETRA),transparent:true}),
-   R=T==='transporte'?[[x,-1.2,Math.PI/2,3,.75,1.6],[-x,-1.2,-Math.PI/2,3,.75,1.6],[0,zr,Math.PI,1.7,.45,1.55]]:[[x,-1.05,Math.PI/2,2.4,.5,1.46],[-x,-1.05,-Math.PI/2,2.4,.5,1.46],[0,zr,Math.PI,1.5,.38,1.38]]; // [x, z, giro, ancho, alto, y] de cada letrero
-  R.forEach(a=>{const p=new THREE.Mesh(new THREE.PlaneGeometry(a[3],a[4]),m);p.position.set(a[0],a[5],a[1]);p.rotation.y=a[2];g.add(p)});
+  const g=carMeshY(T,EMP_FURGO,{ex:['closed']});g.add(letreros(T,nombre));
   return g}
  const g=new THREE.Group(); // (modelo de reserva, por si coches.js no estuviera)
  pieza(g,2,1.75,3.3,EMP_FURGO,0,1.42,-.75);            // caja cerrada, sin ventanas
@@ -173,8 +182,8 @@ function sacar(o,v,h,m){const s=Math.sin(h),c=Math.cos(h),dx=o.x-v.x,dz=o.z-v.z;
 function choques(){if(pax)return;Object.values(RT).forEach(r=>{if(!r.v||!r.v.visible||r.vx===undefined)return;const v={x:r.vx,z:r.vz},h=r.v.rotation.y;
  if(inCar)sacar(inCar,v,h,1.1);else if(Math.abs(py-r.vy)<2)sacar(pl,v,h,.45)})}
 // ---------- furgonetas libres y viaje a pie ----------
-// E.furgos = furgonetas que tiene la empresa (de momento ninguna); e.furgo = la lleva ese empleado
-const hayFurgo=E=>(E.furgos||0)>E.emp.filter(o=>o.furgo).length;
+// hay tantas furgonetas como Furgos de transporte hayas comprado; e.furgo = la lleva ese empleado
+const hayFurgo=E=>misFurgos().length>E.emp.filter(o=>o.furgo).length;
 // la ruta por carretera, desplazada hacia el lado derecho según se avanza
 function acera(P){const N=[];for(let i=0;i<P.length-1;i++){const dx=P[i+1][0]-P[i][0],dz=P[i+1][1]-P[i][1],l=Math.hypot(dx,dz)||1;N.push([-dz/l,dx/l])}
  return P.map((p,i)=>{const a=N[i-1]||N[i],b=N[i]||a,k=EMP_ACERA/Math.max(.5,1+a[0]*b[0]+a[1]*b[1]);return{x:p[0]+(a[0]+b[0])*k,z:p[1]+(a[1]+b[1])*k,ok:true}})}
@@ -263,7 +272,7 @@ function remotos(dt){if(!REM.size)return;const k=1-Math.exp(-dt*9);
 let ult=0;
 function bucle(now){const dt=ult?Math.min(.05,(now-ult)/1000):0;ult=now;CAMF++;
  remotos(dt);
- if(started){const E=emp();if(E){sueldos(E);E.emp.forEach(e=>paso(E,e,dt));puertas();choques()}}
+ if(started){const E=emp();if(E){rotularMias(E);sueldos(E);E.emp.forEach(e=>paso(E,e,dt));puertas();choques()}}
  requestAnimationFrame(bucle)}
 requestAnimationFrame(bucle);
 // ---------- la app ----------
@@ -284,7 +293,7 @@ function despedir(id){const E=emp(),e=E&&E.emp.find(q=>q.id===id);if(!e)return;
 const box=h=>'<div style="background:#ffffff1f;border-radius:12px;padding:12px;margin-bottom:9px;text-align:center">'+h+'</div>';
 function render(){const b=document.getElementById('phAppBody'),E=emp();
  if(!E){b.innerHTML=box('👷 Primero crea tu empresa en la app <b>Gestoría</b>.');return}
- let h=box('<small>Cuenta de la empresa</small><div style="font:700 26px system-ui">€'+E.cta+'</div><small>Sueldo: €'+EMP_SUELDO+' al día por empleado'+(E.furgos?'':'<br>Sin furgonetas: van andando ('+EMP_CARGA+' uds por viaje)')+'</small>');
+ let h=box('<small>Cuenta de la empresa</small><div style="font:700 26px system-ui">€'+E.cta+'</div><small>Sueldo: €'+EMP_SUELDO+' al día por empleado'+(misFurgos().length?'<br>Furgonetas: '+misFurgos().length:'<br>Sin furgonetas: van andando ('+EMP_CARGA+' uds por viaje)')+'</small>');
  if(empMsg)h+='<div style="margin-bottom:9px;font-weight:700;text-align:center">'+empMsg+'</div>';
  if(!tiendas().length)h+=box('Aún no tienes tiendas que reponer.<br><small>Convierte un local o terreno en sucursal y monta un negocio.</small>');
  E.emp.forEach(e=>{h+=phFold('e'+e.id,'👷 '+esc(e.n),box('<small>'+esc(e.st||'Descansando')+(e.debe?' · se le deben €'+e.debe:'')+'</small>')
@@ -293,6 +302,6 @@ function render(){const b=document.getElementById('phAppBody'),E=emp();
  b.innerHTML=h;phFoldOn(b);
  const on=(q,f)=>b.querySelectorAll(q).forEach(x=>x.addEventListener('click',()=>f(x)));
  on('[data-hire]',contratar);on('[data-task]',x=>cambiar(+x.dataset.task));on('[data-fire]',x=>despedir(+x.dataset.fire))}
-const key=()=>{const E=emp();return E?[nomVer,E.cta,tiendas().length,E.emp.map(e=>e.id+e.task+e.st+(e.debe||0)).join()].join('|'):'n'};
+const key=()=>{const E=emp();return E?[nomVer,E.cta,misFurgos().length,tiendas().length,E.emp.map(e=>e.id+e.task+e.st+(e.debe||0)).join()].join('|'):'n'};
 phoneAdd({k:'emp',n:'Empleados',e:'👷',c:'#2e8b57',render,key,open:()=>{empMsg=''}});
 })();
