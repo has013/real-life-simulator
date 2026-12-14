@@ -222,6 +222,7 @@ st.textContent=`
 #phBack{width:34px;height:34px;flex:none;background:#0006;border:0;color:#fff;border-radius:50%;font-size:20px;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center}#phBack:hover{background:#000a}
 #phAppBody{background:#0004;border-radius:14px;padding:14px;font-size:14px;flex:1;overflow:auto}
 .phOpt{display:flex;justify-content:space-between;align-items:center;width:100%;box-sizing:border-box;background:#ffffff1f;border:0;border-radius:12px;color:#fff;font:600 14px system-ui;padding:12px 12px;margin-bottom:9px;cursor:pointer;text-align:left}
+.phOpt select.phSel{font:600 13px system-ui;background:#2b2f36;color:#fff;border:1px solid #ffffff44;border-radius:9px;padding:6px 8px;max-width:55%;cursor:pointer}
 .phOpt:hover{background:#ffffff33}.phOpt b{font-size:12px;border-radius:10px;padding:3px 9px;background:#2ecc71;color:#06280f}.phOpt b.off{background:#c0392b;color:#fff}
 #chatToggle{display:none!important}
 #phChatHost{display:none;flex:1;min-height:0}
@@ -277,11 +278,19 @@ const OPTS=[
  {n:'🌗 Sombras',v:()=>ren.shadowMap.enabled?'Sí':'No',on:()=>ren.shadowMap.enabled,f:()=>toggleShadows()},
  {n:'🔊 Sonido',v:()=>sfx.isMuted()?'Silenciado':'Activado',on:()=>!sfx.isMuted(),f:()=>toggleSound()},
  {n:'🎛️ Calidad',v:()=>qMode==='auto'?'Auto ('+QUAL[qi].n+')':QUAL[qi].n,on:()=>true,f:()=>$('qbtn').click()},
- {n:'🧱 Zona visible',v:()=>DISTOK()?DIST.txt():'Falta actualizar distancia.js',on:()=>DISTOK()&&DIST.lado>0,f:()=>{if(!DISTOK()){toast('Sube también la versión nueva de js/distancia.js');return}DIST.sig();toast(DIST.lado?'Solo se dibuja un cuadrado de '+DIST.txt()+' a tu alrededor':'Se dibuja todo el mapa (puede ir más lento)')}},
+ {n:'🧱 Zona visible',sel:()=>DIST.lados.map(l=>[l,l?l+' × '+l+' m':'Sin límite']),get:()=>DIST.lado,set:v=>{DIST.setLado(v);toast(DIST.lado?'Solo se dibuja un cuadrado de '+DIST.txt()+' a tu alrededor':'Se dibuja todo el mapa (puede ir más lento)')},v:()=>DISTOK()?DIST.txt():'Falta actualizar distancia.js',on:()=>DISTOK()&&DIST.lado>0,f:()=>{toast('Sube también la versión nueva de js/distancia.js')}},
  {n:'🎞️ Límite de FPS',v:()=>fpsCap?fpsCap+' FPS':'Sin límite',on:()=>true,f:()=>{const o=[0,30,45,60];fpsCap=o[(o.indexOf(fpsCap)+1)%o.length];try{localStorage.setItem('rls_fps',String(fpsCap))}catch(e){}toast(fpsCap?'Límite: '+fpsCap+' FPS (más estable)':'Sin límite de FPS')}}
 ];
 function renderOpts(){const b=$p('phAppBody');b.innerHTML='';
- OPTS.forEach(o=>{const r=document.createElement('button');r.className='phOpt';
+ OPTS.forEach(o=>{
+  if(o.sel&&DISTOK()){ // fila con desplegable (no se repinta al abrirlo)
+   const r=document.createElement('div');r.className='phOpt';r.style.cursor='default';
+   r.innerHTML='<span>'+o.n+'</span><select class="phSel">'+o.sel().map(x=>'<option value="'+x[0]+'"'+(x[0]===o.get()?' selected':'')+'>'+x[1]+'</option>').join('')+'</select>';
+   const s=r.querySelector('select');
+   s.addEventListener('change',()=>{o.set(+s.value);renderOpts()});
+   ['keydown','keyup','click','mousedown'].forEach(ev=>s.addEventListener(ev,e=>e.stopPropagation()));
+   b.appendChild(r);return}
+  const r=document.createElement('button');r.className='phOpt';
   r.innerHTML='<span>'+o.n+'</span><b class="'+(o.on()?'on':'off')+'">'+o.v()+'</b>';
   r.addEventListener('click',()=>{o.f();renderOpts()});b.appendChild(r)})}
 function showApp(k){const a=APPS.find(x=>x.k===k),isChat=k==='chat',isMap=k==='map';$p('phAppT').textContent=a.e+' '+a.n;
