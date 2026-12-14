@@ -261,7 +261,7 @@ function localIn(h,t){const q=h.inner;if(!q)return;
  const rm=(ms,cs,is)=>{ms.forEach(m=>{scene.remove(m);if(m.geometry)m.geometry.dispose()});const C=new Set(cs),I=new Set(is);
   for(let i=colliders.length-1;i>=0;i--)if(C.has(colliders[i]))colliders.splice(i,1);for(let i=INTERACTS.length-1;i>=0;i--)if(I.has(INTERACTS[i])||I.has(INTERACTS[i].m))INTERACTS.splice(i,1)};
  if(!h.lcl)rm(q.meshes,q.cols,q.meshes);else rm(h.lcl.m,h.lcl.c,h.lcl.i);
- const s0=scene.children.length,c0=colliders.length,i0=INTERACTS.length,T=LTYPES[t]||null,lv=h.lv||1,emp=typeof sucEmp==='function'?sucEmp(h):'';h.signEmp=emp; // emp: nombre de la empresa si el local es sucursal (sucEmp, tiendas-negocios.js)
+ const s0=scene.children.length,c0=colliders.length,i0=INTERACTS.length,T=LTYPES[t]||null,lv=h.lv||1,emp=typeof sucEmp==='function'?sucEmp(h):'';h.signEmp=emp;const nom=(flags.nombres&&flags.nombres['l:'+h.id])||'';h.signNom=nom; // nom: tu nombre para el local (nombres.js) · emp: nombre de la empresa si el local es sucursal (sucEmp, tiendas-negocios.js)
  
  const cx=q.cx,cz=q.cz,fz=q.fz,w=q.w,L=q.d/2-.4,F=(x,y,l,sx,sy,sz,c,s)=>box(cx+x,G+.03+y,cz+fz*l,sx,sy,sz,c,s),cl=()=>pick([0xd9473a,0x3a9ad9,0xe0b020,0x4aa35a,0xe8e8e8,0xff8a3a]),
  P=(x,l,col)=>{const p=person(col);p.position.set(cx+x,G+.03,cz+fz*l);p.rotation.y=fz>0?0:Math.PI;scene.add(p);return p},
@@ -296,5 +296,5 @@ function localIn(h,t){const q=h.inner;if(!q)return;
    [[-5,.8],[5,.8],[-5,2.9],[5,2.9]].forEach(a=>{F(a[0],0,a[1],.9,.75,.9,0xe8d3a8,true);IA(F(a[0]-.9,0,a[1],.4,.5,.4,0x8a5a2b,false),'sit');IA(F(a[0]+.9,0,a[1],.4,.5,.4,0x8a5a2b,false),'sit')})}
   P(wx,wl,0x2255aa);
   const sp=[[-2,1],[2,2.5],[-2,3.3],[2,0],[-2,-.8]];for(let i=0;i<Math.min(lv+1,5);i++)P(sp[i][0],Math.min(sp[i][1],L-.8),pick([0xd9473a,0x3a9ad9,0xe0b020,0x4aa35a,0x888888]));
-  signE(T.n,cx,G+3,cz+fz*q.d/2,5,fz,T.c,emp)}
+  signE(nom||T.n,cx,G+3,cz+fz*q.d/2,5,fz,T.c,emp)}
  h.lcl={m:scene.children.slice(s0),c:colliders.slice(c0),i:INTERACTS.slice(i0)}}
