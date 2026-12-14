@@ -68,7 +68,12 @@ function rotulo(txt,fondo,letra){const k=txt+fondo+letra;if(TEX[k])return TEX[k]
  if(fondo){g.fillStyle=fondo;g.fillRect(0,0,512,128)}g.fillStyle=letra;g.textAlign='center';g.textBaseline='middle';
  let f=76;do{g.font='bold '+f+'px sans-serif';f-=4}while(g.measureText(txt).width>490&&f>20);g.fillText(txt,256,66);return TEX[k]=new THREE.CanvasTexture(c)}
 function pieza(g,w,h,d,col,x,y,z){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat(col));m.position.set(x,y,z);g.add(m);return m}
-function furgo(nombre){const g=new THREE.Group();
+function furgo(nombre){
+ if(typeof carMeshY==='function'&&typeof CARY!=='undefined'&&CARY.van&&SPEC.van){ // como la Califurnia, pero blanca y cerrada (sin cristales detrás)
+  const g=carMeshY('van',EMP_FURGO,{ex:['closed']}),q=CARY.van,x=SPEC.van.w/2*q.cwf+.012,zr=q.ct[0][0]-.012,m=new THREE.MeshBasicMaterial({map:rotulo(nombre,'',EMP_LETRA),transparent:true});
+  [[x,-1.05,Math.PI/2,2.4,.5,1.46],[-x,-1.05,-Math.PI/2,2.4,.5,1.46],[0,zr,Math.PI,1.5,.38,1.38]].forEach(a=>{const p=new THREE.Mesh(new THREE.PlaneGeometry(a[3],a[4]),m);p.position.set(a[0],a[5],a[1]);p.rotation.y=a[2];g.add(p)});
+  return g}
+ const g=new THREE.Group(); // (modelo de reserva, por si coches.js no estuviera)
  pieza(g,2,1.75,3.3,EMP_FURGO,0,1.42,-.75);            // caja cerrada, sin ventanas
  pieza(g,1.96,1.05,1.5,EMP_FURGO,0,1.07,1.65);          // morro
  pieza(g,1.94,.6,.8,EMP_FURGO,0,1.89,1.3);              // techo de la cabina
