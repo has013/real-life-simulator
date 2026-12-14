@@ -271,12 +271,13 @@ wrap.querySelector('.phApp[data-k="chat"] i').insertAdjacentHTML('beforeend','<e
 
 let curApp='',phOpen=false,phMap=false,phDock=false;window.phDocked=false;const mapHost=$p('phMapLayer');mapHost.insertBefore(mm,mapHost.firstChild);   // el minimapa de la esquina desaparece: el mapa vive solo en el móvil
 function showHome(){leaveMap();chatPanel.style.display='none';try{chatInput.blur()}catch(e){}$p('phHome').style.display='block';$p('phApp').style.display='none'}
+const DISTOK=()=>typeof DIST!=='undefined'&&typeof DIST.txt==='function'&&typeof DIST.sig==='function'; // distancia.js nuevo cargado
 const OPTS=[
  {n:'🎬 Tono de cine',v:()=>ren.toneMapping?'Sí':'No',on:()=>!!ren.toneMapping,f:()=>toggleCine()},
  {n:'🌗 Sombras',v:()=>ren.shadowMap.enabled?'Sí':'No',on:()=>ren.shadowMap.enabled,f:()=>toggleShadows()},
  {n:'🔊 Sonido',v:()=>sfx.isMuted()?'Silenciado':'Activado',on:()=>!sfx.isMuted(),f:()=>toggleSound()},
  {n:'🎛️ Calidad',v:()=>qMode==='auto'?'Auto ('+QUAL[qi].n+')':QUAL[qi].n,on:()=>true,f:()=>$('qbtn').click()},
- {n:'🧱 Zona visible',v:()=>typeof DIST!=='undefined'?DIST.txt():'No disponible',on:()=>typeof DIST!=='undefined'&&DIST.lado>0,f:()=>{if(typeof DIST==='undefined')return;DIST.sig();toast(DIST.lado?'Solo se dibuja un cuadrado de '+DIST.txt()+' a tu alrededor':'Se dibuja todo el mapa (puede ir más lento)')}},
+ {n:'🧱 Zona visible',v:()=>DISTOK()?DIST.txt():'Falta actualizar distancia.js',on:()=>DISTOK()&&DIST.lado>0,f:()=>{if(!DISTOK()){toast('Sube también la versión nueva de js/distancia.js');return}DIST.sig();toast(DIST.lado?'Solo se dibuja un cuadrado de '+DIST.txt()+' a tu alrededor':'Se dibuja todo el mapa (puede ir más lento)')}},
  {n:'🎞️ Límite de FPS',v:()=>fpsCap?fpsCap+' FPS':'Sin límite',on:()=>true,f:()=>{const o=[0,30,45,60];fpsCap=o[(o.indexOf(fpsCap)+1)%o.length];try{localStorage.setItem('rls_fps',String(fpsCap))}catch(e){}toast(fpsCap?'Límite: '+fpsCap+' FPS (más estable)':'Sin límite de FPS')}}
 ];
 function renderOpts(){const b=$p('phAppBody');b.innerHTML='';
