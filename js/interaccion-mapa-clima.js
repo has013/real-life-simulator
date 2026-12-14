@@ -143,6 +143,22 @@ function mvButton(){const h=document.getElementById('phMapLayer');if(!h)return;
  if(!mvBtn){mvBtn=document.createElement('button');mvBtn.style.cssText='position:absolute;right:10px;top:26px;z-index:7;background:rgba(10,20,31,.9);border:1px solid #ffffff66;border-radius:14px;color:#fff;font:600 12px system-ui;padding:7px 10px;cursor:pointer';
   mvBtn.onclick=e=>{e.stopPropagation();mvBtn.blur();flags.mapSat=!flags.mapSat;mvText();if(flags.mapSat)mvLoad()};h.appendChild(mvBtn);mvText()}
  if(flags.mapSat&&!mvImg)mvLoad()}
+// nombre de tus propiedades al poner el cursor encima (solo mapa grande). mhov = posición del ratón sobre el mapa
+let mhov=null;
+mm.addEventListener('mousemove',e=>{mhov={x:e.clientX,y:e.clientY}});
+mm.addEventListener('mouseleave',()=>{mhov=null});
+mm.addEventListener('touchstart',()=>{mhov=null},{passive:true});
+function mapHover(tf){const V=NAVV;if(!big||!mhov||mdrag||!V)return;
+ const r=mm.getBoundingClientRect(),px=(mhov.x-r.left)*mm.width/r.width,py=(mhov.y-r.top)*mm.height/r.height;
+ let txt='',bd=12*12;
+ for(const h of HOUSES){if(!h.owned)continue;const q=tf(h.x,h.z),d=(q[0]-px)*(q[0]-px)+(q[1]-py)*(q[1]-py);if(d<bd){bd=d;txt=nomProp(nomTipo(h),h.id,h.local?'🏪':h.apt?'🏢':'🏠',(h.local?'Local':h.apt?'Piso':'Casa')+' en ('+h.x+', '+h.z+')')}}
+ if(!txt){const c=Math.cos(V.rot),n=Math.sin(V.rot),u=px-V.s/2,v=py-V.sh/2,x=(u*c+v*n)/V.k+V.cx,z=(-u*n+v*c)/V.k+V.cz; // cursor en coordenadas del mundo
+  const t=TERRENOS.find(t=>t.owned&&Math.abs(x-t.x)<=t.w/2&&Math.abs(z-t.z)<=t.d/2);if(t)txt=nomProp('t',t.id,'🟩','Terreno nº '+t.id)}
+ if(!txt)return;
+ ctx.save();ctx.font='bold 14px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
+ const w=ctx.measureText(txt).width+16,x=clamp(px-w/2,4,Math.max(4,V.s-w-4)),y=py>40?py-34:py+18;
+ ctx.fillStyle='rgba(10,20,31,.92)';ctx.fillRect(x,y,w,24);ctx.strokeStyle='#fff';ctx.lineWidth=1;ctx.strokeRect(x,y,w,24);
+ ctx.fillStyle='#fff';ctx.fillText(txt,x+w/2,y+13);ctx.restore()}
 function drawMap(){const s=mm.width,sh=mm.height,W=big?MS/mz:90,Hz=W*sh/s,t=clamp((mz-1)/1.5,0,1);mapPanStep(W);let cx=big?MC+(pl.x-MC)*t+mox:pl.x,cz=big?MC+(pl.z-MC)*t+moz:pl.z;
  if(big){const gm=mz<1.05?1:0,lo=MC-MS/2+gm*W/2,hi=MC+MS/2-gm*W/2;cx=clamp(cx,lo,hi);{const loz=MC-MS/2+gm*Hz/2,hiz=MC+MS/2-gm*Hz/2;cz=loz>hiz?MC:clamp(cz,loz,hiz)}if(mz>1){mox=cx-(MC+(pl.x-MC)*t);moz=cz-(MC+(pl.z-MC)*t)}}
  const k=s/W;NAVV={cx,cz,k,s,sh};
@@ -173,7 +189,7 @@ function drawMap(){const s=mm.width,sh=mm.height,W=big?MS/mz:90,Hz=W*sh/s,t=clam
   if(big&&rp.name){ctx.font='bold 13px sans-serif';ctx.textAlign='center';ctx.textBaseline='alphabetic';ctx.lineWidth=3;ctx.strokeStyle='rgba(0,0,0,.75)';ctx.fillStyle='#fff';ctx.strokeText(rp.name,q[0],q[1]-14);ctx.fillText(rp.name,q[0],q[1]-14)}}ctx.restore()}
  navDraw(tf);jobMap(tf);const q=tf(pl.x,pl.z);ctx.save();ctx.translate(q[0],q[1]);ctx.rotate(Math.PI-yaw+rot);ctx.fillStyle='#ff3';ctx.strokeStyle='#000';ctx.beginPath();ctx.moveTo(0,-9);ctx.lineTo(6,7);ctx.lineTo(-6,7);ctx.closePath();ctx.fill();ctx.stroke();ctx.restore();
  if(rot){const R=Math.min(s,sh)/2-10,nx=s/2+Math.sin(rot)*R,ny=sh/2-Math.cos(rot)*R;ctx.save();ctx.fillStyle='#d32f2f';ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.beginPath();ctx.arc(nx,ny,8,0,7);ctx.fill();ctx.stroke();ctx.fillStyle='#fff';ctx.font='bold 10px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('N',nx,ny+.5);ctx.restore()}
- if(big){ctx.font='bold 13px sans-serif';ctx.textAlign='left';ctx.textBaseline='alphabetic';const tx='Zoom ×'+mz.toFixed(1);ctx.fillStyle='rgba(0,0,0,.55)';ctx.fillRect(6,sh-26,ctx.measureText(tx).width+12,20);ctx.fillStyle='#fff';ctx.fillText(tx,12,sh-12)}}
+ if(big){ctx.font='bold 13px sans-serif';ctx.textAlign='left';ctx.textBaseline='alphabetic';const tx='Zoom ×'+mz.toFixed(1);ctx.fillStyle='rgba(0,0,0,.55)';ctx.fillRect(6,sh-26,ctx.measureText(tx).width+12,20);ctx.fillStyle='#fff';ctx.fillText(tx,12,sh-12);mapHover(tf)}}
 
 // ---------- 22.2 Rutas en el mapa (tipo Google Maps) ----------
 // Toca un sitio del mapa del móvil: calcula la ruta más corta por carretera (A* sobre una cuadrícula de calles + autopista).
