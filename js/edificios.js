@@ -123,7 +123,7 @@ function house(px,pz,fz){
  const lc=LOCAL_IDS.includes(HOUSES.length),hdw=lc?3.2:1.2,garden=rnd()<.4,w=15.6,d=garden?10:15.6,cz=garden?pz-fz*(15.6-10)/2:pz,wc=pick([0xe8dcc4,0xd9b99b,0xc8d4c0,0xe3c9c9,0xcfd8e3]);
  const dr=hollow(px,cz,w,d,3.2,fz,wc,hdw,0xb89a78);dr.leaf.material=mat(pick([0x6b4a2b,0x2a5a8a,0x7a2a2a]));if(lc)slideDoor(dr,hdw,1);else houseDoor(dr,1.2);
  dr.house=true;const L=d/2-.4,F=(x,y,l,sx,sy,sz,c,s)=>box(px+x,G+.03+y,cz+fz*l,sx,sy,sz,c,s);
- const R0={s:scene.children.length,c:colliders.length,i:INTERACTS.length};houseIn(F,L);const RIN={meshes:scene.children.slice(R0.s),cols:colliders.slice(R0.c),cx:px,cz,fz,w,d};if(0){F(-3.4,0,-L+4.2,8,2.8,.2,0xf2efe8,true);F(-4.8,0,-L+1.8,2,.6,3.2,0x3b6ea5,true);F(-4.8,.6,-L+.6,1.2,.15,.6,0xffffff,false);F(-1.5,0,-L+.8,2.4,2.2,1,0x7a5a3a,true);
+ const R0={s:scene.children.length,c:colliders.length,i:INTERACTS.length};if(!lc)houseIn(F,L);const RIN={meshes:scene.children.slice(R0.s),cols:colliders.slice(R0.c),cx:px,cz,fz,w,d};if(lc)locPanel(px,cz,fz,w,d,HOUSES.length);if(0){F(-3.4,0,-L+4.2,8,2.8,.2,0xf2efe8,true);F(-4.8,0,-L+1.8,2,.6,3.2,0x3b6ea5,true);F(-4.8,.6,-L+.6,1.2,.15,.6,0xffffff,false);F(-1.5,0,-L+.8,2.4,2.2,1,0x7a5a3a,true);
  F(6.6,0,-L+3,1,.95,5,0x9aa0a6,true);F(4.6,0,-L+.7,1,2,.9,0xf4f4f4,true);F(3.5,0,-L+3.8,2.4,.8,1.4,0x8b5a2b,true);F(1.7,0,-L+3.8,.7,.5,.7,0x6b4a2b,false);F(3.5,0,-L+5.2,.7,.5,.7,0x6b4a2b,false);
  F(-5.5,0,L-2.2,3,.8,1.2,0xa53b3b,true);F(5.6,0,L-1.1,2.4,.6,1.1,0xffffff,true);F(3.9,0,L-.7,.5,.5,.6,0xffffff,false);
  }let top=G+3.45;
