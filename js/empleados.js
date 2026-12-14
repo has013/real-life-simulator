@@ -1,6 +1,6 @@
 /* ===============================================================================================
    FICHA · empleados.js
-   Qué hay:          app «Empleados» del móvil: contratas bots para tu empresa y les pones tarea. Están en el mundo: andan, van en furgoneta a la fábrica, cargan cajas y reponen tus sucursales.
+   Qué hay:          app «Empleados» del móvil: contratas bots para tu empresa y les pones tarea. Están en el mundo: andan, van en furgoneta a la fábrica, cargan cajas y reponen tus sucursales. Van de uniforme: ropa y gorra blancas y el nombre de la empresa en la camiseta.
    Tócalo si quieres: cambiar sueldos, precios, carga de la furgoneta, cuándo salen o sus tareas
    Lo carga movil-apps.js (no está en la lista de <script> de index.html).
    =============================================================================================== */
@@ -12,6 +12,7 @@ const EMP_CARGA=150,EMP_BAJO=.5,EMP_VEL=14;   // unidades por viaje, sale cuando
 const EMP_ESPERA=3,EMP_SINRUTA=30,EMP_PIE=3.2; // segundos en el mostrador, duración de un viaje sin carretera y velocidad andando
 const EMP_PASO=2.2;                              // metros que avanza en un ciclo de piernas (para que los pies no resbalen)
 const EMP_FURGO=0xf4f4f4,EMP_LETRA='#1f4e9c';  // color de todas las furgonetas y del nombre de la empresa
+const EMP_BLANCO=0xf4f4f4,EMP_ZAPA=0xdcdcdc;      // uniforme: camiseta, pantalón y gorra blancos (y zapatillas casi blancas)
 const NOMBRES=['Lucía','Marcos','Nerea','Iván','Sara','Hugo','Carla','Diego','Elena','Pablo'],COLS=[0x2f7fe0,0x27ae60,0x8e44ad,0xe67e22,0x16a085];
 const RT={}; // lo que no se guarda (muñeco, furgoneta, viaje), por id de empleado
 let empMsg='';const PAUSA={}; // segundos de espera tras un viaje en el que no llegó para comprar nada
@@ -84,12 +85,20 @@ function furgo(nombre){
  const m=new THREE.MeshBasicMaterial({map:rotulo(nombre,'',EMP_LETRA),transparent:true});
  [[1.006,-.75,Math.PI/2,3,.75],[-1.006,-.75,-Math.PI/2,3,.75],[0,-2.406,Math.PI,1.8,.45]].forEach(a=>{const p=new THREE.Mesh(new THREE.PlaneGeometry(a[3],a[4]),m);p.position.set(a[0],1.55,a[1]);p.rotation.y=a[2];g.add(p)});
  return g}
-function muneco(e){const g=person(COLS[e.id%COLS.length],{noIdle:1}); // noIdle: si no, el juego le pone las piernas quietas cada fotograma
+// uniforme: el nombre de la empresa, curvado sobre el pecho de la camiseta (mismo rótulo que las furgonetas)
+function uniforme(g,nombre,fem){const up=g.userData.P&&g.userData.P.up;if(!up||!nombre)return;
+ const sh=fem?.185:.21,wst=fem?.145:.165,rad=y=>wst+(sh-wst)*((y-.02)/.56)+.004,   // radio del torso a la altura y (como en person())
+  L=.3/rad(.48),geo=new THREE.CylinderGeometry(rad(.52),rad(.44),.075,12,1,true,-L/2,L),  // trozo de cilindro de unos 30 × 7,5 cm
+  m=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({map:rotulo(nombre,'',EMP_LETRA),transparent:true}));
+ m.scale.z=.58;m.position.y=.48;up.add(m)}   // .58 = lo aplastado que está el torso de person() por delante y por detrás
+function muneco(e,empresa){const i=NOMBRES.indexOf(e.n),fem=i>=0?i%2===0:e.id%2===1; // los nombres de NOMBRES alternan mujer/hombre
+ const g=person(EMP_BLANCO,{noIdle:1,fem,top:{s:'tee',c:EMP_BLANCO},pants:EMP_BLANCO,shoe:EMP_ZAPA,head:{s:'cap',c:EMP_BLANCO}}); // noIdle: si no, el juego le pone las piernas quietas cada fotograma
+ uniforme(g,empresa,fem);
  const s=new THREE.Sprite(new THREE.SpriteMaterial({map:rotulo(e.n,'rgba(0,0,0,.55)','#fff')}));s.scale.set(1.2,.3,1);s.position.set(0,2.25,0);g.add(s);
  const caja=new THREE.Mesh(new THREE.BoxGeometry(.55,.4,.4),mat(0xb9874f));caja.position.set(0,1.05,.42);caja.visible=false;g.add(caja);g.userData.caja=caja;return g}
 // ---------- cada empleado en el mundo ----------
 function quitar(id){const r=RT[id];if(!r)return;if(r.v)scene.remove(r.v);scene.remove(r.p);const i=INTERACTS.indexOf(r.it);if(i>=0)INTERACTS.splice(i,1);delete RT[id]}
-function crear(E,e,h){const r=RT[e.id]={fase:'libre',home:h,i:Math.max(0,E.emp.indexOf(e)),p:muneco(e),v:furgo(E.n),ph:0,cam:[]};
+function crear(E,e,h){const r=RT[e.id]={fase:'libre',home:h,i:Math.max(0,E.emp.indexOf(e)),p:muneco(e,E.n),v:furgo(E.n),ph:0,cam:[]};
  scene.add(r.p);scene.add(r.v);IDEF['empl'+e.id]={txt:()=>'E: hablar con '+e.n,act:()=>charla(e)};IA(r.p,'empl'+e.id);r.it=INTERACTS[INTERACTS.length-1];
  ponerCasa(r,h);return r}
 function charla(e){openDlg();dlg.innerHTML='<h2>👷 '+esc(e.n)+'</h2><p>Mi tarea: <b>'+esc(tareaTxt(e))+'</b></p><p>Ahora: '+esc(e.st||'Descansando')+(e.debe?'<br>Se me deben €'+e.debe:'')+'</p><p><small>Mi tarea se cambia en la app Empleados.</small></p><div><button onclick="closeDlg()" style="background:#666">Salir</button></div>'}
