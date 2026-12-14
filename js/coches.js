@@ -187,8 +187,8 @@ const CARY={
  ateka:{bl:1.06,gc:.2,bn:4.6,gn:4.2,tb:.74,hd:[[1.15,1.03],[1.7,.97],[2.05,.9],[2.2,.8]],ct:[[-2.05,1.08],[-1.95,1.32],[-1.75,1.52],[-1.35,1.6],[-.2,1.61],[.35,1.57],[.8,1.4],[1.15,1.07]],cwf:.88,wb:2.64,wr:.36,hl:[.45,.09,.16],tl:[.4,.1,.1],gw:.7,gy:.7,py:.78,ex:['suv','rails','spoiler','ledbar']},
  alhambro:{bl:1.08,gc:.17,bn:4.4,gn:4,tb:.8,hd:[[1.6,1.04],[1.95,1],[2.25,.92],[2.4,.82]],ct:[[-2.2,1.1],[-2.15,1.4],[-2,1.66],[-1.7,1.74],[0,1.75],[.7,1.72],[1.15,1.5],[1.6,1.05]],cwf:.9,wb:2.92,wr:.34,hl:[.5,.1,.18],tl:[.14,.4,.12],gw:.75,gy:.66,py:.82,ex:['mpv','rails','spoiler','chrome']}
 };
-function carMeshY(t,col){
- const s=SPEC[t],q=CARY[t],w=s.w,L=s.l/2,hw=w/2,bl=q.bl,ex=q.ex,has=e=>ex.indexOf(e)>=0,Pn=[],G=[],H=[],T=[],K=[],
+function carMeshY(t,col,o){ // o (opcional): {ex:[...]} añade detalles a la ficha. 'closed' = furgón cerrado (cristales solo en la cabina, detrás va pintado; q.gz = z donde acaba el cristal, .35 por defecto)
+ const s=SPEC[t],q=CARY[t],w=s.w,L=s.l/2,hw=w/2,bl=q.bl,ex=o&&o.ex?q.ex.concat(o.ex):q.ex,has=e=>ex.indexOf(e)>=0,Pn=[],G=[],H=[],T=[],K=[],
  d=(q.gc==null?.17:q.gc)-.17,tb=q.tb||.62,bn=q.bn||3.6,gn=q.gn||3.2,
  ip=(a,z)=>{if(z<=a[0][0])return a[0][1];for(let i=1;i<a.length;i++)if(z<=a[i][0]){const u=(z-a[i-1][0])/(a[i][0]-a[i-1][0]);return a[i-1][1]+(a[i][1]-a[i-1][1])*u}return a[a.length-1][1]},
  rt=(q.rt||[[0,bl-.08],[.12,bl],[.7,bl]]).map(a=>[-L+a[0],a[1]]),bt=rt.concat(q.hd),
@@ -205,7 +205,10 @@ function carMeshY(t,col){
  // cabina: cristales y techo pintado
  const c0=q.ct[0][0],c1=q.ct[q.ct.length-1][0],mx=Math.max.apply(null,q.ct.map(a=>a[1])),gw=[];
  const gl=q.ct.map(a=>{const u=(a[0]-c0)/(c1-c0),tp=Math.min(1,tb+2*Math.min(u,1-u)),h=hw*q.cwf*tp;gw.push(h);return [a[0],h,bl-.08,a[1],gn,5]});
- loft(gl,26,4).forEach(g=>G.push([g,0]));
+ if(has('closed')){const gz=q.gz==null?.35:q.gz,mk=z=>{const u=(z-c0)/(c1-c0);return [z,hw*q.cwf*Math.min(1,tb+2*Math.min(u,1-u)),bl-.08,ip(q.ct,z),gn,5]};
+  loft([mk(gz)].concat(gl.filter(a=>a[0]>gz)),26,4).forEach(g=>G.push([g,0])); // cristal: solo la cabina
+  loft(gl.filter(a=>a[0]<gz).concat([mk(gz)]),26,4).forEach(g=>Pn.push([g,col]))} // detrás: chapa pintada
+ else loft(gl,26,4).forEach(g=>G.push([g,0]));
  const rf=[],rz=[];q.ct.forEach((a,i)=>{if(a[1]>=mx-.14){rf.push([a[0],gw[i]*.88,a[1]-.13,a[1]+.012,3,3]);rz.push(a[0])}});
  if(rf.length>2)loft(rf,24,4).forEach(g=>Pn.push([g,has('poptop')?0xeceae4:col])); // 'poptop': techo elevable claro (furgoneta camper)
  // bajos, ruedas con sombra de paso de rueda, llantas
@@ -222,7 +225,7 @@ function carMeshY(t,col){
  // alerón del portón / labio del maletero
  if(has('spoiler')){const a=q.ct[2],zz=a[0]-.1;Pn.push([SE(w*.6,.06,.22,3,0,ip(q.ct,zz)+.025,zz),col])}
  // pilar central oscuro
- {const z0=(c0+c1)/2-.1,u=(z0-c0)/(c1-c0),h0=ip(q.ct,z0)-bl+.04,hr=hw*q.cwf*Math.min(1,tb+2*Math.min(u,1-u));[-1,1].forEach(m=>A(.07,h0*.8,.1,m*hr*.985,bl-.04+h0*.4,z0,0x111111))}
+ {const z0=has('closed')?(q.gz==null?.35:q.gz):(c0+c1)/2-.1,u=(z0-c0)/(c1-c0),h0=ip(q.ct,z0)-bl+.04,hr=hw*q.cwf*Math.min(1,tb+2*Math.min(u,1-u));[-1,1].forEach(m=>A(.07,h0*.8,.1,m*hr*.985,bl-.04+h0*.4,z0,0x111111))}
  if(has('sedan'))Pn.push([SE(w*.7,.05,.22,3,0,ip(bt,-L+.45),-L+.45),col]);
  // ---- detalles de SUV, pickup, coupé y monovolumen ----
  if(has('suv')){[-1,1].forEach(m=>A(.05,.1,L*1.5,m*(side(.27+d,0)-.01),.27+d,0,0x1e2022));A(w*.5,.05,.2,0,.33+d,L-.04,0x8e9399);A(w*.5,.05,.2,0,.33+d,-L+.04,0x8e9399)}
