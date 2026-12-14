@@ -44,7 +44,10 @@ const CARX={
  ateka:{nm:'SIAT Ateka',l:4.4,w:1.84,h:1,max:30,acc:9,tank:55,k:.004,upm:1.3,ic:'🚙',pr:19000,col:0x4a7a9a,
   P:{wr:.36,yb:.4,bh:.66,bn:4,cab:.62,cl:.6,cz:-.06,cn:4,cw:.88,ex:['suv','ledbar']}},
  alhambro:{nm:'SIAT Alhambro',l:4.8,w:1.9,h:1.1,max:28,acc:7.5,tank:70,k:.0044,upm:1.4,ic:'🚐',pr:25000,col:0xd8d8d0,
-  P:{wr:.34,yb:.3,bh:.66,bn:4.2,cab:.85,cl:.78,cz:-.06,cn:3.6,cw:.9,ex:['mpv','rails']}}
+  P:{wr:.34,yb:.3,bh:.66,bn:4.2,cab:.85,cl:.78,cz:-.06,cn:3.6,cw:.9,ex:['mpv','rails']}},
+ // ---- Furgonetas de empresa (furgón cerrado; su forma está en CARY.transporte; la usan también los empleados, ver empleados.js) ----
+ transporte:{nm:'Furgo de transporte',l:5.4,w:2,h:1.25,max:27,acc:6.5,tank:80,k:.005,upm:1.4,ic:'🚐',pr:22000,col:0xf4f4f4,
+  P:{wr:.36,yb:.3,bh:.8,bn:4.4,cab:.9,cl:.7,cz:.1,cn:3.6,cw:.95,ex:[]}}
 };
 const CARX_ORDER=Object.keys(CARX);
 
@@ -185,7 +188,9 @@ const CARY={
  landcruzer:{bl:1.28,gc:.23,bn:5,gn:5,tb:.85,hd:[[1.5,1.26],[1.95,1.2],[2.3,1.14],[2.45,1.05]],ct:[[-2.15,1.3],[-2.1,1.55],[-2,1.85],[-1.8,1.93],[-1.2,1.95],[.4,1.95],[.9,1.9],[1.15,1.74],[1.35,1.45],[1.5,1.28]],cwf:.88,wb:2.85,wr:.41,hl:[.45,.18,.2],tl:[.14,.36,.14],gw:1,gy:.98,gh:.22,py:.85,ex:['suv','offroad','rails','chrome']},
  tiguan:{bl:1.08,gc:.2,bn:4.6,gn:4.4,tb:.76,hd:[[1.2,1.05],[1.75,.99],[2.1,.92],[2.25,.82]],ct:[[-2.1,1.1],[-2,1.36],[-1.8,1.58],[-1.4,1.66],[-.2,1.67],[.35,1.63],[.85,1.45],[1.2,1.09]],cwf:.88,wb:2.68,wr:.36,hl:[.5,.1,.18],tl:[.4,.1,.1],gw:.8,gy:.72,py:.8,ex:['suv','rails','spoiler','chrome']},
  ateka:{bl:1.06,gc:.2,bn:4.6,gn:4.2,tb:.74,hd:[[1.15,1.03],[1.7,.97],[2.05,.9],[2.2,.8]],ct:[[-2.05,1.08],[-1.95,1.32],[-1.75,1.52],[-1.35,1.6],[-.2,1.61],[.35,1.57],[.8,1.4],[1.15,1.07]],cwf:.88,wb:2.64,wr:.36,hl:[.45,.09,.16],tl:[.4,.1,.1],gw:.7,gy:.7,py:.78,ex:['suv','rails','spoiler','ledbar']},
- alhambro:{bl:1.08,gc:.17,bn:4.4,gn:4,tb:.8,hd:[[1.6,1.04],[1.95,1],[2.25,.92],[2.4,.82]],ct:[[-2.2,1.1],[-2.15,1.4],[-2,1.66],[-1.7,1.74],[0,1.75],[.7,1.72],[1.15,1.5],[1.6,1.05]],cwf:.9,wb:2.92,wr:.34,hl:[.5,.1,.18],tl:[.14,.4,.12],gw:.75,gy:.66,py:.82,ex:['mpv','rails','spoiler','chrome']}
+ alhambro:{bl:1.08,gc:.17,bn:4.4,gn:4,tb:.8,hd:[[1.6,1.04],[1.95,1],[2.25,.92],[2.4,.82]],ct:[[-2.2,1.1],[-2.15,1.4],[-2,1.66],[-1.7,1.74],[0,1.75],[.7,1.72],[1.15,1.5],[1.6,1.05]],cwf:.9,wb:2.92,wr:.34,hl:[.5,.1,.18],tl:[.14,.4,.12],gw:.75,gy:.66,py:.82,ex:['mpv','rails','spoiler','chrome']},
+ // Furgo de transporte (5,4 m × 2,0 m × 2,14 m de alto): furgón de techo alto. 'closed' (ya puesto en ex) = cristales solo en la cabina, detrás chapa pintada; gz = z donde acaba el cristal
+ transporte:{bl:1.15,gc:.2,bn:4.6,gn:5,tb:.9,gz:.45,rt:[[0,1.05],[.1,1.12],[.6,1.15]],hd:[[1.75,1.16],[2.2,1.1],[2.55,1],[2.7,.88]],ct:[[-2.66,1.95],[-2.64,2.05],[-2.52,2.12],[-1,2.14],[.6,2.14],[1.15,2.1],[1.5,1.85],[1.75,1.16]],cwf:.95,wb:3.5,wr:.36,hl:[.4,.2,.16],tl:[.14,.45,.12],gw:.6,gy:.75,gh:.24,py:.8,ex:['closed']}
 };
 function carMeshY(t,col,o){ // o (opcional): {ex:[...]} añade detalles a la ficha. 'closed' = furgón cerrado (cristales solo en la cabina, detrás va pintado; q.gz = z donde acaba el cristal, .35 por defecto)
  const s=SPEC[t],q=CARY[t],w=s.w,L=s.l/2,hw=w/2,bl=q.bl,ex=o&&o.ex?q.ex.concat(o.ex):q.ex,has=e=>ex.indexOf(e)>=0,Pn=[],G=[],H=[],T=[],K=[],
