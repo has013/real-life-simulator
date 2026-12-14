@@ -360,9 +360,13 @@ function contratar(){const E=emp();if(!E||E.emp.length>=EMP_MAX)return;
  if(E.cta<EMP_ALTA){empMsg='❌ La cuenta de la empresa necesita €'+EMP_ALTA+' (ingresa dinero en Gestoría)';render();return}
  const id=E.emp.reduce((m,e)=>Math.max(m,e.id),0)+1,n=NOMBRES.find(x=>!E.emp.some(e=>e.n===x))||'Empleado '+id;
  mov(E,'Alta de '+n,-EMP_ALTA);E.emp.push({id,n,task:''});phFoldAbrir('e'+id);empMsg='✅ Has contratado a '+n+'. Ponle una tarea.';sfx.cash();saveGame();render()}
-function cambiar(id){const E=emp(),e=E&&E.emp.find(q=>q.id===id);if(!e)return;delete PAUSA[id];
- const op=['','all'].concat(tiendas().map(t=>t.k));e.task=op[(op.indexOf(e.task)+1)%op.length];
- if(!e.carga){quitar(id);delete e.dest;delete e.furgo}empMsg='';saveGame();render()}
+// las tareas que se pueden elegir: [valor, texto]. Para una tarea nueva, añádela aquí
+const tareas=()=>[['','😴 Descansar'],['all','📦 Reponer todas mis tiendas']].concat(tiendas().map(t=>[t.k,'📦 Reponer '+t.n]));
+function ponerTarea(id,v){const E=emp(),e=E&&E.emp.find(q=>q.id===id);if(!e||v===e.task||!tareas().some(o=>o[0]===v))return;
+ delete PAUSA[id];e.task=v;if(!e.carga){quitar(id);delete e.dest;delete e.furgo}empMsg='';saveGame()}
+function selTarea(e){const L=tareas();if(!L.some(o=>o[0]===e.task))L.push([e.task,'❓ '+tareaTxt(e)]);
+ return'<div style="margin-bottom:9px"><div style="margin-bottom:4px"><small>📋 Tarea</small></div><select class="phSel" data-task="'+e.id+'" style="width:100%;box-sizing:border-box;padding:11px;font-size:15px">'
+  +L.map(o=>'<option value="'+o[0]+'"'+(o[0]===e.task?' selected':'')+' style="color:#000;background:#fff">'+esc(o[1])+'</option>').join('')+'</select></div>'}
 function despedir(id){const E=emp(),e=E&&E.emp.find(q=>q.id===id);if(!e)return;
  if(!confirm('¿Despedir a '+e.n+'?'+(e.debe?' Se le pagará lo que se le debe si hay saldo.':'')))return;
  if(e.debe&&E.cta>=e.debe)mov(E,'Finiquito de '+e.n,-e.debe);
@@ -370,16 +374,20 @@ function despedir(id){const E=emp(),e=E&&E.emp.find(q=>q.id===id);if(!e)return;
  quitar(id);E.emp.splice(E.emp.indexOf(e),1);empMsg='Has despedido a '+e.n;saveGame();render()}
 const box=h=>'<div style="background:#ffffff1f;border-radius:12px;padding:12px;margin-bottom:9px;text-align:center">'+h+'</div>';
 function render(){const b=document.getElementById('phAppBody'),E=emp();
+ const f=document.activeElement;if(f&&f.tagName==='SELECT'&&f.dataset.task&&b.contains(f))return; // no repintar con el desplegable abierto (se cerraría)
  if(!E){b.innerHTML=box('👷 Primero crea tu empresa en la app <b>Gestoría</b>.');return}
  let h=box('<small>Cuenta de la empresa</small><div style="font:700 26px system-ui">€'+E.cta+'</div><small>Sueldo: €'+EMP_SUELDO+' al día por empleado'+(misFurgos().length?'<br>Furgonetas: '+misFurgos().length:'<br>Sin furgonetas: van andando ('+EMP_CARGA+' uds por viaje)')+'</small>');
  if(empMsg)h+='<div style="margin-bottom:9px;font-weight:700;text-align:center">'+empMsg+'</div>';
  if(!tiendas().length)h+=box('Aún no tienes tiendas que reponer.<br><small>Convierte un local o terreno en sucursal y monta un negocio.</small>');
  E.emp.forEach(e=>{h+=phFold('e'+e.id,'👷 '+esc(e.n),box('<small>'+esc(e.st||'Descansando')+(e.debe?' · se le deben €'+e.debe:'')+'</small>')
-  +'<button class="phOpt" data-task="'+e.id+'"><span>📋 '+tareaTxt(e)+'</span><b>Cambiar</b></button><button class="phOpt" data-fire="'+e.id+'"><span>Despedir</span><b class="off">✕</b></button>')});
+  +selTarea(e)+'<button class="phOpt" data-fire="'+e.id+'"><span>Despedir</span><b class="off">✕</b></button>')});
  h+=E.emp.length<EMP_MAX?'<button class="phOpt" data-hire="1" style="background:#27ae60"><span>➕ Contratar empleado</span><b>€'+EMP_ALTA+'</b></button>':box('Has llegado al máximo de '+EMP_MAX+' empleados.');
  b.innerHTML=h;phFoldOn(b);
  const on=(q,f)=>b.querySelectorAll(q).forEach(x=>x.addEventListener('click',()=>f(x)));
- on('[data-hire]',contratar);on('[data-task]',x=>cambiar(+x.dataset.task));on('[data-fire]',x=>despedir(+x.dataset.fire))}
+ on('[data-hire]',contratar);b.querySelectorAll('[data-task]').forEach(x=>{x.addEventListener('change',()=>{ponerTarea(+x.dataset.task,x.value);x.blur();render()});
+  x.addEventListener('blur',()=>setTimeout(()=>{if(b.contains(x))render()},150));
+  ['keydown','keyup','keypress'].forEach(t=>x.addEventListener(t,ev=>ev.stopPropagation()))}); /* que las teclas no muevan al jugador */
+ on('[data-fire]',x=>despedir(+x.dataset.fire))}
 const key=()=>{const E=emp();return E?[nomVer,E.cta,misFurgos().length,tiendas().length,E.emp.map(e=>e.id+e.task+e.st+(e.debe||0)).join()].join('|'):'n'};
 phoneAdd({k:'emp',n:'Empleados',e:'👷',c:'#2e8b57',render,key,open:()=>{empMsg=''}});
 })();
