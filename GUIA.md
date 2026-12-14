@@ -57,6 +57,8 @@ Estás ayudando a un chaval que no programa a hacer su juego. Usa el plan gratui
 
 > Aviso: `js/construccion.js` (unos 73 KB), `js/multijugador.js` (unos 47 KB) y `server.js` (unos 80 KB) también pasan ya de 45 KB: conviene dividirlos antes de ampliarlos mucho.
 >
+> Aviso: `js/interaccion-mapa-clima.js` pasa de 45 KB (unos 47 KB): conviene sacar el mapa y las rutas a un fichero aparte (`js/mapa.js`) antes de ampliarlo.
+>
 > Aviso: `js/mundo-base.js` ya pasa de 45 KB (unos 57 KB). No lo amplíes: los coches de marca nuevos van en `js/coches.js`. Sus modelos antiguos de utilitario, deportivo, furgoneta, camión y moto (`carMesh`, `motoMesh`) siguen ahí pero ya **no se usan** (los sustituye `coches.js`); solo `bici` y `patinete` (`bikeMesh`) se siguen dibujando desde `mundo-base.js`. Si hay que tocar más cosas de coches antiguos, conviene mover también esa parte a `coches.js`.
 
 | Fichero | Qué hay | Tócalo si quieres… |
@@ -80,7 +82,7 @@ Estás ayudando a un chaval que no programa a hacer su juego. Usa el plan gratui
 | `js/estudios-gimnasio.js` | minijuegos de biblioteca y gimnasio, universidad, comida basura, lista `IDEF` (objetos con E) y la **ventana del inventario** (`toggleInv`, `renderInv`, `useItem`) | minijuegos, universidad, gimnasio |
 | `js/servicios-trabajos-fisica.js` | gasolina, hotel, ascensores, trabajos (`jobMenu`), teclas, física del jugador (incluye choque del jugador a pie con los coches, `carGap` coche-coche, `driveCar`, `hwStep` y `aiStep`) | trabajos, teclas, cómo se mueve el jugador |
 | `js/construccion.js` | construir por módulos en los terrenos (paredes, puertas y garajes con y sin llave, ventanas, techos, escaleras, muebles) | piezas o editor de construcción |
-| `js/interaccion-mapa-clima.js` | tecla E por dentro, cámara (también esquiva las casas construidas cuando vas en coche), mando automático de las puertas de garaje, minimapa, rutas, día/noche y clima | cámara, mapa, clima |
+| `js/interaccion-mapa-clima.js` | tecla E por dentro, cámara (también esquiva las casas construidas cuando vas en coche), mando automático de las puertas de garaje, minimapa (y el nombre de tus propiedades al pasar el cursor, `mapHover`), rutas, día/noche y clima | cámara, mapa, clima |
 | `js/multijugador.js` | conexión, chat, mensajes privados, transferencias, cuentas, llaves | chat, transferencias, cuentas (casi siempre con `server.js`) |
 | `js/bucle-mascotas-gobierno.js` | bucle principal (cada fotograma), mascotas, gobierno y elecciones, propiedades de otros jugadores | mascotas, gobierno, algo que pase en cada fotograma |
 | `js/mapa-satelite.js` | imagen «de satélite» del mundo (`satBuild`). No está en `index.html`: se carga solo la primera vez que se pide la vista satélite | cambiar colores o dibujo de la vista satélite |
@@ -393,4 +395,5 @@ Reglas para estas fases:
 - **`js/nombres.js` (nuevo):** se carga en `index.html` justo después de `tiendas-negocios.js`. `nomProp(t,id,icono,textoPorDefecto)` devuelve `icono + nombre`, o el texto de siempre («Local (123, 34)», «Terreno nº 2») si no hay nombre. `nomTipo(h)` da `'l'` o `'h'` para una entrada de `HOUSES`. `nomLimpia(s)` quita `< > & " ' \` y caracteres de control (así el nombre se puede meter en HTML sin escapar). `nomVer` sube cada vez que cambias un nombre y se mete en las claves (`foodKey`, `gesKey`, `key` de Empleados) para que las apps del móvil se repinten.
 - **Dónde sale el nombre:** `movil-apps.js` (`foodPlaces` para comida y taxi de casas, pisos, locales y terrenos; `gesSucInfo` y `gesSites` para la sede y las sucursales; `gesMov` para los movimientos de la cuenta de la empresa) y `empleados.js` (`tiendas()`: «👷 Andrea ha repuesto **Mi pizzería**», la tarea y el estado de cada empleado). **Pendiente** (no se ha tocado `tiendas-negocios.js`, que está al límite de 45 KB): el título «Convertir en negocio · Terreno nº N» de la ventana del terreno y la ficha de las propiedades de otros jugadores siguen con el texto de siempre. Para cambiarlos, usa `nomProp` en esas líneas.
 - **Teclas dentro del cuadro:** el `<input>` frena `keydown/keyup/keypress` con `event.stopPropagation()` (como `keysInvBind` de `multijugador.js`), así que escribir una «i» no cierra el inventario ni mueve al jugador. **Pendiente de comprobar en el juego.**
+- **En el mapa grande:** al poner el cursor encima de una propiedad tuya sale su nombre (`mapHover(tf)` en `interaccion-mapa-clima.js`, lo último que dibuja `drawMap()`). Casas, pisos y locales: a menos de 12 px de su cuadradito; terrenos: en cualquier punto del terreno. Solo con ratón (`mhov`), no al arrastrar. **Pendiente de comprobar en el juego.**
 - Solo local: los demás jugadores no ven estos nombres. No usa `rnd()` ni `pick()`.
