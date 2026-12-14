@@ -76,7 +76,13 @@ function letreros(T,nombre){const L=new THREE.Group(),q=CARY[T],x=SPEC[T].w/2*q.
  R.forEach(a=>{const p=new THREE.Mesh(new THREE.PlaneGeometry(a[3],a[4]),m);p.position.set(a[0],a[5],a[1]);p.rotation.y=a[2];L.add(p)});
  return L}
 // las Furgos de transporte que has comprado son de la empresa
-const misFurgos=()=>cars.filter(c=>c.owned&&c.t==='transporte');
+const misFurgos=()=>cars.filter(c=>c.owned&&c.t==='transporte').concat(enUso());
+// mientras un empleado la usa, tu furgo sale de «cars» (no la puedes conducir) y es su furgoneta (r.c, r.v)
+const enUso=()=>Object.values(RT).filter(r=>r.c).map(r=>r.c);
+window.empCoches=enUso; // guardado-sonido-movil.js las guarda junto al resto de tus coches
+const furgoLibre=h=>cars.filter(c=>c.owned&&c.t==='transporte'&&c!==inCar).sort((a,b)=>Math.hypot(a.x-h.x,a.z-h.z)-Math.hypot(b.x-h.x,b.z-h.z))[0];
+function tomar(r,c){cars.splice(cars.indexOf(c),1);c.v=0;const b=c.m.userData.beams;if(b)b.visible=false;r.c=c;r.v=c.m;r.vx=c.x;r.vz=c.z;r.vy=c.y||0;r.vh=c.h}
+function soltar(r){if(!r.c)return;cars.push(r.c);r.c=r.v=null}
 function rotularMias(E){if(typeof CARY==='undefined'||!CARY.transporte)return;
  misFurgos().forEach(c=>{if(c.empRot&&c.empRot.parent===c.m&&c.empNom===E.n)return;
   if(c.empRot&&c.empRot.parent)c.empRot.parent.remove(c.empRot);
@@ -109,9 +115,9 @@ function muneco(e,empresa){const i=NOMBRES.indexOf(e.n),fem=i>=0?i%2===0:e.id%2=
  const s=new THREE.Sprite(new THREE.SpriteMaterial({map:rotulo(e.n,'rgba(0,0,0,.55)','#fff')}));s.scale.set(1.2,.3,1);s.position.set(0,2.25,0);g.add(s);
  const caja=new THREE.Mesh(new THREE.BoxGeometry(.55,.4,.4),mat(0xb9874f));caja.position.set(0,1.05,.42);caja.visible=false;g.add(caja);g.userData.caja=caja;return g}
 // ---------- cada empleado en el mundo ----------
-function quitar(id){const r=RT[id];if(!r)return;if(r.v)scene.remove(r.v);scene.remove(r.p);const i=INTERACTS.indexOf(r.it);if(i>=0)INTERACTS.splice(i,1);delete RT[id]}
-function crear(E,e,h){const r=RT[e.id]={fase:'libre',home:h,i:Math.max(0,E.emp.indexOf(e)),p:muneco(e,E.n),v:furgo(E.n),ph:0,cam:[]};
- r.v.visible=false;scene.add(r.p);scene.add(r.v);IDEF['empl'+e.id]={txt:()=>'E: hablar con '+e.n,act:()=>charla(e)};IA(r.p,'empl'+e.id);r.it=INTERACTS[INTERACTS.length-1];
+function quitar(id){const r=RT[id];if(!r)return;soltar(r);scene.remove(r.p);const i=INTERACTS.indexOf(r.it);if(i>=0)INTERACTS.splice(i,1);delete RT[id]}
+function crear(E,e,h){const r=RT[e.id]={fase:'libre',home:h,i:Math.max(0,E.emp.indexOf(e)),p:muneco(e,E.n),v:null,c:null,ph:0,cam:[]};
+ scene.add(r.p);IDEF['empl'+e.id]={txt:()=>'E: hablar con '+e.n,act:()=>charla(e)};IA(r.p,'empl'+e.id);r.it=INTERACTS[INTERACTS.length-1];
  ponerCasa(r,h);return r}
 function charla(e){openDlg();dlg.innerHTML='<h2>👷 '+esc(e.n)+'</h2><p>Mi tarea: <b>'+esc(tareaTxt(e))+'</b></p><p>Ahora: '+esc(e.st||'Descansando')+(e.debe?'<br>Se me deben €'+e.debe:'')+'</p><p><small>Mi tarea se cambia en la app Empleados.</small></p><div><button onclick="closeDlg()" style="background:#666">Salir</button></div>'}
 // persona a pie: la coloca, o la esconde si va al volante
@@ -123,10 +129,10 @@ function enRuta(P,s){for(let i=0;i<P.length-1;i++){const a=P[i],b=P[i+1],l=Math.
 const largo=P=>P.reduce((n,p,i)=>i?n+Math.hypot(p[0]-P[i-1][0],p[1]-P[i-1][1]):0,0);
 function ruta(a,b){try{navInit();const m=NAVC.road,s=navSnap(m,a.x,a.z,60),t=navSnap(m,b.x,b.z,60);if(s<0||t<0)return null;const p=navAStar(m,s,t);
   if(!p)return null;const pts=navSimp(p.map(navXZ),2.5);return pts.length>1?pts:null}catch(_){return null}}
-function aparcar(r,s){const q=enRuta(r.pts,s);r.s=s;r.vx=q.x;r.vz=q.z;r.vh=q.h;r.vy=suelo(q.x,q.z,r.vy);r.v.position.set(q.x,r.vy,q.z);r.v.rotation.y=q.h;r.v.visible=true}
+function aparcar(r,s){const q=enRuta(r.pts,s);r.s=s;r.vx=q.x;r.vz=q.z;r.vh=q.h;r.vy=suelo(q.x,q.z,r.vy);if(!r.c)return;r.v.position.set(q.x,r.vy,q.z);r.v.rotation.y=q.h;r.v.visible=true;const c=r.c;c.x=q.x;c.z=q.z;c.y=r.vy;c.h=q.h}
 // la ruta de «h» a la fábrica; s0 y s1 son donde aparca la furgoneta en cada punta (una detrás de otra)
 function preparar(r,h,fk){r.fk=fk;r.pts=ruta(h,fabPos(fk));r.vy=undefined;if(r.pts){r.len=largo(r.pts);r.s0=Math.min(r.len/3,3+r.i*7);r.s1=Math.max(r.len/2,r.len-3-r.i*7)}}
-function ponerCasa(r,h){r.home=h;r.y=undefined;ver(r,true);poner(r,h.x+(r.i%2?1:-1)*(.6+Math.floor(r.i/2)*.9),h.z,h.fz>0?0:Math.PI);r.v.visible=false}
+function ponerCasa(r,h){soltar(r);r.home=h;r.y=undefined;ver(r,true);poner(r,h.x+(r.i%2?1:-1)*(.6+Math.floor(r.i/2)*.9),h.z,h.fz>0?0:Math.PI)}
 const puerta=r=>({x:r.vx+Math.cos(r.vh)*1.7,z:r.vz-Math.sin(r.vh)*1.7}); // junto a la puerta de la furgoneta
 // ---------- buscar el camino a pie (rodea paredes y entra por las puertas) ----------
 // puertas que un empleado puede abrir: las de tiendas y fábricas y las de tus locales
@@ -166,7 +172,7 @@ function andar(r,dt){let q=r.cam[0];
  return false}
 // al volante: avanza la furgoneta hasta «fin» metros (sin carretera, espera un rato); true al llegar
 function conducir(r,fin,dt){if(!r.pts){r.t-=dt;return r.t<=0}
- const d=fin-r.s,v=EMP_VEL*dt,llega=Math.abs(d)<=v;aparcar(r,llega?fin:r.s+Math.sign(d)*v);if(d<0)r.v.rotation.y=r.vh+Math.PI;return llega}
+ const d=fin-r.s,v=EMP_VEL*dt,llega=Math.abs(d)<=v;aparcar(r,llega?fin:r.s+Math.sign(d)*v);if(d<0&&r.c)r.c.h=r.v.rotation.y=r.vh+Math.PI;return llega}
 function bajar(r,destino){ver(r,true);if(r.pts){const p=puerta(r);r.y=undefined;poner(r,p.x,p.z)}else{const q=destino[destino.length-1];r.y=undefined;poner(r,q.x,q.z)}r.cam=destino.slice()}
 const caja=(r,si)=>r.p.userData.caja.visible=si;
 // ---------- puertas: se abren al llegar el empleado y se cierran al alejarse ----------
@@ -182,8 +188,6 @@ function sacar(o,v,h,m){const s=Math.sin(h),c=Math.cos(h),dx=o.x-v.x,dz=o.z-v.z;
 function choques(){if(pax)return;Object.values(RT).forEach(r=>{if(!r.v||!r.v.visible||r.vx===undefined)return;const v={x:r.vx,z:r.vz},h=r.v.rotation.y;
  if(inCar)sacar(inCar,v,h,1.1);else if(Math.abs(py-r.vy)<2)sacar(pl,v,h,.45)})}
 // ---------- furgonetas libres y viaje a pie ----------
-// hay tantas furgonetas como Furgos de transporte hayas comprado; e.furgo = la lleva ese empleado
-const hayFurgo=E=>misFurgos().length>E.emp.filter(o=>o.furgo).length;
 // la ruta por carretera, desplazada hacia el lado derecho según se avanza
 function acera(P){const N=[];for(let i=0;i<P.length-1;i++){const dx=P[i+1][0]-P[i][0],dz=P[i+1][1]-P[i][1],l=Math.hypot(dx,dz)||1;N.push([-dz/l,dx/l])}
  return P.map((p,i)=>{const a=N[i-1]||N[i],b=N[i]||a,k=EMP_ACERA/Math.max(.5,1+a[0]*b[0]+a[1]*b[1]);return{x:p[0]+(a[0]+b[0])*k,z:p[1]+(a[1]+b[1])*k,ok:true}})}
@@ -205,15 +209,17 @@ function buscar(E,e,r){
  if(!isOpen(k))return void(e.st='La fábrica está cerrada (abre a las '+hrsTxt(k)+')');
  if(E.cta<=0)return void(e.st='No hay dinero en la cuenta');
  const h=deClave(t.k);e.dest=t.k;
- if(hayFurgo(E)){e.furgo=1;if(r.home.k!==h.k)ponerCasa(r,h);preparar(r,h,k);
-  if(r.pts){aparcar(r,r.s0);r.cam=[puerta(r)]}else r.cam=[];r.fase='subir';e.st='Va a por la furgoneta';return}
+ const c=furgoLibre(r),P=c&&(ruta(c,fabPos(k))||ruta(h,fabPos(k))||[[fabPos(k).x,fabPos(k).z]]); // tu furgo, esté donde esté: si no hay carretera a su lado, va recta hasta la de la tienda
+ if(P){e.furgo=1;r.pie=false;r.home=h;tomar(r,c);r.fk=k;r.pts=[[c.x,c.z]].concat(P);r.len=largo(r.pts);r.s=r.s0=0;r.s1=r.len;
+  r.cam=[puerta(r)];r.fase='subir';e.st='Va a por tu furgo';return}
+ delete e.furgo;
  preparar(r,r.home,k);r.pie=!!r.pts; // sale andando desde donde está
- if(r.pie){irAPie(r);r.fase='entra';e.st='Va andando a la fábrica'}
+ if(r.pie){irAPie(r);r.fase='entra';e.st='Va andando: '+(misFurgos().length?'tu furgo está ocupada o la conduces tú':'no encuentra ninguna Furgo de transporte tuya')}
  else{if(r.home.k!==h.k)ponerCasa(r,h);r.cam=[];r.fase='subir';e.st='Sale hacia la fábrica'}}
 function paso(E,e,dt){let r=RT[e.id];
  if(!r){const h=e.carga?deClave(e.dest):casa(E,e);
   if(e.carga){const t=tiendas().find(q=>q.k===e.dest),k=t&&fabKey(t.h.ty);if(!h||!k||!fabPos(k)){delete e.furgo;return descargar(e)}
-   r=crear(E,e,h);preparar(r,h,k);r.pie=!e.furgo&&!!r.pts;
+   r=crear(E,e,h);const c=e.furgo&&furgoLibre(h);if(c)tomar(r,c);else delete e.furgo;preparar(r,h,k);r.pie=!e.furgo&&!!r.pts;
    if(r.pie){const c=caminoFab(k).pop();r.y=undefined;poner(r,c.x,c.z);volverAPie(e,r)}
    else{if(e.furgo&&r.pts)aparcar(r,r.s1);r.t=EMP_SINRUTA*(e.furgo?1:2);r.fase='vuelta';ver(r,false)}}
   else{delete e.dest;delete e.furgo;if(!h)return void(e.st='Sin sitio donde esperar (monta una sede o una sucursal)');r=crear(E,e,h)}}
@@ -229,9 +235,10 @@ function paso(E,e,dt){let r=RT[e.id];
    if(c){e.carga=c;caja(r,true);saveGame()}else{PAUSA[e.id]=60;delete e.dest}
    if(r.pie){const h=c&&deClave(e.dest);if(h)r.home=h;preparar(r,r.home,r.fk);if(r.pts)return volverAPie(e,r)}
    const ida=caminoFab(r.fk).slice(0,-1).reverse();r.cam=r.pts?ida.concat(puerta(r)):ida;r.fase='sale';caja(r,!!c);e.st=c?(e.furgo?'Lleva la mercancía a la furgoneta':'Sale con la mercancía'):'No pudo comprar';return}
-  case'sale':if(andar(r,dt)){ver(r,false);caja(r,false);r.t=EMP_SINRUTA*(e.furgo?1:2);r.fase='vuelta';e.st=e.carga?'Vuelve con la mercancía':'Vuelve de vacío'}return;
+  case'sale':if(andar(r,dt)){if(r.c){preparar(r,r.home,r.fk);if(r.pts)r.s=r.s1}ver(r,false);caja(r,false);r.t=EMP_SINRUTA*(e.furgo?1:2);r.fase='vuelta';e.st=e.carga?'Vuelve con la mercancía':'Vuelve de vacío'}return;
   case'vuelta':{e.st=e.carga?'Vuelve con la mercancía':'Vuelve de vacío';if(!conducir(r,r.s0,dt))return;
-   const h=r.home,fin={x:h.x,z:h.z};bajar(r,e.carga?(h.dentro?[fin,h.dentro]:[fin]):[fin]);caja(r,!!e.carga);r.fase=e.carga?'mete':'sitio';e.st=e.carga?'Metiendo las cajas en la tienda':'Vuelve a la puerta';return}
+   const h=r.home,fin={x:h.x,z:h.z};bajar(r,e.carga?(h.dentro?[fin,h.dentro]:[fin]):[fin]);soltar(r); // la furgo se queda aparcada junto a la tienda
+  caja(r,!!e.carga);r.fase=e.carga?'mete':'sitio';e.st=e.carga?'Metiendo las cajas en la tienda':'Vuelve a la puerta';return}
   case'mete':if(andar(r,dt)){const c=e.carga;if(c){descargar(e);saveGame()}else delete e.dest;caja(r,false);r.cam=[{x:r.home.x,z:r.home.z}];r.fase='sitio';e.st=c?'Tienda repuesta':'Ha vuelto de vacío'}return;
   case'sitio':if(andar(r,dt)){delete e.furgo;ponerCasa(r,r.home);r.fase='libre'}}}
 // sueldos: se apuntan al cambiar de día y se pagan en cuanto haya saldo
