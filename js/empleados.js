@@ -71,9 +71,11 @@ function rotulo(txt,fondo,letra){const k=txt+fondo+letra;if(TEX[k])return TEX[k]
  let f=76;do{g.font='bold '+f+'px sans-serif';f-=4}while(g.measureText(txt).width>490&&f>20);g.fillText(txt,256,66);return TEX[k]=new THREE.CanvasTexture(c)}
 function pieza(g,w,h,d,col,x,y,z){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat(col));m.position.set(x,y,z);g.add(m);return m}
 function furgo(nombre){
- if(typeof carMeshY==='function'&&typeof CARY!=='undefined'&&CARY.van&&SPEC.van){ // como la Califurnia, pero blanca y cerrada (sin cristales detrás)
-  const g=carMeshY('van',EMP_FURGO,{ex:['closed']}),q=CARY.van,x=SPEC.van.w/2*q.cwf+.012,zr=q.ct[0][0]-.012,m=new THREE.MeshBasicMaterial({map:rotulo(nombre,'',EMP_LETRA),transparent:true});
-  [[x,-1.05,Math.PI/2,2.4,.5,1.46],[-x,-1.05,-Math.PI/2,2.4,.5,1.46],[0,zr,Math.PI,1.5,.38,1.38]].forEach(a=>{const p=new THREE.Mesh(new THREE.PlaneGeometry(a[3],a[4]),m);p.position.set(a[0],a[5],a[1]);p.rotation.y=a[2];g.add(p)});
+ const T=typeof carMeshY==='function'&&typeof CARY!=='undefined'?(CARY.transporte&&SPEC.transporte?'transporte':(CARY.van&&SPEC.van?'van':null)):null;
+ if(T){ // la Furgo de transporte del concesionario (si coches.js es antiguo, la Califurnia): blanca y cerrada (sin cristales detrás)
+  const g=carMeshY(T,EMP_FURGO,{ex:['closed']}),q=CARY[T],x=SPEC[T].w/2*q.cwf+.012,zr=q.ct[0][0]-.012,m=new THREE.MeshBasicMaterial({map:rotulo(nombre,'',EMP_LETRA),transparent:true}),
+   R=T==='transporte'?[[x,-1.2,Math.PI/2,3,.75,1.6],[-x,-1.2,-Math.PI/2,3,.75,1.6],[0,zr,Math.PI,1.7,.45,1.55]]:[[x,-1.05,Math.PI/2,2.4,.5,1.46],[-x,-1.05,-Math.PI/2,2.4,.5,1.46],[0,zr,Math.PI,1.5,.38,1.38]]; // [x, z, giro, ancho, alto, y] de cada letrero
+  R.forEach(a=>{const p=new THREE.Mesh(new THREE.PlaneGeometry(a[3],a[4]),m);p.position.set(a[0],a[5],a[1]);p.rotation.y=a[2];g.add(p)});
   return g}
  const g=new THREE.Group(); // (modelo de reserva, por si coches.js no estuviera)
  pieza(g,2,1.75,3.3,EMP_FURGO,0,1.42,-.75);            // caja cerrada, sin ventanas
@@ -114,7 +116,7 @@ function ruta(a,b){try{navInit();const m=NAVC.road,s=navSnap(m,a.x,a.z,60),t=nav
   if(!p)return null;const pts=navSimp(p.map(navXZ),2.5);return pts.length>1?pts:null}catch(_){return null}}
 function aparcar(r,s){const q=enRuta(r.pts,s);r.s=s;r.vx=q.x;r.vz=q.z;r.vh=q.h;r.vy=suelo(q.x,q.z,r.vy);r.v.position.set(q.x,r.vy,q.z);r.v.rotation.y=q.h;r.v.visible=true}
 // la ruta de «h» a la fábrica; s0 y s1 son donde aparca la furgoneta en cada punta (una detrás de otra)
-function preparar(r,h,fk){r.fk=fk;r.pts=ruta(h,fabPos(fk));r.vy=undefined;if(r.pts){r.len=largo(r.pts);r.s0=Math.min(r.len/3,3+r.i*6);r.s1=Math.max(r.len/2,r.len-3-r.i*6)}}
+function preparar(r,h,fk){r.fk=fk;r.pts=ruta(h,fabPos(fk));r.vy=undefined;if(r.pts){r.len=largo(r.pts);r.s0=Math.min(r.len/3,3+r.i*7);r.s1=Math.max(r.len/2,r.len-3-r.i*7)}}
 function ponerCasa(r,h){r.home=h;r.y=undefined;ver(r,true);poner(r,h.x+(r.i%2?1:-1)*(.6+Math.floor(r.i/2)*.9),h.z,h.fz>0?0:Math.PI);r.v.visible=false}
 const puerta=r=>({x:r.vx+Math.cos(r.vh)*1.7,z:r.vz-Math.sin(r.vh)*1.7}); // junto a la puerta de la furgoneta
 // ---------- buscar el camino a pie (rodea paredes y entra por las puertas) ----------
@@ -127,7 +129,7 @@ function camino(x0,z0,x1,z1,y){const C=.5,R=.25,libres=new Set(),limite=performa
   const tapa=new Uint8Array(n),marca=(a,b,c,d,f)=>{for(let j=Math.max(0,Math.ceil((b-az)/C-.5));j<=Math.min(H-1,Math.floor((d-az)/C-.5));j++)for(let i=Math.max(0,Math.ceil((a-ax)/C-.5));i<=Math.min(W-1,Math.floor((c-ax)/C-.5));i++)if(!f||f(ax+(i+.5)*C,az+(j+.5)*C))tapa[j*W+i]=1};
   let nc=0;for(const o of colliders){if((++nc&255)===0&&performance.now()>limite)return[{x:x1,z:z1}];if(o.on&&!o.car&&!libres.has(o)&&(o.y0||0)<y+1.5&&o.y1>y+.35)marca(o.x0-R,o.z0-R,o.x1+R,o.z1+R)}
   Object.values(RT).forEach(r=>{if(!r.v||!r.v.visible||r.vx===undefined)return;const si=Math.sin(r.v.rotation.y),co=Math.cos(r.v.rotation.y);
-   marca(r.vx-3,r.vz-3,r.vx+3,r.vz+3,(x,z)=>Math.abs((x-r.vx)*co-(z-r.vz)*si)<1.25&&Math.abs((x-r.vx)*si+(z-r.vz)*co)<2.65)});
+   marca(r.vx-3.3,r.vz-3.3,r.vx+3.3,r.vz+3.3,(x,z)=>Math.abs((x-r.vx)*co-(z-r.vz)*si)<1.25&&Math.abs((x-r.vx)*si+(z-r.vz)*co)<2.95)});
   const cel=(x,z)=>Math.max(0,Math.min(H-1,Math.floor((z-az)/C)))*W+Math.max(0,Math.min(W-1,Math.floor((x-ax)/C))),px=k=>ax+(k%W+.5)*C,pz=k=>az+((k/W|0)+.5)*C;
   const libre=k=>!tapa[k]||(px(k)-x0)**2+(pz(k)-z0)**2<.49,ini=cel(x0,z0),fin=cel(x1,z1),coste=new Float32Array(n).fill(1e9),de=new Int32Array(n).fill(-1),falta=k=>Math.hypot(px(k)-x1,pz(k)-z1);
   const Q=[[0,ini]],meter=(f,k)=>{let i=Q.push([f,k])-1;while(i){const p=(i-1)>>1;if(Q[p][0]<=f)break;Q[i]=Q[p];i=p}Q[i]=[f,k]},
@@ -164,7 +166,7 @@ function puertas(){const R=Object.values(RT).filter(r=>r.p.visible),cerca=(d,m)=
  DOORS.forEach(d=>{if(d.x!==undefined&&!d.open&&suya(d)&&cerca(d,2.4)){d.open=true;if(d.col)d.col.on=false;if(d.col2)d.col2.on=false;ABRIERTAS.add(d)}});
  ABRIERTAS.forEach(d=>{if(!cerca(d,3)){d.open=false;if(d.col)d.col.on=true;if(d.col2)d.col2.on=true;ABRIERTAS.delete(d)}})}
 // ---------- las furgonetas no se atraviesan (ni a pie ni conduciendo) ----------
-function sacar(o,v,h,m){const s=Math.sin(h),c=Math.cos(h),dx=o.x-v.x,dz=o.z-v.z;let lx=dx*c-dz*s,lz=dx*s+dz*c;const W=1.05+m,L=2.5+m;
+function sacar(o,v,h,m){const s=Math.sin(h),c=Math.cos(h),dx=o.x-v.x,dz=o.z-v.z;let lx=dx*c-dz*s,lz=dx*s+dz*c;const W=1.05+m,L=2.75+m;
  if(Math.abs(lx)>=W||Math.abs(lz)>=L)return;
  if(W-Math.abs(lx)<L-Math.abs(lz))lx=lx<0?-W:W;else lz=lz<0?-L:L;
  o.x=v.x+lx*c+lz*s;o.z=v.z-lx*s+lz*c}
