@@ -45,7 +45,7 @@ mkPlane(-14,270,-14,270,0x3d3d40,0,'city').material=txMat(0x3d3d40,1);
 // acera con textura: se quita la marca de estático para que conserve su material
 const SWM=txMat(0xb9b6ad,2),sw=m=>{delete m.userData.st};
 const TERR={}; // malla del terreno: TERR.cut(huecos) quita las celdas de 4x4 m que tocan esos rectángulos
-(function(){const T0=LAND0-22,T1=LAND1+22,S=4,n=(T1-T0)/S,vs=n+1,pos=new Float32Array(vs*vs*3),col=new Float32Array(vs*vs*3),idx=[],gr=[.353,.49,.29],sa=[.847,.776,.565],inC=(x,z)=>x>=-14&&x+S<=N*P&&z>=-14&&z+S<=N*P;
+(function(){const T0=Math.min(LAND0,DB.x0-90)-22,T1=LAND1+22,S=4,n=(T1-T0)/S,vs=n+1,pos=new Float32Array(vs*vs*3),col=new Float32Array(vs*vs*3),idx=[],gr=[.353,.49,.29],sa=[.847,.776,.565],inC=(x,z)=>(x>=-14&&x+S<=N*P&&z>=-14&&z+S<=N*P)||(x>=DB.x0&&x+S<=DB.x1&&z>=DB.z0&&z+S<=DB.z1); // T0 llega hasta el barrio nuevo (DB); su suelo lo pone barrio-nuevo.js
 for(let j=0;j<vs;j++)for(let i=0;i<vs;i++){const x=T0+i*S,z=T0+j*S,h=heightAt(x,z),k=(j*vs+i)*3,e=Math.max(-14-x,x-N*P,-14-z,z-N*P,0),w=clamp((10-isl(x,z))/6,0,1),rk=clamp((h-48)/30,0,1),sn=clamp((h-104)/10,0,1),sh=.95+clamp(h/5,0,1)*.18;
  pos[k]=x;pos[k+1]=h;pos[k+2]=z;for(let c=0;c<3;c++)col[k+c]=((((gr[c]*(1-w)+sa[c]*w)*sh)*(1-rk)+.48*rk)*(1-sn)+.95*sn)}
 // índice de triángulos: se salta la ciudad y las celdas que tapan un hueco (bocas de metro, ver TERR.cut)
@@ -78,7 +78,8 @@ TERR.cut=build})();
 const SEA=mkPlane(-1600,1900,-1600,1900,0x2e78b8,-.4,'sea'),seaTex=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d');g.fillStyle='#2e78b8';g.fillRect(0,0,64,64);g.strokeStyle='#5fa3d6';g.lineWidth=2;for(const[x,y]of[[16,16],[48,40],[10,50]]){g.beginPath();g.arc(x,y,7,Math.PI*1.1,Math.PI*1.9);g.stroke()}const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(1/20,1/20);return t})();
 SEA.material=new THREE.MeshLambertMaterial({map:seaTex});
 // mar: olas con normales procedurales, color por profundidad, reflejo del cielo, brillo del sol y espuma en la costa
-(function(){const N=230,X0=-170,X1=750,data=new Uint8Array(N*N);
+(function(){const N=300,X0=-460,X1=750, // llega hasta la costa del barrio nuevo
+ data=new Uint8Array(N*N);
  for(let j=0;j<N;j++)for(let i=0;i<N;i++)data[j*N+i]=Math.round(clamp((-.4-heightRaw(X0+(i+.5)*(X1-X0)/N,X0+(j+.5)*(X1-X0)/N))/2.2,0,1)*255);
  const dt=new THREE.DataTexture(data,N,N,THREE.LuminanceFormat);dt.minFilter=dt.magFilter=THREE.LinearFilter;dt.needsUpdate=true;
  const U=Object.assign({dep:{value:dt},tm:{value:0},box:{value:new THREE.Vector2(X0,X1-X0)},top:skyU.top,hor:skyU.hor,sunDir:skyU.sunDir,sunCol:skyU.sunCol,night:skyU.night,gr:skyU.gr},THREE.UniformsUtils.clone(THREE.UniformsLib.fog));
@@ -317,3 +318,5 @@ let TLU=null; // actualiza luces y brillo nocturno; lo llama updEnv con el facto
  TLU=night=>{let ch=false;for(const tl of TLS)for(let a=0;a<2;a++){const st=tlState(tl,a);if(st!==tl.last[a]){tl.last[a]=st;for(const hd of tl.heads[a])setHead(hd,st);ch=true}}
   if(ch){lamps.instanceColor.needsUpdate=true;hcol.needsUpdate=true}hm.opacity=.1+.9*night};
  TLU(0)})();
+// barrio nuevo al oeste (casco antiguo): se carga aparte, cuando ya está hecho todo lo demás (así no cambia ningún número de casa)
+{const sc=document.createElement('script');sc.src='js/barrio-nuevo.js';document.head.appendChild(sc)}
