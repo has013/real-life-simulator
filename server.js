@@ -244,7 +244,7 @@ function cleanLook(l) {
     mk: Number(l.mk) < 0 ? -1 : col(l.mk, -1), fr: Number(l.fr) ? 1 : 0 };
 }
 // Coches de 4 ruedas que se ven en multijugador. Los de marca son las claves de CARX en js/coches.js: si añades un coche nuevo allí, añádelo aquí también.
-const CARS4 = ['hatch','sport','van','truck','yariz','corolo','ravo','hilax','soupra','landcruzer','polou','golfo','pasat','tiguan','beatle','ibitza','leyon','ateka','alhambro'];
+const CARS4 = ['hatch','sport','van','truck','transporte','camion','yariz','corolo','ravo','hilax','soupra','landcruzer','polou','golfo','pasat','tiguan','beatle','ibitza','leyon','ateka','alhambro'];
 function cleanParked(a) { // coches propios aparcados de un jugador (se ven aunque no los conduzca): máx. 6, solo modelos conocidos
   if (!Array.isArray(a)) return [];
   const n = (x, lo, hi) => Number.isFinite(Number(x)) ? Math.max(lo, Math.min(hi, Number(x))) : 0, r1 = x => Math.round(x * 10) / 10;
@@ -255,7 +255,7 @@ function cleanEmp(e) { // empleados y furgonetas de la empresa de un jugador que
   if (!e || typeof e !== 'object') return null;
   const n = (x, lo, hi) => Number.isFinite(Number(x)) ? Math.max(lo, Math.min(hi, Number(x))) : 0, r1 = x => Math.round(x * 10) / 10, r2 = x => Math.round(x * 100) / 100;
   const l = (Array.isArray(e.l) ? e.l : []).slice(0, 5).filter(Array.isArray).map(a => [toInt(a[0], 1, 999), cleanStr(a[1], 14), r1(n(a[2], -1000, 2000)), r1(n(a[3], -30, 300)), r1(n(a[4], -1000, 2000)), r2(n(a[5], -100, 100)), a[6] ? 1 : 0, a[7] ? 1 : 0]); // [id, nombre, x, y, z, giro, ¿anda?, ¿lleva caja?]
-  const v = (Array.isArray(e.v) ? e.v : []).slice(0, 5).filter(Array.isArray).map(a => [toInt(a[0], 1, 999), r1(n(a[1], -1000, 2000)), r1(n(a[2], -30, 300)), r1(n(a[3], -1000, 2000)), r2(n(a[4], -100, 100))]); // furgonetas: [id, x, y, z, giro]
+  const v = (Array.isArray(e.v) ? e.v : []).slice(0, 5).filter(Array.isArray).map(a => [toInt(a[0], 1, 999), r1(n(a[1], -1000, 2000)), r1(n(a[2], -30, 300)), r1(n(a[3], -1000, 2000)), r2(n(a[4], -100, 100)), toInt(a[5], 0, 1), Number.isFinite(Number(a[6])) ? Math.floor(Math.max(0, Math.min(0xffffff, Number(a[6])))) : 0xf4f4f4]); // furgonetas y camiones: [id, x, y, z, giro, tipo (0 furgo, 1 camión), color]
   const name = cleanStr(e.n, 24);
   return (l.length || v.length) && name ? { n: name, l, v } : null;
 }
