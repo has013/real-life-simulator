@@ -456,4 +456,21 @@ Reglas para estas fases:
 - **A la venta:** están al final de `items` de `SHOPS.furn` en `edificios.js` (`['Nombre',precio]`, con el **mismo nombre** que en `FURN`): Cinta de caja 450 €, Expositor de fruta 200 €, Congelador de isla 600 €, Palé de cajas 120 €, Expositor de ofertas 250 €; bar: Mesa alta 180 €, Botellero de pared 260 €, Gramola 900 €, Barril 120 €, Mesa de billar 1200 €, Banco corrido 350 €; boutique: Espejo de pie 150 €, Probador 420 €, Maniquí 180 €, Mesa de ropa doblada 200 €, Expositor de zapatos 280 €, Puf 60 €; muebles: Cómoda 280 €, Mesita de noche 110 €, Escritorio 320 €, Silla de oficina 150 €; panadería: Vitrina de pasteles 520 €, Estante de panes 240 €, Horno 1100 €, Mesa de amasar 260 €, Máquina de café 650 €, Cesta de pan 45 €; generales: Papelera 30 €, Dispensador de agua 180 €, Cuadro de pared 90 €, Columna 200 €. La tienda ya tiene 55 artículos: si la ventana de compra no deja ver todos (falta scroll), habrá que mirar `talk`/la ventana de la tienda en `tiendas-negocios.js`. Para un mueble nuevo hay que añadirlo en los dos sitios. Hay que sustituir `edificios.js` y `muebles-catalogo.js` a la vez.
 - **Multijugador, pendiente de comprobar:** `cleanBuild` de `server.js` puede rechazar nombres de mueble que no conozca; si los demás jugadores no ven los muebles nuevos, habrá que mirarlo.
 - **Pendiente de comprobar en el juego:** que se ven bien, que el frente (cinta, congelador, ofertas) mira hacia donde toca y que chocan con el tamaño correcto. De los nuevos, mirar sobre todo: que el `Cuadro de pared` queda pegado a la pared y a buena altura, que la `Silla de oficina` se puede usar con la E y que la `Columna` llega al techo sin pasarse.
-- Tamaño: `muebles-catalogo.js` pesa ahora unos 27 KB (límite 45 KB) y `edificios.js` unos 39,5 KB. Si se añaden muchos más muebles, conviene partir el catálogo en `muebles-catalogo.js` (supermercado, bar, boutique) y otro fichero (resto).
+- Tamaño: `muebles-catalogo.js` pesa ahora unos 27 KB (límite 45 KB) y `edificios.js` unos 39,5 KB. Si se añaden muchos más muebles, conviene partir el catálogo en `muebles-catalogo.js` (supermercado, bar, boutique) y otro fichero (resto).# Para pegar en GUIA.md (la guía entera pasa de 45 KB, por eso va aparte)
+
+## 1) En la tabla «Ficheros», justo debajo de la fila de `js/nombres.js`:
+
+| `js/cajas.js` | cajas de la fábrica: lo que compras en el mayorista va a UNA caja (máx. 40 uds, `CAJA_MAX`) que llevas en las manos; se descarga en el almacén (`wh`) desde la ventana L de tu negocio. Se carga justo después de `nombres.js` | cambiar el tamaño de la caja o cómo se llevan las compras de la fábrica |
+
+## 2) En el orden de scripts (regla «No cambies ese orden»): `cajas.js` va justo después de `nombres.js`.
+
+## 3) Al final del fichero, nuevo apartado:
+
+## Ejemplo real: cajas de la fábrica (`js/cajas.js`)
+
+- **Cómo funciona:** en las fábricas (ventana de `whHtml`) cada compra (pack de 10) cobra y se mete en la caja: `flags.caja={it:{'Harina':10,…},n:total,v:euros pagados}` (las claves de ingredientes llevan `i:`, como en `wh`). Máx. 40 uds (`CAJA_MAX`) mezcladas y **una sola caja**: con 40/40 avisa «La caja está llena». Se guarda sola con la partida (`flags`).
+- **Descargar:** en la ventana L de tu negocio (arriba de la mercancía) sale «Descargar en el almacén» (`cajaVaciar`): la caja pasa a `wh` y desde ahí se repone como siempre (`bizPut`, `bake`). **Devolver:** en la fábrica, `cajaDevolver` te devuelve lo pagado.
+- **Sin tocar `tiendas-negocios.js` ni `edificios.js`:** `cajas.js` redefine `whBuy`, `whBuyI`, `whHtml` y `bizStock` (los antiguos se guardan en `whHtml0`/`bizStock0`). Por eso **tiene que cargarse después de `tiendas-negocios.js`**. Los empleados (`empleados.js`) siguen con su propia carga (`EMP_CARGA`) y no usan cajas.
+- **Caja 3D:** `cajaSync()` (cada 0,5 s) pone una caja de cartón en `body` (delante del pecho, `(0,1,.42)`) y la quita al vaciarla; si `refreshLook()` rehace el modelo, la vuelve a poner.
+- No usa `rnd()` ni `pick()`. Solo local (no toca `server.js`).
+- **Pendiente de comprobar en el juego:** que la caja se ve delante del pecho (si queda detrás, cambia el `.42` por `-.42` en `cajaSync`), que al llenar 40/40 no deja comprar, y que «Descargar» sale en la ventana L de locales y de terrenos. Posible mejora: no poder conducir con la caja, o que los empleados también usen cajas.
