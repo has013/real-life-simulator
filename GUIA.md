@@ -474,3 +474,34 @@ Reglas para estas fases:
 - **Caja 3D:** `cajaSync()` (cada 0,5 s) pone una caja de cartón en `body` (delante del pecho, `(0,1,.42)`) y la quita al vaciarla; si `refreshLook()` rehace el modelo, la vuelve a poner.
 - No usa `rnd()` ni `pick()`. Solo local (no toca `server.js`).
 - **Pendiente de comprobar en el juego:** que la caja se ve delante del pecho (si queda detrás, cambia el `.42` por `-.42` en `cajaSync`), que al llenar 40/40 no deja comprar, y que «Descargar» sale en la ventana L de locales y de terrenos. Posible mejora: no poder conducir con la caja, o que los empleados también usen cajas.
+# Para pegar en GUIA.md (la guía entera pasa de 45 KB, por eso va aparte)
+
+## 1) En la tabla «Ficheros», justo debajo de la fila de `js/nombres.js`:
+
+| `js/cajas.js` | cajas de la fábrica: lo que compras en el mayorista va a UNA caja (máx. 40 uds, `CAJA_MAX`) que llevas en las manos; se descarga en el almacén (`wh`) desde la ventana L de tu negocio. Se carga justo después de `nombres.js` | cambiar el tamaño de la caja o cómo se llevan las compras de la fábrica |
+
+## 2) En el orden de scripts (regla «No cambies ese orden»): `cajas.js` va justo después de `nombres.js`.
+
+## 3) Al final del fichero, nuevo apartado:
+
+## Ejemplo real: cajas de la fábrica (`js/cajas.js`)
+
+- **Cómo funciona:** en las fábricas (ventana de `whHtml`) cada compra (pack de 10) cobra y se mete en la caja: `flags.caja={it:{'Harina':10,…},n:total,v:euros pagados}` (las claves de ingredientes llevan `i:`, como en `wh`). Máx. 40 uds (`CAJA_MAX`) mezcladas y **una sola caja**: con 40/40 avisa «La caja está llena». Se guarda sola con la partida (`flags`).
+- **Descargar:** en la ventana L de tu negocio (arriba de la mercancía) sale «Descargar en el almacén» (`cajaVaciar`): la caja pasa a `wh` y desde ahí se repone como siempre (`bizPut`, `bake`). **Devolver:** en la fábrica, `cajaDevolver` te devuelve lo pagado.
+- **Sin tocar `tiendas-negocios.js` ni `edificios.js`:** `cajas.js` redefine `whBuy`, `whBuyI`, `whHtml` y `bizStock` (los antiguos se guardan en `whHtml0`/`bizStock0`). Por eso **tiene que cargarse después de `tiendas-negocios.js`**. Los empleados (`empleados.js`) siguen con su propia carga (`EMP_CARGA`) y no usan cajas.
+- **Caja 3D:** `cajaSync()` (cada 0,5 s) pone una caja de cartón en `body` (delante del pecho, `(0,1,.42)`) y la quita al vaciarla; si `refreshLook()` rehace el modelo, la vuelve a poner.
+- No usa `rnd()` ni `pick()`. Solo local (no toca `server.js`).
+- **Pendiente de comprobar en el juego:** que la caja se ve delante del pecho (si queda detrás, cambia el `.42` por `-.42` en `cajaSync`), que al llenar 40/40 no deja comprar, y que «Descargar» sale en la ventana L de locales y de terrenos. Posible mejora: no poder conducir con la caja, o que los empleados también usen cajas.
+
+---
+# Novedad: cajas en las furgos (añade esto a GUIA.md)
+
+## En la fila de `js/cajas.js` de la tabla, añade al final de «Qué hay»: «; y la carga de las furgos (`CAJ_FURGO`, `cajaCarga`)». En la fila de `js/guardado-sonido-movil.js`: «los coches guardan su carga (`cj`)».
+
+## Ejemplo real: cajas en las furgos (`js/cajas.js` + `js/guardado-sonido-movil.js`)
+
+- **Qué furgos:** `CAJ_FURGO={transporte:8,van:3}` (cajas por tipo de coche: Furgo de transporte 8, Califurnia 3). Para otro coche o más cajas, toca esa lista. Hay que ser dueño (`c.owned`).
+- **Cómo se usa:** detrás de la furgo hay un punto de carga (a `l/2+.7` m del centro, 2,3 m de radio). Con una caja en las manos, **E** la deja dentro; sin caja, **E** saca la última. El texto dice cuántas cajas hay (`n/cap`). Desde el lateral o la cabina, la E sigue siendo «conducir». Solo se puede llevar una caja a la vez, así que hay que dejarla o descargarla (L) antes de coger otra.
+- **Cómo está hecho:** sin tocar `interaccion-mapa-clima.js`. `cajaFurgoIA(c)` crea con `IA` un objeto con E (`type:'cajaFurgo'`, `extra:{car:c}`) cuyas `x`, `z` e `y` son calculadas (siguen al coche: detrás = `(-sin h, -cos h)`). `cajaFurgoSync` (cada segundo) los crea para tus furgos y los quita si el coche ya no existe o no es tuyo. `IDEF.cajaFurgo={txt,act}`.
+- **Datos y guardado:** `c.cj=[{it:{nombre:uds},n,v},…]` (la misma caja que `flags.caja`). `saveGame` añade `cj` a cada coche (solo si hay cajas) y `loadGame` llama a `cajaCarga(coche,o.cj)`, que valida los datos (máx. cajas de la furgo, 40 uds por caja). **Hay que sustituir `cajas.js` y `guardado-sonido-movil.js` a la vez.**
+- **Pendiente de comprobar en el juego:** que el punto queda detrás (si queda delante, cambia el signo de `Math.sin(c.h)`/`Math.cos(c.h)` en `cajaFurgoIA`), que la carga sigue en la furgo tras recargar y, **si se juega con el servidor**, que `server.js` no borra el campo `cj` del coche al guardar la partida (si se pierde, pide `server.js`). La furgo no muestra las cajas dentro (solo cuenta); los otros jugadores no ven la carga.
