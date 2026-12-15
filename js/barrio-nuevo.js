@@ -1,0 +1,77 @@
+/* ===============================================================================================
+   FICHA · barrio-nuevo.js
+   Qué hay:          el barrio nuevo al oeste de la ciudad (casco antiguo, paso 1): suelo empedrado, calles curvas con bordillo
+                     y línea central, una rotonda con fuente en el centro, farolas y algunos árboles. La zona es DB (mundo-base.js),
+                     donde el suelo es llano; se une a la ciudad por la carretera oeste que cruza la autopista (z = 155).
+   Tócalo si quieres: cambiar por dónde van las calles (CALLES), la rotonda (ROT) o las farolas
+   Lo carga ciudad.js (al final). Todo con números fijos: no usa rnd() ni pick() y no crea casas (HOUSES).
+   Pendiente: edificios, que salga en el mapa y que los coches del tráfico y las rutas lo usen.
+   =============================================================================================== */
+'use strict';
+(function(){
+// ---------- ajustes ----------
+const ROT={x:-205,z:140,r0:12,r1:20};       // rotonda: centro, radio de la isleta y radio exterior de la calzada
+const SUELO=0xcbbd9f,BORD=0xd9d5cc,ASF=0x3d3d40,ISLA=0x6fae4f;  // empedrado, bordillo, asfalto, césped
+const FAROLA=22;                              // metros entre farolas
+// calles: [ancho, [inicio, control, final]] (curvas suaves de 3 puntos; x y z del mundo)
+const CALLES=[
+ [10,[[-70,155],[-140,175],[-186,146]]],      // acceso: desde la carretera oeste de la ciudad hasta la rotonda
+ [8,[[-205,121],[-215,70],[-250,-2]]],        // norte
+ [8,[[-199,159],[-185,215],[-150,274]]],      // sur
+ [8,[[-224,137],[-275,165],[-328,150]]],      // oeste
+ [8,[[-191,127],[-150,80],[-100,18]]],        // noreste
+ [6,[[-158,98],[-120,110],[-110,165]]],       // callejón entre noreste y acceso
+ [6,[[-213,88],[-275,95],[-298,157]]],        // callejón entre norte y oeste
+ [6,[[-221,65],[-262,40],[-328,40]]],         // callejón del norte hacia el oeste
+ [6,[[-270,160],[-250,230],[-175,227]]],      // callejón entre oeste y sur
+ [6,[[-133,162],[-140,215],[-163,249]]]];     // callejón entre acceso y sur
+// árboles sueltos en las manzanas: [x, z, tamaño, tipo]
+const ARB=[[-130,60,1.1,0],[-260,110,1,1],[-120,232,1.15,0],[-292,228,1,2],[-245,22,1.05,1],[-112,98,.95,0],[-300,90,1.1,0],[-215,250,1,1],[-160,40,1,2]];
+// ---------- ayudas ----------
+const Y=.006; // el suelo va casi a 0 (el del resto del mundo está en 0)
+function curva(a,c,b){const n=Math.max(6,Math.ceil((Math.hypot(c[0]-a[0],c[1]-a[1])+Math.hypot(b[0]-c[0],b[1]-c[1]))/3)),L=[];
+ for(let i=0;i<=n;i++){const t=i/n,u=1-t;L.push([u*u*a[0]+2*u*t*c[0]+t*t*b[0],u*u*a[1]+2*u*t*c[1]+t*t*b[1]])}return L}
+const nor=(P,i)=>{const a=P[Math.max(0,i-1)],b=P[Math.min(P.length-1,i+1)],dx=b[0]-a[0],dz=b[1]-a[1],l=Math.hypot(dx,dz)||1;return[-dz/l,dx/l]};
+// geometrías por material: o = {p:[], i:[]}
+const G0=()=>({p:[],i:[]}),quad=(o,v)=>{const b=o.p.length/3;v.forEach(q=>o.p.push(q[0],q[1],q[2]));o.i.push(b,b+1,b+2,b+1,b+3,b+2)};
+const tira=(o,P,a0,a1,y,salta)=>{for(let i=0;i<P.length-1;i++){if(salta&&salta(i))continue;const p=P[i],q=P[i+1],n=nor(P,i),m=nor(P,i+1);
+ quad(o,[[p[0]+n[0]*a0,y,p[1]+n[1]*a0],[p[0]+n[0]*a1,y,p[1]+n[1]*a1],[q[0]+m[0]*a0,y,q[1]+m[1]*a0],[q[0]+m[0]*a1,y,q[1]+m[1]*a1]])}};
+const pared=(o,P,a,y0,y1)=>{for(let i=0;i<P.length-1;i++){const p=P[i],q=P[i+1],n=nor(P,i),m=nor(P,i+1);
+ quad(o,[[p[0]+n[0]*a,y0,p[1]+n[1]*a],[p[0]+n[0]*a,y1,p[1]+n[1]*a],[q[0]+m[0]*a,y0,q[1]+m[1]*a],[q[0]+m[0]*a,y1,q[1]+m[1]*a]])}};
+function malla(o,m,po){if(!o.i.length)return;const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(o.p,3));g.setIndex(o.i);g.computeVertexNormals();
+ if(po){m.polygonOffset=true;m.polygonOffsetFactor=po;m.polygonOffsetUnits=po}const me=new THREE.Mesh(g,m);me.receiveShadow=true;scene.add(me);return me}
+const enRot=(x,z,r)=>Math.hypot(x-ROT.x,z-ROT.z)<r;
+// ---------- suelo empedrado de todo el barrio ----------
+{const g=new THREE.PlaneGeometry(DB.x1-DB.x0,DB.z1-DB.z0);g.rotateX(-Math.PI/2);const m=new THREE.Mesh(g,new THREE.MeshLambertMaterial({color:SUELO}));
+ m.position.set((DB.x0+DB.x1)/2,Y,(DB.z0+DB.z1)/2);m.receiveShadow=true;scene.add(m)}
+// ---------- calles: asfalto, bordillo (con su cara de lado) y línea discontinua en las anchas ----------
+const A=G0(),B=G0(),W=G0(),Ls=[];
+CALLES.forEach(c=>{const w=c[0],P=curva(...c[1]),h=w/2;Ls.push({P,w});
+ const fuera=i=>enRot(P[i][0],P[i][1],ROT.r1-1)&&enRot(P[i+1][0],P[i+1][1],ROT.r1-1); // dentro de la rotonda no se pinta bordillo ni línea
+ tira(A,P,-h,h,.02);
+ tira(B,P,h,h+.35,.11,fuera);tira(B,P,-h-.35,-h,.11,fuera); // (en este orden para que miren hacia arriba)
+pared(B,P,-h,.02,.11);pared(B,P,h,.02,.11);
+ if(w>=8)tira(W,P,-.08,.08,.03,i=>i%3!==0||fuera(i))});
+malla(A,txMat(ASF,3),-1);malla(B,new THREE.MeshLambertMaterial({color:BORD,side:THREE.DoubleSide}),-2);malla(W,new THREE.MeshLambertMaterial({color:0xe8e8e8}),-3);
+// ---------- rotonda: calzada en anillo, bordillo, isleta de césped con fuente y árboles ----------
+{const ring=new THREE.RingGeometry(ROT.r0,ROT.r1,56);ring.rotateX(-Math.PI/2);const m=new THREE.Mesh(ring,txMat(ASF,3));m.position.set(ROT.x,.025,ROT.z);scene.add(m);
+ const cy=(r,h,y,c,seg)=>{const q=new THREE.Mesh(new THREE.CylinderGeometry(r,r,h,seg||48),mat(c));q.position.set(ROT.x,y+h/2,ROT.z);scene.add(q);return q};
+ cy(ROT.r0+.3,.18,0,BORD);cy(ROT.r0,.2,0,ISLA);                          // bordillo y césped de la isleta
+ cy(3.4,.55,.2,0xb9b4a8,32);cy(3,.1,.62,0x4aa3d8,32);cy(.5,1.9,.7,0xb9b4a8,16);cy(1.4,.25,2.4,0xb9b4a8,24);cy(1.2,.08,2.6,0x4aa3d8,24); // fuente
+ [[7.5,0],[-7.5,0],[0,7.5],[0,-7.5]].forEach((q,i)=>tree(ROT.x+q[0],.2,ROT.z+q[1],.8+i%2*.15,i%2,i));
+ const r=ROT.r0*.72;colliders.push({x0:ROT.x-r,x1:ROT.x+r,z0:ROT.z-r,z1:ROT.z+r,y1:3,on:true})}  // la isleta no se puede atravesar (ni a pie ni en coche)
+// ---------- farolas a lo largo de las calles (lado alternado), con su luz de noche (LAMPS, ciudad.js) ----------
+const brazo=new THREE.BoxGeometry(.12,.1,.95),cab=new THREE.BoxGeometry(.5,.12,.5),poste=mat(0x3a3f44);
+Ls.forEach((L,k)=>{const P=L.P;let d=FAROLA/2,lado=k%2?1:-1;
+ for(let i=0;i<P.length-1;i++){const s=Math.hypot(P[i+1][0]-P[i][0],P[i+1][1]-P[i][1]);d+=s;if(d<FAROLA)continue;d=0;lado=-lado;
+  const n=nor(P,i),x=P[i][0]+n[0]*lado*(L.w/2+1.2),z=P[i][1]+n[1]*lado*(L.w/2+1.2),dx=-n[0]*lado,dz=-n[1]*lado;
+  if(enRot(x,z,ROT.r1+3)||x<DB.x0+1||x>DB.x1-1||z<DB.z0+1||z>DB.z1-1||Ls.some(o=>o!==L&&o.P.some(p=>Math.hypot(p[0]-x,p[1]-z)<o.w/2+.8)))continue; // ni en la rotonda ni encima de otra calle
+  box(x,0,z,.16,4.3,.16,0x3a3f44,true);
+  const a=new THREE.Mesh(brazo,poste);a.position.set(x+dx*.45,4.25,z+dz*.45);a.rotation.y=Math.atan2(dx,dz);scene.add(a);
+  const c=new THREE.Mesh(cab,lampMat);c.position.set(x+dx*.9,4.16,z+dz*.9);c.rotation.y=a.rotation.y;scene.add(c);
+  LAMPS.push({x:x+dx*.9,y:4.1,z:z+dz*.9});const pm=new THREE.Mesh(poolGeo,poolMat);pm.rotation.x=-Math.PI/2;pm.position.set(x+dx*.9,.05,z+dz*.9);pm.userData.st=1;scene.add(pm)}});
+// ---------- árboles en las manzanas (los que caen encima de una calle no se ponen) ----------
+ARB.forEach((a,i)=>{if(Ls.some(o=>o.P.some(p=>Math.hypot(p[0]-a[0],p[1]-a[1])<o.w/2+3))||enRot(a[0],a[1],ROT.r1+3))return;
+ tree(a[0],0,a[1],a[2],a[3],i%3);colliders.push({x0:a[0]-.3,x1:a[0]+.3,z0:a[1]-.3,z1:a[1]+.3,y1:3,on:true})});
+window.BARRIO={ROT,CALLES:Ls}; // para los pasos siguientes (edificios, mapa, coches)
+})();
