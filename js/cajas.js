@@ -49,3 +49,40 @@ function cajaSync(){
   if(c&&cajaMesh&&cajaMesh.parent!==body)body.add(cajaMesh);
   if(!c&&cajaMesh){if(cajaMesh.parent)cajaMesh.parent.remove(cajaMesh);cajaMesh=null}}
 setInterval(cajaSync,500);
+
+// ---------- Cajas en las furgos ----------
+// Furgos con zona de carga (tipo de coche → cajas). Hay que ser dueño (c.owned). La carga vive en c.cj=[{it,n,v},…] y se guarda con el coche.
+const CAJ_FURGO={transporte:8,van:3};
+const cajaCap=c=>CAJ_FURGO[c.t]||0;
+// Lee la carga guardada (valida los datos) y se la pone al coche: la llama loadGame (guardado-sonido-movil.js)
+function cajaCarga(c,cj){
+  const cap=cajaCap(c);if(!cap||!Array.isArray(cj))return;
+  c.cj=cj.slice(0,cap).map(b=>{
+    if(!b||typeof b.it!=='object'||!b.it)return null;
+    const it={};let n=0;
+    Object.keys(b.it).slice(0,12).forEach(k=>{const u=Math.floor(Number(b.it[k]));if(u>0&&k.length<=40){it[k]=Math.min(CAJA_MAX,u);n+=it[k]}});
+    return n>0&&n<=CAJA_MAX?{it,n,v:Math.max(0,Number(b.v)||0)}:null}).filter(Boolean)}
+// Punto de carga detrás de la furgo: un objeto con E que sigue al coche (x, z e y son calculados)
+function cajaFurgoIA(c){
+  const m=new THREE.Object3D();IA(m,'cajaFurgo',{car:c});
+  const e=INTERACTS[INTERACTS.length-1],d=()=>((SPEC[c.t]&&SPEC[c.t].l)||5)/2+.7;
+  Object.defineProperty(e,'x',{get:()=>c.x-Math.sin(c.h)*d()});
+  Object.defineProperty(e,'z',{get:()=>c.z-Math.cos(c.h)*d()});
+  Object.defineProperty(e,'y',{get:()=>typeof py==='number'?py:0});
+  c.cjE=e}
+// Cada segundo: crea el punto de carga de tus furgos y quita el de las que ya no son tuyas
+function cajaFurgoSync(){
+  if(typeof cars==='undefined'||typeof INTERACTS==='undefined'||typeof IA!=='function')return;
+  cars.forEach(c=>{if(c.owned&&cajaCap(c)&&!c.cjE)cajaFurgoIA(c)});
+  for(let i=INTERACTS.length-1;i>=0;i--){const e=INTERACTS[i];
+    if(e.type==='cajaFurgo'&&(!cars.includes(e.extra.car)||!e.extra.car.owned)){delete e.extra.car.cjE;INTERACTS.splice(i,1)}}}
+setInterval(cajaFurgoSync,1000);
+if(typeof IDEF!=='undefined')IDEF.cajaFurgo={
+  txt:o=>{const c=o.extra.car,n=(c.cj||[]).length,cap=cajaCap(c);
+    return cajaGet()?(n>=cap?'🚐 La furgo está llena ('+n+'/'+cap+' cajas)':'E: dejar la caja en la furgo ('+n+'/'+cap+')'):(n?'E: coger una caja de la furgo ('+n+'/'+cap+')':'🚐 Furgo vacía · lleva una caja y pulsa E')},
+  act:o=>{const c=o.extra.car,cap=cajaCap(c);c.cj=c.cj||[];
+    if(cajaGet()){
+      if(c.cj.length>=cap){toast('La furgo está llena ('+cap+' cajas)');return}
+      c.cj.push(flags.caja);flags.caja=null;cajaSync();sfx.door(true);toast('📦 Caja en la furgo ('+c.cj.length+'/'+cap+')')}
+    else if(c.cj.length){flags.caja=c.cj.pop();cajaSync();sfx.door(true);toast('📦 Coges una caja: '+cajaTxt(flags.caja)+' ('+c.cj.length+'/'+cap+' en la furgo)')}
+    else toast('La furgo está vacía')}};
