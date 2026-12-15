@@ -349,9 +349,36 @@ const carMesh0=carMesh;
 carMesh=function(t,col){
  if(t==='beatle')return carMeshBeetle(col);
  if(t==='moto')return carMeshMoto(col);
- if(t==='truck'||t==='camion')return carMeshTruck(col);
+ if(t==='truck')return carMeshTruck(col);
+ if(t==='camion')return maleteroPon(carMeshTruck(col),t,col);
  if(CARY[t]){const g=carMeshY(t,col);
   if(t==='van'){const w=SPEC.van.w,L=[];[-1,1].forEach(m=>{L.push([new THREE.BoxGeometry(.02,.1,3.4).translate(m*(w/2+.005),.88,-.3),0xeceae4]);L.push([new THREE.BoxGeometry(.02,.05,3.4).translate(m*(w/2+.005),.76,-.3),0xe08a1e])});g.add(packM(L,carMat))}
-  return g}
+  return t==='transporte'?maleteroPon(g,t,col):g}
  if(CARX[t])return carMeshX(t,col);
  return carMesh0(t,col)};
+
+// ---- Puertas traseras que se abren (Furgo de transporte y Camión de empresa) ----
+// Dos hojas con bisagra a los lados, puestas por fuera de la trasera, con un hueco oscuro detrás (se ve al abrir).
+// maletero(malla,segundos) las abre y se cierran solas al pasar ese tiempo. Lo llaman cajas.js (E en la furgo, almacén) y empleados.js (al cargar y descargar).
+// MAL_D: x = media anchura (bisagras) · y0,y1 = abajo y arriba · z = dónde van · sy = altura del rótulo de la empresa en la puerta (empleados.js)
+const MAL_D={transporte:{x:.46,y0:.55,y1:1.92,z:-2.745,sy:1.5},camion:{x:1,y0:1.2,y1:3.5,z:-4.6,sy:2.9,c:0xe2e1da}};
+function maleteroPon(g,t,col){const d=MAL_D[t],w=d.x,h=d.y1-d.y0,yc=(d.y0+d.y1)/2,pint=!d.c,mt=new THREE.MeshLambertMaterial({color:pint?col:d.c}),
+  hm=new THREE.MeshLambertMaterial({color:0x9a9ea4}),dk=new THREE.Mesh(new THREE.BoxGeometry(2*w-.04,h-.04,.01),new THREE.MeshLambertMaterial({color:0x17140f}));
+ dk.position.set(0,yc,d.z+.02);g.add(dk); // hueco oscuro de la caja (detrás de las puertas)
+ const hoja=s=>{const pv=new THREE.Group();pv.position.set(s*w,yc,d.z);const m=new THREE.Mesh(new THREE.BoxGeometry(w-.01,h,.04),mt);m.position.x=-s*w/2;pv.add(m);
+  const b=new THREE.Mesh(new THREE.BoxGeometry(.04,h*.55,.05),hm);b.position.set(-s*(w-.12),0,-.03);pv.add(b); // barra de cierre
+  [-.36,.36].forEach(f=>{const q=new THREE.Mesh(new THREE.BoxGeometry(.06,.12,.06),hm);q.position.set(-s*.04,f*h,-.01);pv.add(q)}); // bisagras
+  g.add(pv);return pv};
+ const L=hoja(-1),Rr=hoja(1);
+ if(t==='transporte'){const pl=new THREE.Mesh(new THREE.BoxGeometry(.5,.12,.01),new THREE.MeshLambertMaterial({color:0xffffff}));pl.position.set(w/2,.82-yc,-.025);L.add(pl)} // matrícula en la hoja izquierda
+ if(g.userData.col===undefined)g.userData.col=col;
+ g.userData.mal={L,R:Rr,w,yc,sy:d.sy,a:0,hasta:0,mat:mt,pint,col};return g}
+const MAL=new Set();
+function maletero(m,s){const M=m&&m.userData&&m.userData.mal;if(!M)return;M.hasta=performance.now()+(s||5)*1000;MAL.add(M)}
+window.maletero=maletero;
+let malU=0;
+function malTick(now){requestAnimationFrame(malTick);const dt=malU?Math.min(.05,(now-malU)/1000):0;malU=now;
+ MAL.forEach(M=>{const obj=now<M.hasta?1.6:0;M.a+=Math.max(-2.2*dt,Math.min(2.2*dt,obj-M.a));M.L.rotation.y=M.a;M.R.rotation.y=-M.a;if(!obj&&M.a<=0){M.a=0;M.L.rotation.y=M.R.rotation.y=0;MAL.delete(M)}})}
+requestAnimationFrame(malTick);
+// si pintas la furgo en el taller, las puertas cogen el color nuevo (c.col)
+setInterval(()=>{if(typeof cars==='undefined')return;cars.forEach(c=>{const M=c.m&&c.m.userData.mal;if(M&&M.pint&&c.col!==undefined&&M.col!==c.col){M.col=c.col;M.mat.color.setHex(c.col)}})},1000);
