@@ -57,7 +57,7 @@ setInterval(cajaSync,500);
 
 // ---------- Cajas en las furgos ----------
 // Furgos con zona de carga (tipo de coche → cajas). Hay que ser dueño (c.owned). La carga vive en c.cj=[{it,n,v},…] y se guarda con el coche.
-const CAJ_FURGO={transporte:8,van:3,camion:20};
+const CAJ_FURGO={transporte:8,van:3,camion:50};
 const cajaCap=c=>CAJ_FURGO[c.t]||0;
 // Lee la carga guardada (valida los datos) y se la pone al coche: la llama loadGame (guardado-sonido-movil.js)
 function cajaCarga(c,cj){
