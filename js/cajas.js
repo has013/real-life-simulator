@@ -91,3 +91,56 @@ if(typeof IDEF!=='undefined')IDEF.cajaFurgo={
       c.cj.push(flags.caja);flags.caja=null;cajaSync();sfx.door(true);toast('📦 Caja en la furgo ('+c.cj.length+'/'+cap+')')}
     else if(c.cj.length){flags.caja=c.cj.pop();cajaSync();sfx.door(true);toast('📦 Coges una caja: '+cajaTxt(flags.caja)+' ('+c.cj.length+'/'+cap+' en la furgo)')}
     else toast('La furgo está vacía')}};
+
+// ---------- Almacén: un tipo de negocio que no vende nada y guarda cajas para repartirlas más tarde ----------
+// Se monta como cualquier negocio (L en un local o terreno tuyo). Las cajas viven en flags.alm={'l:id' o 't:id':[{it,n,v},…]} (se guarda solo).
+// Sitio: ALM_CAJAS × nivel (se amplía con dinero, como mejorar un negocio). En los locales se ven estanterías que se llenan de cajas.
+const ALM_CAJAS=40;
+LTYPES.almacen={n:'ALMACÉN',i:'📦',c:'#7a6248',m:0,fl:0x9b9a94,d:'No vende nada: guarda cajas de la fábrica para repartirlas más tarde.'};
+const almK=h=>h.id>=100000?'t:'+(h.id-100000):'l:'+h.id;
+const almL=h=>{flags.alm=flags.alm||{};return flags.alm[almK(h)]=flags.alm[almK(h)]||[]};
+const almCap=h=>ALM_CAJAS*(h.lv||1);
+// tu furgo o camión (con sitio para cajas) a menos de 20 m de la puerta
+function almFurgo(h){const p=h.door||h;let b=null,bd=20;if(typeof cars==='undefined')return null;
+  cars.forEach(c=>{if(!c.owned||!cajaCap(c))return;const d=Math.hypot(c.x-p.x,c.z-p.z);if(d<bd){bd=d;b=c}});return b}
+function almHtml(h){const L=almL(h),cap=almCap(h),lv=h.lv||1,c=cajaGet(),f=almFurgo(h),fn=f?(f.cj||[]).length:0,fc=f?cajaCap(f):0,id=h.id;
+  let t='<h2>📦 Almacén (nivel '+lv+'/5)</h2><p>Guarda aquí las cajas de la fábrica para repartirlas más tarde. No vende nada ni necesita a nadie en el mostrador.</p>';
+  t+='<div class="r"><i class="ic">📦</i><span>Cajas guardadas</span><b>'+L.length+' / '+cap+'</b></div>';
+  if(c)t+='<div class="r"><i class="ic">🤲</i><span>Llevas una caja: <b>'+c.n+' uds</b><br><small>'+cajaTxt(c)+'</small></span><button onclick="almMeter('+id+')">Guardar</button></div>';
+  if(f)t+='<div class="r"><i class="ic">'+(f.t==='camion'?'🚚':'🚐')+'</i><span>Tu '+(f.spec&&f.spec.name||'furgo')+' está aquí al lado<br><small>'+fn+' / '+fc+' cajas dentro</small></span>'+(fn?'<button onclick="almDeFurgo('+id+')">Descargarla aquí</button>':'')+'</div>';
+  t+=lv<5?'<div class="r"><span>Ampliar a nivel '+(lv+1)+' (+'+ALM_CAJAS+' cajas)'+(bizDeEmp(h)?'<br><small>Paga la empresa · saldo €'+(gesMig().cta||0)+'</small>':'')+'</span><b>€'+BIZUP[lv]+'</b><button onclick="almUp('+id+')">Ampliar</button></div>':'<p>Nivel máximo alcanzado.</p>';
+  t+='<h3>Cajas</h3>'+(L.length?'':'<p><small>Vacío. Trae una caja en las manos (o tu furgo cargada) y guárdala aquí.</small></p>');
+  L.forEach((b,i)=>{t+='<div class="r"><i class="ic">📦</i><span>'+b.n+' uds<br><small>'+cajaTxt(b)+'</small></span><button onclick="almSacar('+id+','+i+')">Coger</button>'+(f&&fn<fc?'<button onclick="almAFurgo('+id+','+i+')">A la furgo</button>':'')+'</div>'});
+  return t+(typeof nomBizHtml==='function'?nomBizHtml(h):'')+sucOfferH(h)+'<div><button onclick="closeDlg()" style="background:#666">Salir</button></div>'}
+const almOk=(id,msg)=>{if(msg)toast(msg);sfx.door(true);cajaSync();saveGame();bizOpen(id)};
+function almMeter(id){const h=BO(id),c=cajaGet();if(!h||!c)return;const L=almL(h);if(L.length>=almCap(h)){toast('El almacén está lleno ('+L.length+' cajas). Amplíalo');return}
+  L.push(c);flags.caja=null;almOk(id,'📦 Caja guardada en el almacén ('+L.length+'/'+almCap(h)+')')}
+function almSacar(id,i){const h=BO(id),L=h&&almL(h);if(!L||!L[i])return;if(cajaGet()){toast('Ya llevas una caja: déjala antes de coger otra');return}
+  flags.caja=L.splice(i,1)[0];almOk(id,'📦 Coges una caja: '+cajaTxt(flags.caja))}
+function almDeFurgo(id){const h=BO(id),f=h&&almFurgo(h);if(!f||!(f.cj||[]).length)return;const L=almL(h);let n=0;
+  while(f.cj.length&&L.length<almCap(h)){L.push(f.cj.pop());n++}
+  almOk(id,n?'📦 '+n+' cajas de la furgo al almacén'+(f.cj.length?' (no caben '+f.cj.length+')':''):'El almacén está lleno')}
+function almAFurgo(id,i){const h=BO(id),f=h&&almFurgo(h),L=h&&almL(h);if(!f||!L||!L[i])return;f.cj=f.cj||[];if(f.cj.length>=cajaCap(f)){toast('La furgo está llena');return}
+  f.cj.push(L.splice(i,1)[0]);almOk(id,'📦 Caja cargada en la furgo ('+f.cj.length+'/'+cajaCap(f)+')')}
+function almUp(id){const h=BO(id),lv=h&&(h.lv||1);if(!h||lv>=5||!(bizDeEmp(h)?empPagar(BIZUP[lv],'Ampliar almacén'):pay(BIZUP[lv])))return;h.lv=lv+1;almOk(id,'📦 Almacén ampliado: caben '+almCap(h)+' cajas')}
+// la ventana L y la cuenta de medianoche saben que el almacén no vende (los antiguos se guardan en bizHtml0 y bizDay0)
+const bizHtml0=bizHtml,bizDay0=bizDay;
+bizHtml=function(h){return h&&h.ty==='almacen'?almHtml(h):bizHtml0(h)};
+bizDay=function(h,msg){if(h&&h.ty==='almacen'){h.atend=0;return}return bizDay0(h,msg)};
+// estanterías con cajas dentro de los locales que son almacén (se rehacen cuando cambia el número de cajas)
+const ALM_G=new THREE.BoxGeometry(1,1,1),ALM_M={};
+function almVer(){if(typeof HOUSES==='undefined'||typeof flags==='undefined')return;
+  const E=flags.empresa;if(E&&E.a&&!(GES_TIPOS[E.a]||[]).includes('almacen'))GES_TIPOS[E.a]=(GES_TIPOS[E.a]||[]).concat('almacen'); // todos los ámbitos pueden tener almacén
+  HOUSES.forEach(h=>{if(!h.local||!h.inner)return;const si=h.owned&&h.ty==='almacen',n=si?almL(h).length:-1;
+    if(h.almN===n)return;if(h.almG){scene.remove(h.almG);h.almG=null}h.almN=n;if(!si)return;
+    const q=h.inner,g=new THREE.Group(),fz=q.fz,P=(x,y,l,sx,sy,sz,c)=>{const m=new THREE.Mesh(ALM_G,ALM_M[c]||(ALM_M[c]=mat(c)));m.scale.set(sx,sy,sz);m.position.set(q.cx+x,G+.05+y+sy/2,q.cz+fz*l);g.add(m)},
+      bk=-q.d/2+.75,hx=q.w/2-.75,S=[];
+    // estantería del fondo (a lo ancho) y de los dos lados (dejando libre la entrada)
+    P(0,0,bk,q.w-2,.04,.9,0x5d6166);[.8,1.6].forEach(y=>P(0,y,bk,q.w-2,.04,.9,0x8a8f95));
+    for(let x=-q.w/2+1.2;x<=q.w/2-1.2;x+=.7)[.04,.84,1.64].forEach(y=>S.push([x,y,bk,0]));
+    [-1,1].forEach(s=>{const l0=bk+1.2,l1=q.d/2-2.4;if(l1<=l0)return;P(s*hx,0,(l0+l1)/2,.9,.04,l1-l0+.6,0x5d6166);[.8,1.6].forEach(y=>P(s*hx,y,(l0+l1)/2,.9,.04,l1-l0+.6,0x8a8f95));
+      for(let l=l0;l<=l1;l+=.7)[.04,.84,1.64].forEach(y=>S.push([s*hx,y,l,1]))});
+    [-1,1].forEach(s=>P(s*(q.w/2-1),0,bk,.06,2.4,.06,0x44484d));
+    S.slice(0,n).forEach((a,i)=>{const c=i%3?0xb8864b:0xa8763d;P(a[0],a[1],a[2],a[3]?.55:.6,.42,a[3]?.6:.55,c);P(a[0],a[1]+.42,a[2],a[3]?.57:.14,.01,a[3]?.14:.57,0xd9c29a)});
+    h.almG=g;scene.add(g)})}
+setInterval(almVer,1000);
