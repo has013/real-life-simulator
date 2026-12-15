@@ -85,7 +85,7 @@ setInterval(cajaFurgoSync,1000);
 if(typeof IDEF!=='undefined')IDEF.cajaFurgo={
   txt:o=>{const c=o.extra.car,n=(c.cj||[]).length,cap=cajaCap(c);
     return cajaGet()?(n>=cap?'🚐 La furgo está llena ('+n+'/'+cap+' cajas)':'E: dejar la caja en la furgo ('+n+'/'+cap+')'):(n?'E: coger una caja de la furgo ('+n+'/'+cap+')':'🚐 Furgo vacía · lleva una caja y pulsa E')},
-  act:o=>{const c=o.extra.car,cap=cajaCap(c);c.cj=c.cj||[];
+  act:o=>{const c=o.extra.car,cap=cajaCap(c);c.cj=c.cj||[];if(typeof maletero==='function')maletero(c.m); // abre las puertas de atrás
     if(cajaGet()){
       if(c.cj.length>=cap){toast('La furgo está llena ('+cap+' cajas)');return}
       c.cj.push(flags.caja);flags.caja=null;cajaSync();sfx.door(true);toast('📦 Caja en la furgo ('+c.cj.length+'/'+cap+')')}
@@ -117,10 +117,10 @@ function almMeter(id){const h=BO(id),c=cajaGet();if(!h||!c)return;const L=almL(h
   L.push(c);flags.caja=null;almOk(id,'📦 Caja guardada en el almacén ('+L.length+'/'+almCap(h)+')')}
 function almSacar(id,i){const h=BO(id),L=h&&almL(h);if(!L||!L[i])return;if(cajaGet()){toast('Ya llevas una caja: déjala antes de coger otra');return}
   flags.caja=L.splice(i,1)[0];almOk(id,'📦 Coges una caja: '+cajaTxt(flags.caja))}
-function almDeFurgo(id){const h=BO(id),f=h&&almFurgo(h);if(!f||!(f.cj||[]).length)return;const L=almL(h);let n=0;
+function almDeFurgo(id){const h=BO(id),f=h&&almFurgo(h);if(!f||!(f.cj||[]).length)return;if(typeof maletero==='function')maletero(f.m);const L=almL(h);let n=0;
   while(f.cj.length&&L.length<almCap(h)){L.push(f.cj.pop());n++}
   almOk(id,n?'📦 '+n+' cajas de la furgo al almacén'+(f.cj.length?' (no caben '+f.cj.length+')':''):'El almacén está lleno')}
-function almAFurgo(id,i){const h=BO(id),f=h&&almFurgo(h),L=h&&almL(h);if(!f||!L||!L[i])return;f.cj=f.cj||[];if(f.cj.length>=cajaCap(f)){toast('La furgo está llena');return}
+function almAFurgo(id,i){const h=BO(id),f=h&&almFurgo(h),L=h&&almL(h);if(!f||!L||!L[i])return;if(typeof maletero==='function')maletero(f.m);f.cj=f.cj||[];if(f.cj.length>=cajaCap(f)){toast('La furgo está llena');return}
   f.cj.push(L.splice(i,1)[0]);almOk(id,'📦 Caja cargada en la furgo ('+f.cj.length+'/'+cajaCap(f)+')')}
 function almUp(id){const h=BO(id),lv=h&&(h.lv||1);if(!h||lv>=5||!(bizDeEmp(h)?empPagar(BIZUP[lv],'Ampliar almacén'):pay(BIZUP[lv])))return;h.lv=lv+1;almOk(id,'📦 Almacén ampliado: caben '+almCap(h)+' cajas')}
 // la ventana L y la cuenta de medianoche saben que el almacén no vende (los antiguos se guardan en bizHtml0 y bizDay0)
