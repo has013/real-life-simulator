@@ -23,12 +23,17 @@ function cajaHtml(donde){
     if(!c)return'<p>📦 <b>Sin caja.</b> Cada compra va a una caja de máx. '+CAJA_MAX+' uds. Solo puedes llevar una.</p>';
     return'<div class="r"><i class="ic">📦</i><span>Llevas una caja: <b>'+c.n+'/'+CAJA_MAX+'</b><br><small>'+cajaTxt(c)+'</small></span><button onclick="cajaDevolver()" style="background:#666">Devolver</button></div>'}
   if(!c)return'';
-  return'<div class="r"><i class="ic">📦</i><span>Llevas una caja: <b>'+c.n+'/'+CAJA_MAX+'</b><br><small>'+cajaTxt(c)+'</small></span><button onclick="cajaVaciar()">Descargar en el almacén</button></div>'}
-// Descargar la caja en el almacén (desde la ventana L de tu negocio)
+  return'<div class="r"><i class="ic">📦</i><span>Llevas una caja: <b>'+c.n+'/'+CAJA_MAX+'</b><br><small>'+cajaTxt(c)+'</small></span><button onclick="cajaVaciar()">Descargar en la tienda</button></div>'}
+// Descargar la caja en tu negocio (desde la ventana L): lo que vende la tienda va a sus estanterías (h.stock, hasta stCap);
+// lo que no cabe, lo que no vende y los ingredientes (i:…, para hornear) van al almacén (wh), como hacen los empleados
 function cajaVaciar(){
   const c=cajaGet();if(!c)return;
-  Object.keys(c.it).forEach(k=>{wh[k]=(wh[k]||0)+c.it[k]});
-  toast('Caja descargada en tu almacén: '+cajaTxt(c));flags.caja=null;cajaSync();
+  const h=cajaH,P=h&&typeof PRODS!=='undefined'&&PRODS[h.ty],cap=P&&typeof stCap==='function'?stCap(h):0;let ti=0,al=0;
+  Object.keys(c.it).forEach(k=>{let u=c.it[k];
+    if(P&&P.some(q=>q[0]===k)){h.stock=h.stock||{};const cabe=Math.max(0,Math.min(u,cap-(h.stock[k]||0)));h.stock[k]=(h.stock[k]||0)+cabe;u-=cabe;ti+=cabe}
+    if(u>0){wh[k]=(wh[k]||0)+u;al+=u}});
+  toast('📦 Caja descargada: '+(ti?ti+' uds a la tienda':'')+(ti&&al?' y ':'')+(al?al+' uds al almacén':''));flags.caja=null;cajaSync();
+  if(typeof saveGame==='function')saveGame();
   if(cajaH)dlg.innerHTML=bizHtml(cajaH)}
 // Devolver la caja a la fábrica: te devuelve lo que pagaste
 function cajaDevolver(){
@@ -37,7 +42,7 @@ function cajaDevolver(){
   if(facW)talk(facW)}
 // Ventanas: se añade la caja arriba de la ventana de la fábrica y de la mercancía del negocio
 const whHtml0=whHtml,bizStock0=bizStock;
-whHtml=function(fk){return cajaHtml('fab')+whHtml0(fk).replace('Se guardan en tu almacén y luego los repones en tu local (L).','Van a tu caja (máx. '+CAJA_MAX+' uds, una caja a la vez). Llévala a tu local (L), descárgala en el almacén y repón.')};
+whHtml=function(fk){return cajaHtml('fab')+whHtml0(fk).replace('Se guardan en tu almacén y luego los repones en tu local (L).','Van a tu caja (máx. '+CAJA_MAX+' uds, una caja a la vez). Llévala a tu local (L) y descárgala: va a las estanterías (lo que no quepa, al almacén).')};
 bizStock=function(h){cajaH=h;return cajaHtml('loc')+bizStock0(h)};
 // Caja 3D en las manos del jugador (se crea y se quita sola; se revisa cada 0,5 s por si refreshLook rehace el modelo)
 function cajaSync(){
