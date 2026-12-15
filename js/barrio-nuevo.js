@@ -2,7 +2,7 @@
    FICHA · barrio-nuevo.js
    Qué hay:          el barrio nuevo al oeste de la ciudad (casco antiguo, paso 1): suelo empedrado, calles curvas con bordillo
                      y línea central, una rotonda con fuente en el centro, farolas y algunos árboles. La zona es DB (mundo-base.js),
-                     donde el suelo es llano; se une a la ciudad por la carretera oeste que cruza la autopista (z = 155).
+                     donde el suelo es llano, pegada al borde oeste de la ciudad y dentro del anillo de la autopista; sus calles llegan a las calles de la ciudad.
    Tócalo si quieres: cambiar por dónde van las calles (CALLES), la rotonda (ROT) o las farolas
    Lo carga ciudad.js (al final). Todo con números fijos: no usa rnd() ni pick() y no crea casas (HOUSES).
    Pendiente: edificios, que salga en el mapa y que los coches del tráfico y las rutas lo usen.
@@ -16,10 +16,10 @@ const FAROLA=22;                              // metros entre farolas
 // calles que salen de la rotonda: [ancho, ángulo de salida (grados, 0 = hacia +x, 90 = hacia +z), control, final]
 // salen en línea recta desde el borde de la rotonda (curva de 4 puntos: la salida siempre es recta hacia fuera)
 const RADIALES=[
- [10,17,[-140,175],[-70,155]],                // acceso: hasta la carretera oeste de la ciudad
+ [10,17,[-120,175],[-10,155]],                // acceso: hasta la calle del borde oeste de la ciudad (z = 155)
  [8,-90,[-215,70],[-250,-2]],                 // norte
  [8,72,[-185,215],[-150,274]],                // sur
- [8,188,[-275,165],[-328,150]],               // oeste
+ [8,188,[-275,165],[-332,155]],               // oeste: sigue por la carretera que cruza la autopista (sale en z = 155)
  [8,-45,[-150,80],[-100,18]],                 // noreste
  [8,128,[-255,215],[-300,274]]];              // suroeste
 // callejones: [ancho, [inicio, control, final]]. Si un extremo queda a menos de 25 m de otra calle, se engancha a ella solo
@@ -32,7 +32,11 @@ const CALLES=[
  [6,[[-232,30],[-190,8],[-140,45]]],          // entre norte y noreste
  [6,[[-110,60],[-80,95],[-95,150]]],          // entre noreste y acceso, por el este
  [6,[[-262,238],[-215,262],[-160,256]]],     // entre suroeste y sur, por el sur
- [6,[[-300,50],[-320,95],[-300,150]]]];       // entre el callejón del norte y el oeste, por el oeste
+ [6,[[-300,50],[-320,95],[-300,150]]],       // entre el callejón del norte y el oeste, por el oeste
+ [6,[[-130,50],[-70,40],[-10,47]]],           // hasta la ciudad (calle z = 47)
+ [6,[[-88,100],[-50,104],[-10,101]]],         // hasta la ciudad (calle z = 101)
+ [6,[[-122,214],[-60,204],[-10,209]]],        // hasta la ciudad (calle z = 209)
+ [6,[[-155,262],[-80,270],[-10,263]]]];       // hasta la ciudad (calle z = 263)
 // árboles sueltos en las manzanas: [x, z, tamaño, tipo]
 const ARB=[[-130,60,1.1,0],[-260,110,1,1],[-120,232,1.15,0],[-292,228,1,2],[-245,22,1.05,1],[-112,98,.95,0],[-300,90,1.1,0],[-215,250,1,1],[-160,40,1,2]];
 // ---------- ayudas ----------
