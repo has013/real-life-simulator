@@ -285,6 +285,15 @@ Una fase por chat. Se hace paso a paso; no se empieza una fase hasta que el usua
 - **Sueldos:** horas × `EMP_HORA`, se apuntan al cambiar de día (si cambias la jornada, ese día cobra la más larga, `e.hm`); sin saldo, el empleado no sale hasta cobrar.
 - **Los demás jugadores los ven** (ver «Ejemplo real: los empleados y furgonetas los ven todos»). Las furgonetas frenan al jugador y a su coche (`choques`), y las puertas de `DOORS` se abren al pasar un empleado (`puertas`). Andan con su propia búsqueda de camino (`camino`, rejilla de 0,4 m sobre `colliders`) y solo abren puertas de tiendas, fábricas y tus locales. Los personajes que anima tu propio código deben crearse con `person(color,{noIdle:1})`; si no, el juego les deja las piernas quietas (lista `IDLERS`). **Pendiente de comprobar en el juego.** Los desplegables (tarea, entra, sale) son propios, con el estilo del móvil: `cabecera`, `opcion` y `panel`; `abierto` recuerda cuál está abierto. Para una tarea nueva, añádela en `tareas`, `tareaTxt` y `paso`.
 
+## Ejemplo real: tarea Mostrador (sin atención no hay ventas)
+
+- **Regla (todo o nada):** cada negocio lleva un `h.atend` (no se guarda en la partida). `bizDay` (`tiendas-negocios.js`, a medianoche) vende lo de siempre solo si `h.atend` es verdadero y lo pone a 0; si no, el local no vende ese día (aviso «nadie atendió el mostrador»). Esto vale para **todos** los negocios, tengan empleados o no: si no hay empleado en el mostrador, el jugador tiene que pasar por la tienda durante el día.
+- **Quién lo pone a 1** (todo en `empleados.js`): (1) un empleado con la tarea **🛒 Mostrador de …** cuando llega al mostrador (fase `mostr`); (2) el jugador, con `mostrador(dt)` (cada 0,5 s, a pie): si está a menos de `MOST_R` (7 m) del interior de la puerta de su local, o dentro de su terreno. Es una aproximación: no se conoce la posición real del mostrador.
+- **Tarea:** `e.task='m:'+clave de tienda` (por ejemplo `'m:l:5'`). `esM(e)` dice si es de mostrador y `tk(e)` da la clave de la tienda. Se añade en `tareas()` y `tareaTxt`, `buscar` manda al empleado al interior de la puerta (`dentro`; en un terreno se queda en la puerta) y la fase `mostr` lo mantiene ahí mientras esté en jornada y cobrado. Al acabar vuelve a la puerta (`sitio`). Es una tarea aparte: un empleado repone **o** atiende, no las dos a la vez.
+- Solo se puede poner en las sucursales con negocio de mercancía (las mismas que `tiendas()`).
+- No toca `server.js` ni la copia que ven los demás jugadores. **Hay que sustituir `empleados.js` y `tiendas-negocios.js` a la vez** (`tiendas-negocios.js` queda en unos 44,9 KB: ya no cabe casi nada más).
+- **Pendiente de comprobar en el juego:** que el empleado llega al mostrador y se queda, que sin nadie el local no vende, que `MOST_R` encaja con el tamaño de los locales y que el aviso sale al dormir.
+
 ## Ejemplo real: las furgos de empleados van por su carril y frenan
 
 - Todo está en `empleados.js`. `r.pts` = ruta por el centro de la calle (la usan también los que van a pie); `r.via` = línea que sigue la furgoneta, siempre por la derecha.
