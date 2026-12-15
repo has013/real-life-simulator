@@ -1,6 +1,6 @@
 /* ===============================================================================================
    FICHA · empleados.js
-   Qué hay:          app «Empleados» del móvil: contratas bots para tu empresa y les pones tarea. Están en el mundo: van andando a la fábrica (en furgoneta si la empresa tiene una libre; la furgoneta va por su carril derecho y frena ante coches y personas), cargan cajas y reponen tus sucursales. Van de uniforme: ropa y gorra blancas y el nombre de la empresa en la camiseta. Los demás jugadores ven a tus empleados y furgonetas (van dentro del mensaje «state» de multijugador.js: empMine / empRemote).
+   Qué hay:          app «Empleados» del móvil: contratas bots para tu empresa y les pones tarea. Están en el mundo: van andando a la fábrica (en furgoneta si la empresa tiene una libre; la furgoneta va por su carril derecho y frena ante coches y personas), cargan cajas y reponen tus sucursales. Van de uniforme: ropa y gorra blancas y el nombre de la empresa en la camiseta. Usan tus Furgos de transporte y Camiones de empresa. Lo que ven los demás jugadores está en empleados-ver.js.
    Tócalo si quieres: cambiar sueldos, precios, carga a pie o en furgoneta, cómo conducen, cuándo salen, la jornada o sus tareas
    Lo carga movil-apps.js (no está en la lista de <script> de index.html).
    =============================================================================================== */
@@ -18,6 +18,7 @@ const EMP_PASO=2.2;                              // metros que avanza en un cicl
 const EMP_FURGO=0xf4f4f4,EMP_LETRA='#1f4e9c';  // color de todas las furgonetas y del nombre de la empresa
 const EMP_BLANCO=0xf4f4f4,EMP_ZAPA=0xdcdcdc;      // uniforme: camiseta, pantalón y gorra blancos (y zapatillas casi blancas)
 const NOMBRES=['Lucía','Marcos','Nerea','Iván','Sara','Hugo','Carla','Diego','Elena','Pablo'];
+const EMP_VEH=['transporte','camion']; // vehículos de la empresa: Furgo de transporte y Camión de empresa (sus cajas: CAJ_FURGO de cajas.js)
 const RT={}; // lo que no se guarda (muñeco, furgoneta, viaje), por id de empleado
 let empMsg='';const PAUSA={}; // segundos de espera tras un viaje en el que no llegó para comprar nada
 const esc=s=>sucEsc(s);
@@ -89,27 +90,32 @@ function rotulo(txt,fondo,letra){const k=txt+fondo+letra;if(TEX[k])return TEX[k]
  if(fondo){g.fillStyle=fondo;g.fillRect(0,0,512,128)}g.fillStyle=letra;g.textAlign='center';g.textBaseline='middle';
  let f=76;do{g.font='bold '+f+'px sans-serif';f-=4}while(g.measureText(txt).width>490&&f>20);g.fillText(txt,256,66);return TEX[k]=new THREE.CanvasTexture(c)}
 function pieza(g,w,h,d,col,x,y,z){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat(col));m.position.set(x,y,z);g.add(m);return m}
-// los tres letreros (lados y detrás) del modelo T ('transporte' o 'van')
-function letreros(T,nombre){const L=new THREE.Group(),q=CARY[T],x=SPEC[T].w/2*q.cwf+.012,zr=q.ct[0][0]-.012,m=new THREE.MeshBasicMaterial({map:rotulo(nombre,'',EMP_LETRA),transparent:true}),
-  R=T==='transporte'?[[x,-1.2,Math.PI/2,3,.75,1.6],[-x,-1.2,-Math.PI/2,3,.75,1.6],[0,zr,Math.PI,1.7,.45,1.55]]:[[x,-1.05,Math.PI/2,2.4,.5,1.46],[-x,-1.05,-Math.PI/2,2.4,.5,1.46],[0,zr,Math.PI,1.5,.38,1.38]]; // [x, z, giro, ancho, alto, y] de cada letrero
+// los tres letreros (lados y detrás) del modelo T ('camion', 'transporte' o 'van')
+function letreros(T,nombre){const L=new THREE.Group(),q=CARY[T]||{cwf:1,ct:[[0]]},x=SPEC[T].w/2*q.cwf+.012,zr=q.ct[0][0]-.012,m=new THREE.MeshBasicMaterial({map:rotulo(nombre,'',EMP_LETRA),transparent:true}),
+  R=T==='camion'?[[1.265,-1.05,Math.PI/2,5,1.1,2.6],[-1.265,-1.05,-Math.PI/2,5,1.1,2.6],[0,-4.56,Math.PI,1.9,.48,3.15]] // camión: en la caja (carMeshTruck)
+  :T==='transporte'?[[x,-1.2,Math.PI/2,3,.75,1.6],[-x,-1.2,-Math.PI/2,3,.75,1.6],[0,zr,Math.PI,1.7,.45,1.55]]:[[x,-1.05,Math.PI/2,2.4,.5,1.46],[-x,-1.05,-Math.PI/2,2.4,.5,1.46],[0,zr,Math.PI,1.5,.38,1.38]]; // [x, z, giro, ancho, alto, y] de cada letrero
  R.forEach(a=>{const p=new THREE.Mesh(new THREE.PlaneGeometry(a[3],a[4]),m);p.position.set(a[0],a[5],a[1]);p.rotation.y=a[2];L.add(p)});
  return L}
 // las Furgos de transporte que has comprado son de la empresa
-const misFurgos=()=>cars.filter(c=>c.owned&&c.t==='transporte').concat(enUso());
+const misFurgos=()=>cars.filter(c=>c.owned&&EMP_VEH.includes(c.t)).concat(enUso());
+const med=r=>(r.c&&SPEC[r.c.t])||{w:2,l:5.4}; // ancho y largo del vehículo que lleva
+const nomV=c=>c&&c.t==='camion'?'camión':'furgo';
 // mientras un empleado la usa, tu furgo sale de «cars» (no la puedes conducir) y es su furgoneta (r.c, r.v)
 const enUso=()=>Object.values(RT).filter(r=>r.c).map(r=>r.c);
 window.empCoches=enUso; // guardado-sonido-movil.js las guarda junto al resto de tus coches
-const furgoLibre=h=>cars.filter(c=>c.owned&&c.t==='transporte'&&c!==inCar&&hueco(c)>0).sort((a,b)=>Math.hypot(a.x-h.x,a.z-h.z)-Math.hypot(b.x-h.x,b.z-h.z))[0];
+const furgoLibre=h=>cars.filter(c=>c.owned&&EMP_VEH.includes(c.t)&&c!==inCar&&hueco(c)>0).sort((a,b)=>hueco(b)-hueco(a)||Math.hypot(a.x-h.x,a.z-h.z)-Math.hypot(b.x-h.x,b.z-h.z))[0]; // el que tenga más sitio; si empatan, el más cercano
 function tomar(r,c){cars.splice(cars.indexOf(c),1);c.v=0;const b=c.m.userData.beams;if(b)b.visible=false;r.c=c;r.v=c.m;r.vx=c.x;r.vz=c.z;r.vy=c.y||0;r.vh=c.h}
 function soltar(r){if(!r.c)return;cars.push(r.c);r.c=r.v=null}
-function rotularMias(E){if(typeof CARY==='undefined'||!CARY.transporte)return;
- misFurgos().forEach(c=>{if(c.empRot&&c.empRot.parent===c.m&&c.empNom===E.n)return;
+function rotularMias(E){if(typeof CARY==='undefined')return;
+ misFurgos().forEach(c=>{if(c.empRot&&c.empRot.parent===c.m&&c.empNom===E.n)return;if(c.t!=='camion'&&!CARY[c.t])return;
   if(c.empRot&&c.empRot.parent)c.empRot.parent.remove(c.empRot);
-  c.empRot=letreros('transporte',E.n);c.empNom=E.n;c.m.add(c.empRot)})}
-function furgo(nombre){
+  c.empRot=letreros(c.t,E.n);c.empNom=E.n;c.m.add(c.empRot)})}
+// modelo para los demás jugadores: tipo 1 = camión, 0 = furgo; col = color del vehículo
+function modelo(tipo,nombre,col){if(tipo===1&&typeof carMeshTruck==='function'&&SPEC.camion){const g=carMeshTruck(col);g.add(letreros('camion',nombre));return g}return furgo(nombre,col)}
+function furgo(nombre,col){
  const T=typeof carMeshY==='function'&&typeof CARY!=='undefined'?(CARY.transporte&&SPEC.transporte?'transporte':(CARY.van&&SPEC.van?'van':null)):null;
  if(T){ // la Furgo de transporte del concesionario (si coches.js es antiguo, la Califurnia): blanca y cerrada (sin cristales detrás)
-  const g=carMeshY(T,EMP_FURGO,{ex:['closed']});g.add(letreros(T,nombre));
+  const g=carMeshY(T,col===undefined?EMP_FURGO:col,{ex:['closed']});g.add(letreros(T,nombre));
   return g}
  const g=new THREE.Group(); // (modelo de reserva, por si coches.js no estuviera)
  pieza(g,2,1.75,3.3,EMP_FURGO,0,1.42,-.75);            // caja cerrada, sin ventanas
@@ -192,7 +198,7 @@ function carril(R,m){const L=trocear(curvar(centrar(R))),n=L.length;if(n<2)retur
   else{const q=autovia(x,z,tx,tz);if(q){x=q.x;z=q.z;off=q.off}}
   return[x-tz*off,z+tx*off]})}
 // pone la furgoneta a seguir el carril de la ruta R; si ya está en la calle (d = [x,z]), sale desde donde está
-function trazar(r,R,d){const m=3+r.i*7;let L=carril(R,m);
+function trazar(r,R,d){const m=3+r.i*(med(r).l+1.6);let L=carril(R,m);
  if(d){let s=0,i=0;while(i<L.length-2&&s<10){s+=Math.hypot(L[i+1][0]-L[i][0],L[i+1][1]-L[i][1]);i++}L=[d].concat(L.slice(i))}
  r.via=L;r.len=largo(L);r.s=0;r.s1=Math.max(r.len/2,r.len-m);r.sp=0;r.esp=0;r.salta=0;r.des=0}
 // media vuelta: el camino de regreso, por el otro lado de la calle
@@ -210,8 +216,8 @@ function camino(x0,z0,x1,z1,y){const C=.5,R=.25,libres=new Set(),limite=performa
  for(const M of[10,30]){const ax=Math.min(x0,x1)-M,az=Math.min(z0,z1)-M,W=Math.ceil((Math.abs(x1-x0)+2*M)/C),H=Math.ceil((Math.abs(z1-z0)+2*M)/C),n=W*H;if(n>90000)break;
   const tapa=new Uint8Array(n),marca=(a,b,c,d,f)=>{for(let j=Math.max(0,Math.ceil((b-az)/C-.5));j<=Math.min(H-1,Math.floor((d-az)/C-.5));j++)for(let i=Math.max(0,Math.ceil((a-ax)/C-.5));i<=Math.min(W-1,Math.floor((c-ax)/C-.5));i++)if(!f||f(ax+(i+.5)*C,az+(j+.5)*C))tapa[j*W+i]=1};
   let nc=0;for(const o of colliders){if((++nc&255)===0&&performance.now()>limite)return[{x:x1,z:z1}];if(o.on&&!o.car&&!libres.has(o)&&(o.y0||0)<y+1.5&&o.y1>y+.35)marca(o.x0-R,o.z0-R,o.x1+R,o.z1+R)}
-  Object.values(RT).forEach(r=>{if(!r.v||!r.v.visible||r.vx===undefined)return;const si=Math.sin(r.v.rotation.y),co=Math.cos(r.v.rotation.y);
-   marca(r.vx-3.3,r.vz-3.3,r.vx+3.3,r.vz+3.3,(x,z)=>Math.abs((x-r.vx)*co-(z-r.vz)*si)<1.25&&Math.abs((x-r.vx)*si+(z-r.vz)*co)<2.95)});
+  Object.values(RT).forEach(r=>{if(!r.v||!r.v.visible||r.vx===undefined)return;const si=Math.sin(r.v.rotation.y),co=Math.cos(r.v.rotation.y),s=med(r),hw=s.w/2+.25,hl=s.l/2+.25,b=hl+.4;
+   marca(r.vx-b,r.vz-b,r.vx+b,r.vz+b,(x,z)=>Math.abs((x-r.vx)*co-(z-r.vz)*si)<hw&&Math.abs((x-r.vx)*si+(z-r.vz)*co)<hl)});
   const cel=(x,z)=>Math.max(0,Math.min(H-1,Math.floor((z-az)/C)))*W+Math.max(0,Math.min(W-1,Math.floor((x-ax)/C))),px=k=>ax+(k%W+.5)*C,pz=k=>az+((k/W|0)+.5)*C;
   const libre=k=>!tapa[k]||(px(k)-x0)**2+(pz(k)-z0)**2<.49,ini=cel(x0,z0),fin=cel(x1,z1),coste=new Float32Array(n).fill(1e9),de=new Int32Array(n).fill(-1),falta=k=>Math.hypot(px(k)-x1,pz(k)-z1);
   const Q=[[0,ini]],meter=(f,k)=>{let i=Q.push([f,k])-1;while(i){const p=(i-1)>>1;if(Q[p][0]<=f)break;Q[i]=Q[p];i=p}Q[i]=[f,k]},
@@ -238,10 +244,10 @@ function andar(r,dt){let q=r.cam[0];
  if(d<=v){poner(r,q.x,q.z);r.cam.shift()}else{r.ph+=v*Math.PI*2/EMP_PASO;poner(r,r.x+dx/d*v,r.z+dz/d*v,Math.atan2(dx,dz));r.mov=1;animPerson(r.p,r.ph,1,dt)}
  return false}
 // lo primero que hay en el camino de la furgoneta: {g: metros libres delante del morro, p: es una persona} o null
-function estorbo(r){const S=[];for(let d=0;d<=32&&r.s+d<=r.s1+3;d+=1.5){const q=enRuta(r.via,r.s+d),l=r.salta>0?4.5:r.des||0;S.push([q.x+Math.cos(q.h)*l,q.z-Math.sin(q.h)*l,d])}
+function estorbo(r){const S=[],ml=med(r).l/2;for(let d=0;d<=32&&r.s+d<=r.s1+3;d+=1.5){const q=enRuta(r.via,r.s+d),l=r.salta>0?4.5:r.des||0;S.push([q.x+Math.cos(q.h)*l,q.z-Math.sin(q.h)*l,d])}
  const fx=Math.sin(r.vh),fz=Math.cos(r.vh);let mejor=null;
  const ver1=(x,z,y,rad,p)=>{const dx=x-r.vx,dz=z-r.vz;if(dx>36||dx<-36||dz>36||dz<-36||Math.abs((y||0)-r.vy)>2||dx*fx+dz*fz<.5)return;
-  const q=S.find(a=>Math.hypot(a[0]-x,a[1]-z)<rad+1.05);if(q&&(!mejor||q[2]-2.7<mejor.g))mejor={g:q[2]-2.7,p}};
+  const q=S.find(a=>Math.hypot(a[0]-x,a[1]-z)<rad+1.05);if(q&&(!mejor||q[2]-ml<mejor.g))mejor={g:q[2]-ml,p}};
  const coche=(x,z,y,h,w,l)=>{const rad=w/2,m=Math.max(0,l/2-rad);[-m,-m/2,0,m/2,m].forEach(f=>ver1(x+Math.sin(h)*f,z+Math.cos(h)*f,y,rad,false))};
  if(!inCar&&!pax)ver1(pl.x,pl.z,py,.8,true);
  Object.values(RT).forEach(o=>{if(o!==r&&o.p.visible)ver1(o.x,o.z,o.y,.8,true)});
@@ -249,7 +255,7 @@ function estorbo(r){const S=[];for(let d=0;d<=32&&r.s+d<=r.s1+3;d+=1.5){const q=
  if(r.salta>0)return mejor; // adelantando: solo frena por las personas
  cars.forEach(c=>coche(c.x,c.z,c.y,c.h,c.spec.w,c.spec.l));
  BUSES.forEach(b=>coche(b.x,b.z,0,b.h,2.6,10.6));
- Object.values(RT).forEach(o=>{if(o!==r&&o.v&&o.v.visible&&o.vx!==undefined)coche(o.vx,o.vz,o.vy,o.v.rotation.y,2,5.4)});
+ Object.values(RT).forEach(o=>{if(o!==r&&o.v&&o.v.visible&&o.vx!==undefined)coche(o.vx,o.vz,o.vy,o.v.rotation.y,med(o).w,med(o).l)});
  return mejor}
 // al volante: avanza por su carril frenando ante lo que tenga delante (sin carretera, espera un rato); true al llegar
 function conducir(r,dt){if(!r.via){r.t-=dt;return r.t<=0}
@@ -269,12 +275,12 @@ function puertas(){const R=Object.values(RT).filter(r=>r.p.visible),cerca=(d,m)=
  DOORS.forEach(d=>{if(d.x!==undefined&&!d.open&&suya(d)&&cerca(d,2.4)){d.open=true;if(d.col)d.col.on=false;if(d.col2)d.col2.on=false;ABRIERTAS.add(d)}});
  ABRIERTAS.forEach(d=>{if(!cerca(d,3)){d.open=false;if(d.col)d.col.on=true;if(d.col2)d.col2.on=true;ABRIERTAS.delete(d)}})}
 // ---------- las furgonetas no se atraviesan (ni a pie ni conduciendo) ----------
-function sacar(o,v,h,m){const s=Math.sin(h),c=Math.cos(h),dx=o.x-v.x,dz=o.z-v.z;let lx=dx*c-dz*s,lz=dx*s+dz*c;const W=1.05+m,L=2.75+m;
+function sacar(o,v,h,m,hw,hl){const s=Math.sin(h),c=Math.cos(h),dx=o.x-v.x,dz=o.z-v.z;let lx=dx*c-dz*s,lz=dx*s+dz*c;const W=hw+m,L=hl+m;
  if(Math.abs(lx)>=W||Math.abs(lz)>=L)return;
  if(W-Math.abs(lx)<L-Math.abs(lz))lx=lx<0?-W:W;else lz=lz<0?-L:L;
  o.x=v.x+lx*c+lz*s;o.z=v.z-lx*s+lz*c}
-function choques(){if(pax)return;Object.values(RT).forEach(r=>{if(!r.v||!r.v.visible||r.vx===undefined)return;const v={x:r.vx,z:r.vz},h=r.v.rotation.y;
- if(inCar)sacar(inCar,v,h,1.1);else if(Math.abs(py-r.vy)<2)sacar(pl,v,h,.45)})}
+function choques(){if(pax)return;Object.values(RT).forEach(r=>{if(!r.v||!r.v.visible||r.vx===undefined)return;const v={x:r.vx,z:r.vz},h=r.v.rotation.y,s=med(r),hw=s.w/2+.05,hl=s.l/2+.05;
+ if(inCar)sacar(inCar,v,h,1.1,hw,hl);else if(Math.abs(py-r.vy)<2)sacar(pl,v,h,.45,hw,hl)})}
 // ---------- furgonetas libres y viaje a pie ----------
 // la ruta por carretera, desplazada hacia el lado derecho según se avanza
 function acera(P){const N=[];for(let i=0;i<P.length-1;i++){const dx=P[i+1][0]-P[i][0],dz=P[i+1][1]-P[i][1],l=Math.hypot(dx,dz)||1;N.push([-dz/l,dx/l])}
@@ -302,10 +308,10 @@ function buscar(E,e,r){
  const h=deClave(t.k);e.dest=t.k;
  const c=furgoLibre(r),P=c&&(ruta(c,fabPos(k))||ruta(h,fabPos(k))||[[fabPos(k).x,fabPos(k).z]]); // tu furgo, esté donde esté: si no hay carretera a su lado, va recta hasta la de la tienda
  if(P){e.furgo=1;r.pie=false;r.home=h;tomar(r,c);r.fk=k;r.pts=P;trazar(r,P,[c.x,c.z]);
-  r.cam=[puerta(r)];r.fase='subir';e.st='Va a por tu furgo';return}
+  r.cam=[puerta(r)];r.fase='subir';e.st='Va a por tu '+nomV(c);return}
  delete e.furgo;
  preparar(r,r.home,k);r.pie=!!r.pts; // sale andando desde donde está
- if(r.pie){irAPie(r);r.fase='entra';e.st='Va andando: '+(misFurgos().length?'tu furgo está ocupada o la conduces tú':'no encuentra ninguna Furgo de transporte tuya')}
+ if(r.pie){irAPie(r);r.fase='entra';e.st='Va andando: '+(misFurgos().length?'tus furgos y camiones están ocupados, llenos o los conduces tú':'no tienes ninguna furgo ni camión de empresa')}
  else{r.pts=r.via=null;if(r.home.k!==h.k)ponerCasa(r,h);r.cam=[];r.fase='subir';e.st='Sale hacia la fábrica'}}
 function paso(E,e,dt){let r=RT[e.id];
  if(!r){const h=e.carga?deClave(e.dest):casa(E,e);
@@ -350,37 +356,8 @@ function paso(E,e,dt){let r=RT[e.id];
 function sueldos(E){const antes=E.hora;E.hora=tod;
  if(antes!==undefined&&tod<antes-6)E.emp.forEach(e=>{e.debe=(e.debe||0)+Math.max(e.hm||0,horas(e))*EMP_HORA;delete e.hm});
  E.emp.forEach(e=>{if(e.debe&&E.cta>=e.debe){mov(E,'Sueldo de '+e.n,-e.debe);e.debe=0;saveGame()}})}
-// ---------- que los demás jugadores los vean ----------
-// Lo que envío: solo lo que está en el mundo (quien descansa dentro del local o va al volante no sale). multijugador.js lo mete en cada mensaje "state".
-// Formato: {n:empresa, l:[[id,nombre,x,y,z,giro,anda,caja]], v:[[id,x,y,z,giro]]} (l = empleados a pie, v = furgonetas)
-const r1=x=>Math.round(x*10)/10,r2=x=>Math.round(x*100)/100;
-window.empMine=function(){const E=started&&emp();if(!E||!E.emp.length)return null;const l=[],v=[];
- E.emp.forEach(e=>{const r=RT[e.id];if(!r)return;
-  if(r.p.visible)l.push([e.id,e.n,r1(r.x),r1(r.y||0),r1(r.z),r2(r.p.rotation.y),r.mov?1:0,r.p.userData.caja.visible?1:0]);
-  if(r.v&&r.v.visible)v.push([e.id,r1(r.v.position.x),r1(r.v.position.y),r1(r.v.position.z),r2(r.v.rotation.y)])});
- return l.length||v.length?{n:E.n,l,v}:null};
-// Lo que recibo: muñecos y furgonetas de otros jugadores (solo para mirar: sin E, sin choques). Clave: «p:jugador:empleado» o «v:jugador:empleado»
-const REM=new Map(),num=x=>Number(x)||0;
-function remQuita(k){const o=REM.get(k);if(!o)return;MP.remoteRoot.remove(o.g);mpDispose(o.g);REM.delete(k)}
-window.empRemoteClear=pid=>{for(const k of [...REM.keys()])if(k.split(':')[1]===pid)remQuita(k)};
-window.empRemote=function(pid,d){const vistos=new Set(),emp=d&&typeof d==='object'&&typeof d.n==='string'?d:null;
- if(emp){
-  const pon=(k,huella,crea,x,y,z,h,extra)=>{vistos.add(k);let o=REM.get(k);
-   if(o&&o.huella!==huella){remQuita(k);o=null}
-   if(!o){const g=crea();g.position.set(x,y,z);g.rotation.y=h;MP.remoteRoot.add(g);o=REM.set(k,{g,huella,ph:0}).get(k)}
-   o.tx=x;o.ty=y;o.tz=z;o.th=h;o.w=0;o.c=0;if(extra)extra(o)};
-  (Array.isArray(emp.l)?emp.l.slice(0,5):[]).forEach(a=>{if(!Array.isArray(a))return;const id=Math.floor(num(a[0])),n=String(a[1]||'').slice(0,14);
-   pon('p:'+pid+':'+id,n+'|'+emp.n,()=>muneco({id,n},emp.n),num(a[2]),num(a[3]),num(a[4]),num(a[5]),o=>{o.w=a[6]?1:0;o.g.userData.caja.visible=!!a[7]})});
-  (Array.isArray(emp.v)?emp.v.slice(0,5):[]).forEach(a=>{if(!Array.isArray(a))return;const id=Math.floor(num(a[0]));
-   pon('v:'+pid+':'+id,emp.n,()=>furgo(emp.n),num(a[1]),num(a[2]),num(a[3]),num(a[4]))})}
- for(const k of [...REM.keys()]){const q=k.split(':');if(q[1]===pid&&!vistos.has(k))remQuita(k)}};
-// cada fotograma: los acerca poco a poco a la última posición recibida y anima las piernas de los que andan
-function remotos(dt){if(!REM.size)return;const k=1-Math.exp(-dt*9);
- REM.forEach(o=>{const g=o.g,dx=o.tx-g.position.x,dz=o.tz-g.position.z;
-  if(Math.hypot(dx,dz)>10){g.position.set(o.tx,o.ty,o.tz);g.rotation.y=o.th}
-  else{g.position.x+=dx*k;g.position.z+=dz*k;g.position.y+=(o.ty-g.position.y)*k;
-   const da=((o.th-g.rotation.y+Math.PI)%(Math.PI*2)+Math.PI*2)%(Math.PI*2)-Math.PI;g.rotation.y+=da*k}
-  if(g.userData.caja){if(o.w)o.ph+=EMP_PIE*dt*Math.PI*2/EMP_PASO;animPerson(g,o.ph,o.w,dt)}})}
+// ---------- que los demás jugadores los vean: está en empleados-ver.js (lo carga este fichero al final) ----------
+window.EMPX={RT,emp,muneco,modelo,EMP_PIE,EMP_PASO};
 // el jugador también atiende: si está dentro de una de sus tiendas (a menos de MOST_R m del interior de la puerta; en un terreno, dentro del terreno), cuenta como atendida
 const MOST_R=7;let mostT=0;
 function mostrador(dt){mostT-=dt;if(mostT>0||inCar||pax)return;mostT=.5;
@@ -388,7 +365,6 @@ function mostrador(dt){mostT-=dt;if(mostT>0||inCar||pax)return;mostT=.5;
  TERRENOS.forEach(q=>{if(q.owned&&q.biz&&q.biz.ty&&Math.hypot(pl.x-q.x,pl.z-q.z)<q.d/2)q.biz.atend=1})}
 let ult=0;
 function bucle(now){const dt=ult?Math.min(.05,(now-ult)/1000):0;ult=now;CAMF++;
- remotos(dt);
  if(started){mostrador(dt);const E=emp();if(E){rotularMias(E);sueldos(E);E.emp.forEach(e=>paso(E,e,dt));puertas();choques()}}
  requestAnimationFrame(bucle)}
 requestAnimationFrame(bucle);
@@ -429,7 +405,7 @@ function despedir(id){const E=emp(),e=E&&E.emp.find(q=>q.id===id);if(!e)return;
 const box=h=>'<div style="background:#ffffff1f;border-radius:12px;padding:12px;margin-bottom:9px;text-align:center">'+h+'</div>';
 function render(){const b=document.getElementById('phAppBody'),E=emp();
  if(!E){b.innerHTML=box('👷 Primero crea tu empresa en la app <b>Gestoría</b>.');return}
- let h=box('<small>Cuenta de la empresa</small><div style="font:700 26px system-ui">€'+E.cta+'</div><small>Sueldo: €'+EMP_HORA+' por hora de jornada'+(misFurgos().length?'<br>Furgonetas: '+misFurgos().length+' (cargan cajas de '+CMAX()+' uds)':'<br>Sin furgonetas: van andando ('+EMP_CARGA+' uds por viaje)')+'</small>');
+ let h=box('<small>Cuenta de la empresa</small><div style="font:700 26px system-ui">€'+E.cta+'</div><small>Sueldo: €'+EMP_HORA+' por hora de jornada'+(misFurgos().length?'<br>Furgos y camiones: '+misFurgos().length+' (cargan cajas de '+CMAX()+' uds)':'<br>Sin furgonetas: van andando ('+EMP_CARGA+' uds por viaje)')+'</small>');
  if(empMsg)h+='<div style="margin-bottom:9px;font-weight:700;text-align:center">'+empMsg+'</div>';
  if(!tiendas().length)h+=box('Aún no tienes tiendas que reponer.<br><small>Convierte un local o terreno en sucursal y monta un negocio.</small>');
  E.emp.forEach(e=>{h+=phFold('e'+e.id,'👷 '+esc(e.n),box('<small>'+esc(e.st||'Descansando')+(e.debe?' · se le deben €'+e.debe:'')+'</small>')
@@ -443,4 +419,5 @@ function render(){const b=document.getElementById('phAppBody'),E=emp();
  on('[data-fire]',x=>despedir(+x.dataset.fire))}
 const key=()=>{const E=emp();return E?[nomVer,E.cta,misFurgos().length,tiendas().length,E.emp.map(e=>e.id+e.task+e.st+(e.debe||0)+'-'+ini(e)+'-'+fin(e)).join()].join('|'):'n'};
 phoneAdd({k:'emp',n:'Empleados',e:'👷',c:'#2e8b57',render,key,open:()=>{empMsg='';abierto=''}});
+{const sc=document.createElement('script');sc.src='js/empleados-ver.js';document.head.appendChild(sc)} // lo que ven los demás jugadores
 })();
