@@ -1,6 +1,6 @@
 /* ===============================================================================================
    FICHA · empleados.js
-   Qué hay:          app «Empleados» del móvil: contratas bots para tu empresa y les pones tarea. Están en el mundo: van andando a la fábrica (en furgoneta si la empresa tiene una libre; la furgoneta va por su carril derecho y frena ante coches y personas), cargan cajas y reponen tus sucursales. Van de uniforme: ropa y gorra blancas y el nombre de la empresa en la camiseta. Usan tus Furgos de transporte y Camiones de empresa. Lo que ven los demás jugadores está en empleados-ver.js.
+   Qué hay:          app «Empleados» del móvil: contratas bots para tu empresa y les pones tarea. Están en el mundo: van andando a la fábrica (en furgoneta si la empresa tiene una libre; la furgoneta va por su carril derecho y frena ante coches y personas), cargan cajas y reponen tus sucursales. Usan tus Furgos de transporte y Camiones de empresa. Lo que ven los demás jugadores está en empleados-ver.js.
    Tócalo si quieres: cambiar sueldos, precios, carga a pie o en furgoneta, cómo conducen, cuándo salen, la jornada o sus tareas
    Lo carga movil-apps.js (no está en la lista de <script> de index.html).
    =============================================================================================== */
@@ -307,6 +307,7 @@ function paso(E,e,dt){let r=RT[e.id];
   else{delete e.dest;delete e.furgo;if(!h)return void(e.st='Sin sitio donde esperar (monta una sede o una sucursal)');r=crear(E,e,h)}}
  r.mov=0; // lo pone a 1 «andar» si se mueve (se envía a los demás jugadores)
  if(r.p.visible){r.it.x=r.x;r.it.y=r.y+.8;r.it.z=r.z}
+ if(r.v&&window.maletero&&/^(carga|recoge|saca|mete1)$/.test(r.fase))maletero(r.v,2); // cargando o descargando: puertas de atrás abiertas
  switch(r.fase){
   case'libre':{andar(r,dt);const h=casa(E,e,r.home.k);if(!h)return quitar(e.id);if(h.k!==r.home.k)ponerCasa(r,h);
    if(PAUSA[e.id]>0){PAUSA[e.id]-=dt;return}buscar(E,e,r);return}
@@ -323,10 +324,10 @@ function paso(E,e,dt){let r=RT[e.id];
    if(c&&r.c&&e.cj){r.cam=ida.concat(trasera(r));r.fase='carga';e.st='Carga cajas en la furgo (0/'+e.cj.length+')';return} // con furgo: caja a caja hasta la parte de atrás
    r.cam=r.pts?ida.concat(puerta(r)):ida;r.fase='sale';caja(r,!!c);e.st=c?(e.furgo?'Lleva la mercancía a la furgoneta':'Sale con la mercancía'):'No pudo comprar';return}
   case'sale':if(andar(r,dt)){if(r.c){preparar(r,r.home,r.fk);volver(r)}ver(r,false);caja(r,false);r.t=EMP_SINRUTA*(e.furgo?1:2);r.fase='vuelta';e.st=e.carga?'Vuelve con la mercancía':'Vuelve de vacío'}return;
-  case'carga':if(andar(r,dt)){if(window.maletero)maletero(r.v);e.cjv=(e.cjv||0)+1;caja(r,false);sfx.door(true);e.st='Carga cajas en la furgo ('+e.cjv+'/'+e.cj.length+')';
+  case'carga':if(andar(r,dt)){e.cjv=(e.cjv||0)+1;caja(r,false);sfx.door(true);e.st='Carga cajas en la furgo ('+e.cjv+'/'+e.cj.length+')';
    if(e.cjv<e.cj.length){r.cam=caminoFab(r.fk);r.t=0;r.fase='recoge'}else{r.cam=[puerta(r)];r.fase='sale';e.st='Sube a la furgo con '+e.cj.length+' cajas';saveGame()}}return;
   case'recoge':if(r.t>0){r.t-=dt;if(r.t<=0){caja(r,true);r.cam=caminoFab(r.fk).slice(0,-1).reverse().concat(trasera(r));r.fase='carga'}}else if(andar(r,dt)){r.t=1;e.st='Coge otra caja ('+e.cjv+'/'+e.cj.length+' en la furgo)'}return;
-  case'saca':if(andar(r,dt)){const b=e.cj&&e.cj[e.cjv-1];if(!b){r.fase='fin';return}if(window.maletero)maletero(r.v);caja(r,true);sfx.door(true);const h=r.home;r.cam=[{x:h.x,z:h.z}].concat(h.dentro?[h.dentro]:[]);r.fase='mete1';e.st='Mete una caja en '+(e.alm?'el almacén':'la tienda')+' ('+e.cjv+' en la furgo)'}return;
+  case'saca':if(andar(r,dt)){const b=e.cj&&e.cj[e.cjv-1];if(!b){r.fase='fin';return}caja(r,true);sfx.door(true);const h=r.home;r.cam=[{x:h.x,z:h.z}].concat(h.dentro?[h.dentro]:[]);r.fase='mete1';e.st='Mete una caja en '+(e.alm?'el almacén':'la tienda')+' ('+e.cjv+' en la furgo)'}return;
   case'mete1':if(andar(r,dt)){const b=e.cj[e.cjv-1];if(e.alm)aAlm(e,[b]);else sacaCaja(e,b);e.cj.splice(e.cjv-1,1);e.cjv--;caja(r,false);saveGame();
    if(e.cjv>0){r.cam=[{x:r.home.x,z:r.home.z},trasera(r)];r.fase='saca';e.st='Va a por otra caja ('+e.cjv+' en la furgo)'}else r.fase='fin'}return;
   case'fin':{const a=e.alm;soltar(r);descargar(e);saveGame();r.cam=[{x:r.home.x,z:r.home.z}];r.fase='sitio';e.st=a?'Almacén repuesto':'Tienda repuesta';return} // la furgo se queda aparcada junto a la tienda
@@ -344,7 +345,7 @@ function paso(E,e,dt){let r=RT[e.id];
 function sueldos(E){const antes=E.hora;E.hora=tod;
  if(antes!==undefined&&tod<antes-6)E.emp.forEach(e=>{e.debe=(e.debe||0)+Math.max(e.hm||0,horas(e))*EMP_HORA;delete e.hm});
  E.emp.forEach(e=>{if(e.debe&&E.cta>=e.debe){mov(E,'Sueldo de '+e.n,-e.debe);e.debe=0;saveGame()}})}
-// ---------- que los demás jugadores los vean: está en empleados-ver.js (lo carga este fichero al final) ----------
+// ---------- lo que ven los demás jugadores: empleados-ver.js ----------
 window.EMPX={RT,emp,muneco,modelo,EMP_PIE,EMP_PASO};
 // el jugador también atiende: si está dentro de una de sus tiendas (a menos de MOST_R m del interior de la puerta; en un terreno, dentro del terreno), cuenta como atendida
 const MOST_R=7;let mostT=0;
