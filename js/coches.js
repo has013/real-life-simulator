@@ -47,7 +47,10 @@ const CARX={
   P:{wr:.34,yb:.3,bh:.66,bn:4.2,cab:.85,cl:.78,cz:-.06,cn:3.6,cw:.9,ex:['mpv','rails']}},
  // ---- Furgonetas de empresa (furgón cerrado; su forma está en CARY.transporte; la usan también los empleados, ver empleados.js) ----
  transporte:{nm:'Furgo de transporte',l:5.4,w:2,h:1.25,max:27,acc:6.5,tank:80,k:.005,upm:1.4,ic:'🚐',pr:22000,col:0xf4f4f4,
-  P:{wr:.36,yb:.3,bh:.8,bn:4.4,cab:.9,cl:.7,cz:.1,cn:3.6,cw:.95,ex:[]}}
+  P:{wr:.36,yb:.3,bh:.8,bn:4.4,cab:.9,cl:.7,cz:.1,cn:3.6,cw:.95,ex:[]}},
+ // Camión de empresa: el mismo modelo que el camión de la autopista (carMeshTruck, caja blanca con franja del color elegido) y sus mismas medidas (SPEC.truck, ver abajo)
+ camion:{nm:'Camión de empresa',l:9,w:2.5,h:1.6,max:18,acc:4,tank:200,k:.0075,upm:1.8,ic:'🚚',pr:45000,col:0x1f4e9c,
+  P:{wr:.5,yb:.4,bh:1.2,bn:6,cab:1.2,cl:.2,cz:.4,cn:4,cw:.95,ex:[]}}
 };
 const CARX_ORDER=Object.keys(CARX);
 
@@ -55,6 +58,7 @@ const CARX_ORDER=Object.keys(CARX);
 CARX_ORDER.forEach(k=>{const c=CARX[k];SPEC[k]={l:c.l,w:c.w,h:c.h,cab:c.P.cab,max:c.max,acc:c.acc,tank:c.tank,k:c.k,name:c.nm,fuel:'gasolina',P:c.P}});
 ['hatch','sport','van','truck','moto'].forEach(k=>{SPEC[k].fuel='gasolina'}); // los demás también llevan combustible
 SPEC.van.name='Volksvaguen Califurnia'; // la furgoneta de siempre
+if(SPEC.truck)SPEC.camion=Object.assign({},SPEC.truck,{name:CARX.camion.nm,fuel:'gasolina',P:CARX.camion.P}); // el camión de empresa conduce y choca como el camión
 
 // Carrocería 3D de los modelos de CARX (mismas luces y haces que el resto de coches)
 function carMeshX(t,col){
@@ -345,7 +349,7 @@ const carMesh0=carMesh;
 carMesh=function(t,col){
  if(t==='beatle')return carMeshBeetle(col);
  if(t==='moto')return carMeshMoto(col);
- if(t==='truck')return carMeshTruck(col);
+ if(t==='truck'||t==='camion')return carMeshTruck(col);
  if(CARY[t]){const g=carMeshY(t,col);
   if(t==='van'){const w=SPEC.van.w,L=[];[-1,1].forEach(m=>{L.push([new THREE.BoxGeometry(.02,.1,3.4).translate(m*(w/2+.005),.88,-.3),0xeceae4]);L.push([new THREE.BoxGeometry(.02,.05,3.4).translate(m*(w/2+.005),.76,-.3),0xe08a1e])});g.add(packM(L,carMat))}
   return g}
