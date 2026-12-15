@@ -17,7 +17,7 @@ function gatherState(){
   inv:JSON.parse(JSON.stringify(inv)),worn:Object.assign({},worn),placed:Object.assign({},placed),wh:Object.assign({},wh),flags:Object.assign({},flags),jx:Object.assign({},jx),sk:Object.assign({},skills),fh:JSON.parse(JSON.stringify(HOLD)),fd:fishDay,
   houses:HOUSES.filter(h=>h.owned).map(h=>({x:h.x,z:h.z,m:h.mode||'own',late:h.late||0,mt:h.mort||null,lv:h.lv||0,tl:h.till||0,ty:h.ty||'',sk:Object.assign({},h.stock||{})})),
   terrenos:TERRENOS.filter(t=>t.owned).map(t=>({id:t.id,b:bmSer(t),bz:t.biz&&t.biz.ty?{ty:t.biz.ty,lv:t.biz.lv||1,tl:Math.round(t.biz.till||0),sk:Object.assign({},t.biz.stock||{})}:null})),
-  cars:cars.filter(c=>c.owned).concat(window.empCoches?window.empCoches():[]).map(c=>({t:c.t,col:c.col,lm:c.lm||0,lt:c.lt||0,x:c.x,z:c.z,y:c.y||0,h:c.h,fuel:c.fuel}))}}
+  cars:cars.filter(c=>c.owned).concat(window.empCoches?window.empCoches():[]).map(c=>({t:c.t,col:c.col,lm:c.lm||0,lt:c.lt||0,x:c.x,z:c.z,y:c.y||0,h:c.h,fuel:c.fuel,cj:c.cj&&c.cj.length?c.cj:undefined}))}}
 function saveGame(){if(noSave||!started)return;
  try{const st=gatherState();st.at=Date.now();const js=JSON.stringify(st);
   if(ACC.ok){try{localStorage.setItem(SAVE_KEY+':'+ACC.uid,js)}catch(e){} // copia en este dispositivo, por si se juega sin conexión
@@ -41,7 +41,7 @@ function loadGame(src){ // src: partida ya leída (del servidor o de este dispos
   if(s.sk&&typeof s.sk==='object')SKILLS.forEach(q=>{const v=Number(s.sk[q.k]);if(Number.isFinite(v)&&v>0)skills[q.k]=Math.floor(v)});
   (s.houses||[]).forEach(o=>{let best=null,bd=3;HOUSES.forEach(h=>{const d=Math.hypot(h.x-o.x,h.z-o.z);if(d<bd){bd=d;best=h}});if(best){best.owned=true;best.mode=o.m||'own';best.late=o.late||0;best.lv=o.lv||1;best.till=o.tl||0;best.stock=Object.assign({},o.sk||{});best.ty=(best.local&&LTYPES[o.ty])?o.ty:'';if(best.ty)localIn(best,best.ty);best.mort=(o.mt&&typeof o.mt.left==='number')?o.mt:null;if(best.mode==='mort'&&!best.mort)best.mode='own';setHouseColor(best,best.local?0xf1c40f:best.mode==='rent'?0x2f7fe0:0x22aa44)}});
   (s.terrenos||[]).forEach(o=>{const id=(o&&typeof o==='object')?o.id:o,t=TERRENOS.find(q=>q.id===id);if(t){t.setOwned(true);if(o&&o.b)bmDes(t,o.b);t.biz=null;const z=o&&o.bz;if(z&&LTYPES[z.ty])t.biz={id:100000+t.id,ty:z.ty,lv:Math.max(1,Math.min(5,Math.floor(Number(z.lv))||1)),till:Math.max(0,Number(z.tl)||0),stock:Object.assign({},z.sk||{})}}});
-  (s.cars||[]).forEach(o=>{if(!SPEC[o.t])return;spawnCar(o.t,o.col,o.x,o.z,o.h||0,'parked',{owned:true,col:o.col,fuel:o.fuel,y:o.y||0,lm:o.lm||0,lt:o.lt||0})});
+  (s.cars||[]).forEach(o=>{if(!SPEC[o.t])return;const cc=spawnCar(o.t,o.col,o.x,o.z,o.h||0,'parked',{owned:true,col:o.col,fuel:o.fuel,y:o.y||0,lm:o.lm||0,lt:o.lt||0});if(cc&&typeof cajaCarga==='function')cajaCarga(cc,o.cj)});
   if(s.pl){pl.x=s.pl.x;pl.z=s.pl.z;py=s.pl.py||0;vy=0;body.position.set(pl.x,py,pl.z);lastPos=s.pl}
   (s.pets||[]).slice(0,PET_MAX).forEach(o=>{if(o&&PET_T[o.t]){const pp=addPet(o.t,petClean(o.n)||'Mascota',typeof o.c==='number'?o.c:PET_T[o.t].col[0],typeof o.h==='number'?o.h:80,typeof o.p==='number'?o.p:70);if(pp&&o.w&&typeof o.w==='object'){Object.keys(o.w).forEach(sl=>{const nm=o.w[sl];if(PET_CLOTH[nm]&&PET_CLOTH[nm].slot===sl)pp.wear[sl]=nm});petDress(pp)}}});
   applyOutfit();
