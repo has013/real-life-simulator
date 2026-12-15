@@ -127,8 +127,10 @@ function tomar(r,c){cars.splice(cars.indexOf(c),1);c.v=0;const b=c.m.userData.be
 function soltar(r){if(!r.c)return;cars.push(r.c);r.c=r.v=null}
 function rotularMias(E){if(typeof CARY==='undefined')return;
  misFurgos().forEach(c=>{if(c.empRot&&c.empRot.parent===c.m&&c.empNom===E.n)return;if(c.t!=='camion'&&!CARY[c.t])return;
-  if(c.empRot&&c.empRot.parent)c.empRot.parent.remove(c.empRot);
-  c.empRot=letreros(c.t,E.n);c.empNom=E.n;c.m.add(c.empRot)})}
+  [c.empRot].concat(c.empRotB||[]).forEach(o=>{if(o&&o.parent)o.parent.remove(o)});
+  c.empRot=letreros(c.t,E.n);c.empNom=E.n;c.m.add(c.empRot);c.empRotB=[];
+  const M=c.m.userData.mal;if(M){const p=c.empRot.children[2],g=p.geometry.parameters,W=M.w*.95,H=W*2*g.height/g.width;c.empRot.remove(p); // el rótulo de atrás, partido en las dos puertas (coches.js): se abre con ellas
+   [[M.R,-1,0],[M.L,1,.5]].forEach(a=>{const t=p.material.map.clone();t.repeat.x=.5;t.offset.x=a[2];t.needsUpdate=true;const q=new THREE.Mesh(new THREE.PlaneGeometry(W,H),new THREE.MeshBasicMaterial({map:t,transparent:true}));q.position.set(a[1]*M.w/2,M.sy-M.yc,-.03);q.rotation.y=Math.PI;a[0].add(q);c.empRotB.push(q)})}})}
 // modelo para los demás jugadores: tipo 1 = camión, 0 = furgo; col = color del vehículo
 function modelo(tipo,nombre,col){if(tipo===1&&typeof carMeshTruck==='function'&&SPEC.camion){const g=carMeshTruck(col);g.add(letreros('camion',nombre));return g}return furgo(nombre,col)||new THREE.Group()}
 function furgo(nombre,col){
@@ -321,10 +323,10 @@ function paso(E,e,dt){let r=RT[e.id];
    if(c&&r.c&&e.cj){r.cam=ida.concat(trasera(r));r.fase='carga';e.st='Carga cajas en la furgo (0/'+e.cj.length+')';return} // con furgo: caja a caja hasta la parte de atrás
    r.cam=r.pts?ida.concat(puerta(r)):ida;r.fase='sale';caja(r,!!c);e.st=c?(e.furgo?'Lleva la mercancía a la furgoneta':'Sale con la mercancía'):'No pudo comprar';return}
   case'sale':if(andar(r,dt)){if(r.c){preparar(r,r.home,r.fk);volver(r)}ver(r,false);caja(r,false);r.t=EMP_SINRUTA*(e.furgo?1:2);r.fase='vuelta';e.st=e.carga?'Vuelve con la mercancía':'Vuelve de vacío'}return;
-  case'carga':if(andar(r,dt)){e.cjv=(e.cjv||0)+1;caja(r,false);sfx.door(true);e.st='Carga cajas en la furgo ('+e.cjv+'/'+e.cj.length+')';
+  case'carga':if(andar(r,dt)){if(window.maletero)maletero(r.v);e.cjv=(e.cjv||0)+1;caja(r,false);sfx.door(true);e.st='Carga cajas en la furgo ('+e.cjv+'/'+e.cj.length+')';
    if(e.cjv<e.cj.length){r.cam=caminoFab(r.fk);r.t=0;r.fase='recoge'}else{r.cam=[puerta(r)];r.fase='sale';e.st='Sube a la furgo con '+e.cj.length+' cajas';saveGame()}}return;
   case'recoge':if(r.t>0){r.t-=dt;if(r.t<=0){caja(r,true);r.cam=caminoFab(r.fk).slice(0,-1).reverse().concat(trasera(r));r.fase='carga'}}else if(andar(r,dt)){r.t=1;e.st='Coge otra caja ('+e.cjv+'/'+e.cj.length+' en la furgo)'}return;
-  case'saca':if(andar(r,dt)){const b=e.cj&&e.cj[e.cjv-1];if(!b){r.fase='fin';return}caja(r,true);sfx.door(true);const h=r.home;r.cam=[{x:h.x,z:h.z}].concat(h.dentro?[h.dentro]:[]);r.fase='mete1';e.st='Mete una caja en '+(e.alm?'el almacén':'la tienda')+' ('+e.cjv+' en la furgo)'}return;
+  case'saca':if(andar(r,dt)){const b=e.cj&&e.cj[e.cjv-1];if(!b){r.fase='fin';return}if(window.maletero)maletero(r.v);caja(r,true);sfx.door(true);const h=r.home;r.cam=[{x:h.x,z:h.z}].concat(h.dentro?[h.dentro]:[]);r.fase='mete1';e.st='Mete una caja en '+(e.alm?'el almacén':'la tienda')+' ('+e.cjv+' en la furgo)'}return;
   case'mete1':if(andar(r,dt)){const b=e.cj[e.cjv-1];if(e.alm)aAlm(e,[b]);else sacaCaja(e,b);e.cj.splice(e.cjv-1,1);e.cjv--;caja(r,false);saveGame();
    if(e.cjv>0){r.cam=[{x:r.home.x,z:r.home.z},trasera(r)];r.fase='saca';e.st='Va a por otra caja ('+e.cjv+' en la furgo)'}else r.fase='fin'}return;
   case'fin':{const a=e.alm;soltar(r);descargar(e);saveGame();r.cam=[{x:r.home.x,z:r.home.z}];r.fase='sitio';e.st=a?'Almacén repuesto':'Tienda repuesta';return} // la furgo se queda aparcada junto a la tienda
