@@ -13,30 +13,43 @@
 const ROT={x:-205,z:140,r0:12,r1:20};       // rotonda: centro, radio de la isleta y radio exterior de la calzada
 const SUELO=0xcbbd9f,BORD=0xd9d5cc,ASF=0x3d3d40,ISLA=0x6fae4f;  // empedrado, bordillo, asfalto, césped
 const FAROLA=22;                              // metros entre farolas
-// calles: [ancho, [inicio, control, final]] (curvas suaves de 3 puntos; x y z del mundo)
+// calles que salen de la rotonda: [ancho, ángulo de salida (grados, 0 = hacia +x, 90 = hacia +z), control, final]
+// salen en línea recta desde el borde de la rotonda (curva de 4 puntos: la salida siempre es recta hacia fuera)
+const RADIALES=[
+ [10,17,[-140,175],[-70,155]],                // acceso: hasta la carretera oeste de la ciudad
+ [8,-90,[-215,70],[-250,-2]],                 // norte
+ [8,72,[-185,215],[-150,274]],                // sur
+ [8,188,[-275,165],[-328,150]],               // oeste
+ [8,-45,[-150,80],[-100,18]],                 // noreste
+ [8,128,[-255,215],[-300,274]]];              // suroeste
+// callejones: [ancho, [inicio, control, final]]. Si un extremo queda a menos de 25 m de otra calle, se engancha a ella solo
 const CALLES=[
- [10,[[-70,155],[-140,175],[-186,146]]],      // acceso: desde la carretera oeste de la ciudad hasta la rotonda
- [8,[[-205,121],[-215,70],[-250,-2]]],        // norte
- [8,[[-199,159],[-185,215],[-150,274]]],      // sur
- [8,[[-224,137],[-275,165],[-328,150]]],      // oeste
- [8,[[-191,127],[-150,80],[-100,18]]],        // noreste
- [6,[[-158,98],[-120,110],[-110,165]]],       // callejón entre noreste y acceso
- [6,[[-213,88],[-275,95],[-298,157]]],        // callejón entre norte y oeste
- [6,[[-221,65],[-262,40],[-328,40]]],         // callejón del norte hacia el oeste
- [6,[[-270,160],[-250,230],[-175,227]]],      // callejón entre oeste y sur
- [6,[[-133,162],[-140,215],[-163,249]]]];     // callejón entre acceso y sur
+ [6,[[-158,98],[-120,110],[-110,165]]],       // entre noreste y acceso
+ [6,[[-213,88],[-275,95],[-298,157]]],        // entre norte y oeste
+ [6,[[-221,65],[-262,40],[-328,40]]],         // del norte hacia el oeste
+ [6,[[-270,160],[-250,230],[-175,227]]],      // entre oeste y sur
+ [6,[[-133,162],[-140,215],[-163,249]]],      // entre acceso y sur
+ [6,[[-232,30],[-190,8],[-140,45]]],          // entre norte y noreste
+ [6,[[-110,60],[-80,95],[-95,150]]],          // entre noreste y acceso, por el este
+ [6,[[-262,238],[-215,262],[-160,256]]],     // entre suroeste y sur, por el sur
+ [6,[[-300,50],[-320,95],[-300,150]]]];       // entre el callejón del norte y el oeste, por el oeste
 // árboles sueltos en las manzanas: [x, z, tamaño, tipo]
 const ARB=[[-130,60,1.1,0],[-260,110,1,1],[-120,232,1.15,0],[-292,228,1,2],[-245,22,1.05,1],[-112,98,.95,0],[-300,90,1.1,0],[-215,250,1,1],[-160,40,1,2]];
 // ---------- ayudas ----------
 const Y=.006; // el suelo va casi a 0 (el del resto del mundo está en 0)
 function curva(a,c,b){const n=Math.max(6,Math.ceil((Math.hypot(c[0]-a[0],c[1]-a[1])+Math.hypot(b[0]-c[0],b[1]-c[1]))/3)),L=[];
  for(let i=0;i<=n;i++){const t=i/n,u=1-t;L.push([u*u*a[0]+2*u*t*c[0]+t*t*b[0],u*u*a[1]+2*u*t*c[1]+t*t*b[1]])}return L}
+function cubica(a,b,c,d){const n=Math.max(8,Math.ceil((Math.hypot(b[0]-a[0],b[1]-a[1])+Math.hypot(c[0]-b[0],c[1]-b[1])+Math.hypot(d[0]-c[0],d[1]-c[1]))/3)),L=[];
+ for(let i=0;i<=n;i++){const t=i/n,u=1-t;L.push([u*u*u*a[0]+3*u*u*t*b[0]+3*u*t*t*c[0]+t*t*t*d[0],u*u*u*a[1]+3*u*u*t*b[1]+3*u*t*t*c[1]+t*t*t*d[1]])}return L}
+// distancia de un punto a una calle (su línea central)
+const dist=(P,x,z)=>{let b=1e9;for(let i=0;i<P.length-1;i++){const p=P[i],q=P[i+1],dx=q[0]-p[0],dz=q[1]-p[1],t=Math.max(0,Math.min(1,((x-p[0])*dx+(z-p[1])*dz)/(dx*dx+dz*dz||1)));b=Math.min(b,Math.hypot(p[0]+dx*t-x,p[1]+dz*t-z))}return b};
+const cerca=(P,x,z)=>{let b=null,bd=1e9;for(let i=0;i<P.length-1;i++){const p=P[i],q=P[i+1],dx=q[0]-p[0],dz=q[1]-p[1],t=Math.max(0,Math.min(1,((x-p[0])*dx+(z-p[1])*dz)/(dx*dx+dz*dz||1))),cx=p[0]+dx*t,cz=p[1]+dz*t,d=Math.hypot(cx-x,cz-z);if(d<bd){bd=d;b=[cx,cz]}}return{p:b,d:bd}};
 const nor=(P,i)=>{const a=P[Math.max(0,i-1)],b=P[Math.min(P.length-1,i+1)],dx=b[0]-a[0],dz=b[1]-a[1],l=Math.hypot(dx,dz)||1;return[-dz/l,dx/l]};
 // geometrías por material: o = {p:[], i:[]}
 const G0=()=>({p:[],i:[]}),quad=(o,v)=>{const b=o.p.length/3;v.forEach(q=>o.p.push(q[0],q[1],q[2]));o.i.push(b,b+1,b+2,b+1,b+3,b+2)};
 const tira=(o,P,a0,a1,y,salta)=>{for(let i=0;i<P.length-1;i++){if(salta&&salta(i))continue;const p=P[i],q=P[i+1],n=nor(P,i),m=nor(P,i+1);
  quad(o,[[p[0]+n[0]*a0,y,p[1]+n[1]*a0],[p[0]+n[0]*a1,y,p[1]+n[1]*a1],[q[0]+m[0]*a0,y,q[1]+m[1]*a0],[q[0]+m[0]*a1,y,q[1]+m[1]*a1]])}};
-const pared=(o,P,a,y0,y1)=>{for(let i=0;i<P.length-1;i++){const p=P[i],q=P[i+1],n=nor(P,i),m=nor(P,i+1);
+const pared=(o,P,a,y0,y1,salta)=>{for(let i=0;i<P.length-1;i++){if(salta&&salta(i))continue;const p=P[i],q=P[i+1],n=nor(P,i),m=nor(P,i+1);
  quad(o,[[p[0]+n[0]*a,y0,p[1]+n[1]*a],[p[0]+n[0]*a,y1,p[1]+n[1]*a],[q[0]+m[0]*a,y0,q[1]+m[1]*a],[q[0]+m[0]*a,y1,q[1]+m[1]*a]])}};
 function malla(o,m,po){if(!o.i.length)return;const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(o.p,3));g.setIndex(o.i);g.computeVertexNormals();
  if(po){m.polygonOffset=true;m.polygonOffsetFactor=po;m.polygonOffsetUnits=po}const me=new THREE.Mesh(g,m);me.receiveShadow=true;scene.add(me);return me}
@@ -45,16 +58,36 @@ const enRot=(x,z,r)=>Math.hypot(x-ROT.x,z-ROT.z)<r;
 {const g=new THREE.PlaneGeometry(DB.x1-DB.x0,DB.z1-DB.z0);g.rotateX(-Math.PI/2);const m=new THREE.Mesh(g,new THREE.MeshLambertMaterial({color:SUELO}));
  m.position.set((DB.x0+DB.x1)/2,Y,(DB.z0+DB.z1)/2);m.receiveShadow=true;scene.add(m)}
 // ---------- calles: asfalto, bordillo (con su cara de lado) y línea discontinua en las anchas ----------
-const A=G0(),B=G0(),W=G0(),Ls=[];
-CALLES.forEach(c=>{const w=c[0],P=curva(...c[1]),h=w/2;Ls.push({P,w});
- const fuera=i=>enRot(P[i][0],P[i][1],ROT.r1-1)&&enRot(P[i+1][0],P[i+1][1],ROT.r1-1); // dentro de la rotonda no se pinta bordillo ni línea
+const Ls=[];
+RADIALES.forEach(c=>{const w=c[0],a=c[1]*Math.PI/180,u=[Math.cos(a),Math.sin(a)],S0=[ROT.x+u[0]*(ROT.r1-1.5),ROT.z+u[1]*(ROT.r1-1.5)],S1=[ROT.x+u[0]*(ROT.r1+18),ROT.z+u[1]*(ROT.r1+18)];
+ Ls.push({P:cubica(S0,S1,c[2],c[3]),w,u})});
+CALLES.forEach(c=>{const w=c[0],q=c[1].map(p=>p.slice());
+ [0,2].forEach(k=>{let best=null;Ls.forEach(o=>{const r=cerca(o.P,q[k][0],q[k][1]);if(r.d<25&&(!best||r.d<best.d))best=r});
+  if(best){const v=[best.p[0]-q[1][0],best.p[1]-q[1][1]],l=Math.hypot(v[0],v[1])||1;q[k]=[best.p[0]+v[0]/l,best.p[1]+v[1]/l]}}); // se mete 1 m en la otra calle
+ Ls.push({P:curva(q[0],q[1],q[2]),w})});
+// ¿ese punto está sobre el asfalto de otra calle (o de la rotonda y su boca)? Ahí no van bordillos ni línea
+const tapado=(L,x,z,m)=>enRot(x,z,ROT.r1+(L.u?5:1))||Ls.some(o=>o!==L&&dist(o.P,x,z)<o.w/2+m);
+const A=G0(),B=G0(),W=G0();
+Ls.forEach(L=>{const P=L.P,h=L.w/2,mid=(i,off)=>{const n=nor(P,i);return[(P[i][0]+P[i+1][0])/2+n[0]*off,(P[i][1]+P[i+1][1])/2+n[1]*off]};
  tira(A,P,-h,h,.02);
- tira(B,P,h,h+.35,.11,fuera);tira(B,P,-h-.35,-h,.11,fuera); // (en este orden para que miren hacia arriba)
-pared(B,P,-h,.02,.11);pared(B,P,h,.02,.11);
- if(w>=8)tira(W,P,-.08,.08,.03,i=>i%3!==0||fuera(i))});
-malla(A,txMat(ASF,3),-1);malla(B,new THREE.MeshLambertMaterial({color:BORD,side:THREE.DoubleSide}),-2);malla(W,new THREE.MeshLambertMaterial({color:0xe8e8e8}),-3);
+ [[h,h+.35],[-h-.35,-h]].forEach(o=>{const sk=i=>{const m=mid(i,(o[0]+o[1])/2);return tapado(L,m[0],m[1],.25)};tira(B,P,o[0],o[1],.11,sk);
+  pared(B,P,o[0]>0?o[0]:o[1],.02,.11,sk)});
+ if(L.w>=8)tira(W,P,-.08,.08,.03,i=>{if(i%3)return true;const m=mid(i,0);return tapado(L,m[0],m[1],1)})});
+// bocas de la rotonda: el asfalto se ensancha hacia el anillo y el bordillo dobla la esquina
+Ls.forEach(L=>{if(!L.u)return;const u=L.u,t=[-u[1],u[0]],h=L.w/2,th=(h+3.5)/ROT.r1,a=Math.atan2(u[1],u[0]),R=ROT.r1,E=R+5;
+ [-1,1].forEach(s=>{const rg=[ROT.x+Math.cos(a+s*th)*(R-.5),ROT.z+Math.sin(a+s*th)*(R-.5)],ed=[ROT.x+u[0]*E+t[0]*s*h,ROT.z+u[1]*E+t[1]*s*h],ce=[ROT.x+u[0]*E,ROT.z+u[1]*E],c0=[ROT.x+u[0]*(R-.5),ROT.z+u[1]*(R-.5)];
+  quad(A,[[c0[0],.021,c0[1]],[rg[0],.021,rg[1]],[ce[0],.021,ce[1]],[ed[0],.021,ed[1]]]);
+  const r2=[ROT.x+Math.cos(a+s*th)*(R+.17),ROT.z+Math.sin(a+s*th)*(R+.17)],e2=[ed[0]+t[0]*s*.17,ed[1]+t[1]*s*.17],cv=[];
+  for(let k=0;k<=6;k++){const f=k/6,mx=ROT.x+u[0]*(R+3.2)+t[0]*s*(h+1.4),mz=ROT.z+u[1]*(R+3.2)+t[1]*s*(h+1.4),g=1-f;cv.push([g*g*r2[0]+2*g*f*mx+f*f*e2[0],g*g*r2[1]+2*g*f*mz+f*f*e2[1]])} // esquina redondeada
+  tira(B,cv,-.175,.175,.11);pared(B,cv,-.175,.02,.11);pared(B,cv,.175,.02,.11)})});
+// bordillo de fuera del anillo, con huecos donde entran las calles
+{const C=[];for(let k=0;k<=120;k++){const a=k/120*Math.PI*2;C.push([ROT.x+Math.cos(a)*(ROT.r1+.17),ROT.z+Math.sin(a)*(ROT.r1+.17)])}
+ const sk=i=>{const p=C[i],a=Math.atan2(p[1]-ROT.z,p[0]-ROT.x);return Ls.some(L=>L.u&&Math.abs(Math.atan2(Math.sin(a-Math.atan2(L.u[1],L.u[0])),Math.cos(a-Math.atan2(L.u[1],L.u[0]))))<(L.w/2+3.5)/ROT.r1)};
+ tira(B,C,-.175,.175,.11,sk);pared(B,C,-.175,.02,.11,sk);pared(B,C,.175,.02,.11,sk)}
+const ASFM=Object.assign(new THREE.MeshLambertMaterial({color:ASF,side:THREE.DoubleSide}),{defines:{TX:3}});
+malla(A,ASFM,-1);malla(B,new THREE.MeshLambertMaterial({color:BORD,side:THREE.DoubleSide}),-2);malla(W,new THREE.MeshLambertMaterial({color:0xe8e8e8,side:THREE.DoubleSide}),-3);
 // ---------- rotonda: calzada en anillo, bordillo, isleta de césped con fuente y árboles ----------
-{const ring=new THREE.RingGeometry(ROT.r0,ROT.r1,56);ring.rotateX(-Math.PI/2);const m=new THREE.Mesh(ring,txMat(ASF,3));m.position.set(ROT.x,.025,ROT.z);scene.add(m);
+{const ring=new THREE.RingGeometry(ROT.r0,ROT.r1,56);ring.rotateX(-Math.PI/2);const m=new THREE.Mesh(ring,ASFM);m.position.set(ROT.x,.025,ROT.z);scene.add(m);
  const cy=(r,h,y,c,seg)=>{const q=new THREE.Mesh(new THREE.CylinderGeometry(r,r,h,seg||48),mat(c));q.position.set(ROT.x,y+h/2,ROT.z);scene.add(q);return q};
  cy(ROT.r0+.3,.18,0,BORD);cy(ROT.r0,.2,0,ISLA);                          // bordillo y césped de la isleta
  cy(3.4,.55,.2,0xb9b4a8,32);cy(3,.1,.62,0x4aa3d8,32);cy(.5,1.9,.7,0xb9b4a8,16);cy(1.4,.25,2.4,0xb9b4a8,24);cy(1.2,.08,2.6,0x4aa3d8,24); // fuente
