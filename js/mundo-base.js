@@ -16,7 +16,7 @@ const IDEF={};
 //     funciones de ayuda ($, rnd, pick, setTx…) y creación de la escena 3D (cámara, renderizador y luces).
 // =================================================================================================
 const IS_TOUCH=matchMedia('(pointer:coarse)').matches||/[?&]touch=1/.test(location.search);
-let G=.12;const P=54,N=5,DB={x0:-330,x1:-72,z0:-6,z1:276},LAND0=-140,LAND1=1300,BEACH=8,WLIM0=Math.min(LAND0,DB.x0-90)+2,WLIM1=LAND1-2,CE=(N-1)*P+40,MC=(LAND0+LAND1)/2,MS=LAND1-LAND0+40,MOFF=MS/2-MC,clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+let G=.12;const P=54,N=5,DB={x0:-330,x1:-14,z0:-6,z1:276},LAND0=-140,LAND1=1300,BEACH=8,WLIM0=Math.min(LAND0,DB.x0-90)+2,WLIM1=LAND1-2,CE=(N-1)*P+40,MC=(LAND0+LAND1)/2,MS=LAND1-LAND0+40,MOFF=MS/2-MC,clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 // DB: barrio nuevo, al oeste (barrio-nuevo.js): el suelo es llano (0) dentro y la costa queda a ~66 m, como en la ciudad. dDB = distancia a él (0 dentro), dDBe = la misma en línea recta
 const dDB=(x,z)=>Math.max(DB.x0-x,x-DB.x1,DB.z0-z,z-DB.z1,0),dDBe=(x,z)=>Math.hypot(Math.max(DB.x0-x,x-DB.x1,0),Math.max(DB.z0-z,z-DB.z1,0));
 // terreno: 0 en la ciudad; colinas suaves fuera; baja hacia el mar (orilla a ~66 m del borde de la ciudad)
@@ -45,8 +45,8 @@ function bumpAt(x,z){let d=1e9;for(const j of HW.junc)d=Math.min(d,Math.hypot(x-
 function rayRing(ring,c0,s){let best=1e9;const n=ring.length;for(let i=0;i<n;i++){const p=ring[i],q=ring[(i+1)%n],ex=q[0]-p[0],ez=q[1]-p[1],den=s[0]*ez-s[1]*ex;if(Math.abs(den)<1e-9)continue;const wx=p[0]-c0[0],wz=p[1]-c0[1],d=(wx*ez-wz*ex)/den,u=-(s[0]*wz-s[1]*wx)/den;if(d>0&&u>=0&&u<=1&&d<best)best=d}return best}
 (function(){const st=4,cr=(o,a,b)=>(a[0]-o[0])*(b[1]-o[1])-(a[1]-o[1])*(b[0]-o[0]),
  hull=P_=>{P_=P_.slice().sort((u,v)=>u[0]-v[0]||u[1]-v[1]);const lo=[],up=[];for(const p of P_){while(lo.length>1&&cr(lo[lo.length-2],lo[lo.length-1],p)<=0)lo.pop();lo.push(p)}for(const p of P_.slice().reverse()){while(up.length>1&&cr(up[up.length-2],up[up.length-1],p)<=0)up.pop();up.push(p)}lo.pop();up.pop();return lo.concat(up)};
- // autopista: óvalo irregular que rodea la ciudad y la montaña (casco convexo de ambas + ~30 m de margen con ondulaciones)
- const base=[[-14,-14],[N*P,-14],[N*P,N*P],[-14,N*P]];for(let k=0;k<48;k++){const t=k/48*6.2832;base.push([MX+Math.cos(t)*MR,MZ+Math.sin(t)*MR])}
+ // autopista: óvalo irregular que rodea la ciudad, el barrio nuevo (DB) y la montaña (casco convexo de todo + ~30 m de margen con ondulaciones)
+ const base=[[-14,-14],[N*P,-14],[N*P,N*P],[-14,N*P],[DB.x0,DB.z0],[DB.x0,DB.z1]];for(let k=0;k<48;k++){const t=k/48*6.2832;base.push([MX+Math.cos(t)*MR,MZ+Math.sin(t)*MR])}
  const H=hull(base),raw=[],mm=f=>30+5*Math.sin(2*f+.8)+3*Math.sin(3*f+2.1);
  for(let i=0;i<H.length;i++){const p0=H[(i+H.length-1)%H.length],p1=H[i],p2=H[(i+1)%H.length],a0=Math.atan2(-(p1[0]-p0[0]),p1[1]-p0[1]),a1=Math.atan2(-(p2[0]-p1[0]),p2[1]-p1[1]),da=(a1-a0+6.2832)%6.2832,k=Math.max(1,Math.ceil(da/.12));for(let j=0;j<=k;j++){const f=a0+da*j/k;raw.push([p1[0]+Math.cos(f)*mm(f),p1[1]+Math.sin(f)*mm(f)])}}
  let L=0;const cl=[0];for(let i=0;i<raw.length;i++){const q=raw[(i+1)%raw.length];L+=Math.hypot(q[0]-raw[i][0],q[1]-raw[i][1]);cl.push(L)}
@@ -54,7 +54,7 @@ function rayRing(ring,c0,s){let best=1e9;const n=ring.length;for(let i=0;i<n;i++
  for(let it=0;it<4;it++){const o=pts;pts=o.map((_,i)=>{let x=0,z=0;for(let k=-4;k<=4;k++){const q=o[(i+k+o.length)%o.length];x+=q[0];z+=q[1]}return[x/9,z/9]})}
  let h=pts.map(p=>heightRaw(p[0],p[1]));
  for(let it=0;it<6;it++){const o=h;h=o.map((_,i)=>{let q=0;for(let k=-3;k<=3;k++)q+=o[(i+k+o.length)%o.length];return q/7})}
- const ring=pts.map((p,i)=>[p[0],p[1],h[i]]),SP=[[[-14,155],[-1,0]],[[155,-14],[0,-1]],[[101,N*P],[0,1]]].map(([c0,s])=>{const d=rayRing(pts,c0,s);return[c0,[c0[0]+s[0]*d,c0[1]+s[1]*d],[c0[0]+s[0]*(d+26),c0[1]+s[1]*(d+26)]]});
+ const ring=pts.map((p,i)=>[p[0],p[1],h[i]]),SP=[[[DB.x0,155],[-1,0]],[[155,-14],[0,-1]],[[101,N*P],[0,1]]].map(([c0,s])=>{const d=rayRing(pts,c0,s);return[c0,[c0[0]+s[0]*d,c0[1]+s[1]*d],[c0[0]+s[0]*(d+26),c0[1]+s[1]*(d+26)]]});
  HW.junc.push(...SP.map(q=>q[1]));
  ring.push(ring[0].slice());ring.kind='ring';HW.polys.push(ring);
  const yAt=(x,z)=>{let d0=1e9,y=0;for(const p of ring){const d=Math.hypot(p[0]-x,p[1]-z);if(d<d0){d0=d;y=p[2]}}return y};
@@ -84,7 +84,7 @@ function deckY(x,z){let nr=false;for(const j of HW.junc)if(Math.abs(x-j[0])<75&&
 function heightAt0(x,z){const e=Math.min(Math.max(-14-x,x-N*P,-14-z,z-N*P,0),dDB(x,z));if(e<=0)return 0;let r=heightRaw(x,z);if(x>=322)r=mtH(x,z,r);const q=hwNear(x,z);if(q.d>30)return r;return r+(q.y-r)*(1-ssm(14,30,q.d))}
 // fábricas de las afueras (al este del barrio): el terreno se aplana debajo y delante de cada una
 const FACS=[{k:'ffood',x:300,z:42,w:34,d:22,roof:0x8a3b2b,ch:[-11,-5,1]},{k:'ffurn',x:300,z:200,w:34,d:22,roof:0x5d4037,ch:[-8,4]},{k:'fcloth',x:300,z:238,w:34,d:22,roof:0x5b3a7a,ch:[-8,4]}];
-const PORTH=1.5,PORTF=[[334,394,326,358],[384,394,358,400]],FLAT=[[55,147,322,350],[273,293.5,58,134],[-76,-62,149,161]],inFac=(x,z,m)=>(x>262-m&&x<300+m&&z>56-m&&z<140+m)||FACS.some(s=>Math.abs(x-s.x)<s.w/2+6+m&&z>s.z-s.d/2-16-m&&z<s.z+s.d/2+4+m)||(x>20-m&&x<300+m&&z>318-m&&z<448+m)||(x>326-m&&x<440+m&&z>292-m&&z<404+m);
+const PORTH=1.5,PORTF=[[334,394,326,358],[384,394,358,400]],FLAT=[[55,147,322,350],[273,293.5,58,134]],inFac=(x,z,m)=>(x>262-m&&x<300+m&&z>56-m&&z<140+m)||FACS.some(s=>Math.abs(x-s.x)<s.w/2+6+m&&z>s.z-s.d/2-16-m&&z<s.z+s.d/2+4+m)||(x>20-m&&x<300+m&&z>318-m&&z<448+m)||(x>326-m&&x<440+m&&z>292-m&&z<404+m);
 function portPf(x,z){let pf=1;for(const q of PORTF){const dx=Math.max(q[0]-x,x-q[1],0),dz=Math.max(q[2]-z,z-q[3],0),dd=Math.hypot(dx,dz);if(dd<14)pf=Math.min(pf,ssm(0,14,dd))}return pf}
 function heightAt(x,z){const r=heightAt0(x,z);if(r===0){const pf=portPf(x,z);return pf<1?PORTH*(1-pf):0}let f=1;for(const s of FACS){const dx=Math.max(Math.abs(x-s.x)-s.w/2-6,0),dz=Math.max(s.z-s.d/2-16-z,z-s.z-s.d/2-4,0),q=Math.hypot(dx,dz);if(q<14)f=Math.min(f,ssm(0,14,q))}for(const q of FLAT){const dx=Math.max(q[0]-x,x-q[1],0),dz=Math.max(q[2]-z,z-q[3],0),dd=Math.hypot(dx,dz);if(dd<14)f=Math.min(f,ssm(0,14,dd))}if(r>0){const pf=portPf(x,z);if(pf<1)return r*f*pf+PORTH*(1-pf)}return r*f}
 let seed=11;const rnd=()=>(seed=seed*16807%2147483647)/2147483647,pick=a=>a[rnd()*a.length|0],rr=(a,b)=>a+rnd()*(b-a);
