@@ -119,7 +119,9 @@ function bizStock(h){if(h.ty==='pan')return bakeHtml(h);const P=PRODS[h.ty];if(!
  P.forEach((q,i)=>{t+=`<div class="r"><i class="ic">${q[3]}</i><span>${q[0]}<br><small>En tienda: <b>${h.stock[q[0]]||0}</b>/${stCap(h)} · Almacén: ${wh[q[0]]||0} · venta €${q[2]}</small></span><button onclick="bizPut(${h.id},${i},10)">+10</button><button onclick="bizPut(${h.id},${i},9999)">Todo</button></div>`});return t}
 function bizPut(id,i,a){if(BO(id).ty==='pan')return bake(id,i,a);const h=BO(id),q=PRODS[h.ty][i];h.stock=h.stock||{};const n=Math.min(a,wh[q[0]]||0,stCap(h)-(h.stock[q[0]]||0));if(n<=0){toast((wh[q[0]]||0)<=0?'No tienes '+q[0]+' en el almacén (cómpralo en la fábrica correspondiente, al este del barrio)':'Estantería llena');return}
  h.stock[q[0]]=(h.stock[q[0]]||0)+n;wh[q[0]]-=n;toast('Repuesto: '+q[0]+' ×'+n);bizOpen(id)}
-function bizDay(h,msg){if(!h.ty){msg.push('tu local está vacío: elige qué negocio montar (L)');return}const lv=h.lv||1,P=PRODS[h.ty];let g;
+function bizDay(h,msg){if(!h.ty){msg.push('tu local está vacío: elige qué negocio montar (L)');return}
+ if(!h.atend){msg.push('nadie atendió el mostrador: hoy no vendió');return}h.atend=0; // lo pone a 1 empleados.js (empleado en el mostrador o tú dentro de la tienda); sin atención no hay ventas
+const lv=h.lv||1,P=PRODS[h.ty];let g;
  if(P){h.stock=h.stock||{};const avg=P.reduce((a,q)=>a+q[2],0)/P.length,D=bizInc(h,lv)/avg/P.length,out=[];g=0;
   P.forEach(q=>{const want=Math.round(D*(.7+Math.random()*.6)),have=h.stock[q[0]]||0,n=Math.min(want,have);h.stock[q[0]]=have-n;g+=n*q[2];if(have-n<=0)out.push(q[0])});g=Math.round(g);
   if(out.length)msg.push('local sin stock de '+out.join(', '))}
