@@ -27,6 +27,8 @@ function mov(E,txt,c){E.cta+=c;E.mov=[[new Date().toLocaleDateString('es-ES'),tx
 // ---------- jornada laboral: e.ini y e.fin son horas del juego (0-23); si son iguales, todo el día; puede pasar de medianoche ----------
 const ini=e=>e.ini===undefined?EMP_INI:e.ini,fin=e=>e.fin===undefined?EMP_FIN:e.fin,horas=e=>(fin(e)-ini(e)+24)%24||24;
 const enJornada=e=>{const a=ini(e),b=fin(e);return a===b||(a<b?tod>=a&&tod<b:tod>=a||tod<b)};
+// tarea «Mostrador»: e.task vale 'm:'+clave de la tienda (por ejemplo 'm:l:5'). esM = ¿es de mostrador?, tk = la clave de la tienda
+const esM=e=>typeof e.task==='string'&&e.task.slice(0,2)==='m:',tk=e=>esM(e)?e.task.slice(2):e.task;
 const hh=h=>h+':00',jornadaTxt=e=>hh(ini(e))+' a '+hh(fin(e))+' · '+horas(e)+' h · €'+horas(e)*EMP_HORA+' al día';
 // ---------- tiendas y fábricas ----------
 // sucursales con un negocio que necesita mercancía
@@ -66,7 +68,7 @@ function sitio(t,id){const q=t==='l'?HOUSES[id]:TERRENOS.find(r=>r.id===id);if(!
 const deClave=k=>{const [t,id]=(k||'').split(':');return id===undefined?null:sitio(t,+id)};
 // dónde espera: descansando en la sede; con tarea, en la puerta de su tienda
 function casa(E,e,ult){const sede=E.sede?sitio(E.sede.t,E.sede.id):null,L=tiendas(),pri=L[0]?deClave(L[0].k):null;
- if(!e.task)return sede||pri;if(e.task!=='all')return deClave(e.task)||sede||pri;return deClave(ult)||pri||sede}
+ if(!e.task)return sede||pri;if(e.task!=='all')return deClave(tk(e))||sede||pri;return deClave(ult)||pri||sede}
 // camino a pie desde la furgoneta hasta el mostrador de la fábrica (entrando por su puerta)
 function caminoFab(k){const f=fabPos(k),d=DOORS.find(q=>q.shop===k&&q.x!==undefined),L=[];
  if(d){const fz=d.fz||1;L.push({x:d.x,z:d.z+fz*1.5},{x:d.x,z:d.z-fz*1.5})}L.push({x:f.x,z:f.z+1.2});return L}
@@ -278,6 +280,8 @@ function buscar(E,e,r){
  if(!e.task)return void(e.st='Descansando');
  if(e.debe)return void(e.st='Sin cobrar: mete dinero en la cuenta');
  if(!enJornada(e))return void(e.st='Fuera de su jornada (empieza a las '+hh(ini(e))+')');
+ if(esM(e)){const t=tiendas().find(q=>q.k===tk(e)),h=t&&deClave(t.k),c=h&&(h.dentro||{x:h.x,z:h.z}); // va al mostrador (dentro de la puerta; en un terreno se queda en la puerta)
+  if(!c)return void(e.st='Esa tienda ya no está');r.cam=[c];r.fase='mostr';e.st='Va al mostrador';return}
  const L=tiendas().filter(t=>e.task==='all'||t.k===e.task);
  if(!L.length)return void(e.st='No tiene ninguna tienda que reponer');
  const t=L.find(q=>falta(q.h)&&!E.emp.some(o=>o!==e&&o.dest===q.k));
@@ -317,6 +321,9 @@ function paso(E,e,dt){let r=RT[e.id];
    const h=r.home,fin={x:h.x,z:h.z};bajar(r,e.carga?(h.dentro?[fin,h.dentro]:[fin]):[fin]);soltar(r); // la furgo se queda aparcada junto a la tienda
   caja(r,!!e.carga);r.fase=e.carga?'mete':'sitio';e.st=e.carga?'Metiendo las cajas en la tienda':'Vuelve a la puerta';return}
   case'mete':if(andar(r,dt)){const c=e.carga;if(c){descargar(e);saveGame()}else delete e.dest;caja(r,false);r.cam=[{x:r.home.x,z:r.home.z}];r.fase='sitio';e.st=c?'Tienda repuesta':'Ha vuelto de vacío'}return;
+  case'mostr':{const t=tiendas().find(q=>q.k===tk(e)); // en el mostrador: mientras esté aquí, la tienda cuenta como atendida hoy (h.atend, lo lee bizDay)
+   if(!t||!esM(e)||e.debe||!enJornada(e)){r.cam=[{x:r.home.x,z:r.home.z}];r.fase='sitio';e.st=t&&esM(e)?'Termina su turno en el mostrador':'Deja el mostrador';return}
+   if(andar(r,dt)){t.h.atend=1;e.st='Atendiendo el mostrador'}else e.st='Va al mostrador';return}
   case'sitio':if(andar(r,dt)){delete e.furgo;ponerCasa(r,r.home);r.fase='libre'}}}
 // sueldos: se apuntan al cambiar de día y se pagan en cuanto haya saldo
 function sueldos(E){const antes=E.hora;E.hora=tod;
@@ -353,21 +360,26 @@ function remotos(dt){if(!REM.size)return;const k=1-Math.exp(-dt*9);
   else{g.position.x+=dx*k;g.position.z+=dz*k;g.position.y+=(o.ty-g.position.y)*k;
    const da=((o.th-g.rotation.y+Math.PI)%(Math.PI*2)+Math.PI*2)%(Math.PI*2)-Math.PI;g.rotation.y+=da*k}
   if(g.userData.caja){if(o.w)o.ph+=EMP_PIE*dt*Math.PI*2/EMP_PASO;animPerson(g,o.ph,o.w,dt)}})}
+// el jugador también atiende: si está dentro de una de sus tiendas (a menos de MOST_R m del interior de la puerta; en un terreno, dentro del terreno), cuenta como atendida
+const MOST_R=7;let mostT=0;
+function mostrador(dt){mostT-=dt;if(mostT>0||inCar||pax)return;mostT=.5;
+ HOUSES.forEach(h=>{if(!h.owned||!h.local||!h.ty)return;const s=sitio('l',h.id);if(s&&s.dentro&&Math.hypot(pl.x-s.dentro.x,pl.z-s.dentro.z)<MOST_R)h.atend=1});
+ TERRENOS.forEach(q=>{if(q.owned&&q.biz&&q.biz.ty&&Math.hypot(pl.x-q.x,pl.z-q.z)<q.d/2)q.biz.atend=1})}
 let ult=0;
 function bucle(now){const dt=ult?Math.min(.05,(now-ult)/1000):0;ult=now;CAMF++;
  remotos(dt);
- if(started){const E=emp();if(E){rotularMias(E);sueldos(E);E.emp.forEach(e=>paso(E,e,dt));puertas();choques()}}
+ if(started){mostrador(dt);const E=emp();if(E){rotularMias(E);sueldos(E);E.emp.forEach(e=>paso(E,e,dt));puertas();choques()}}
  requestAnimationFrame(bucle)}
 requestAnimationFrame(bucle);
 // ---------- la app ----------
-const tareaTxt=e=>!e.task?'Descansar':e.task==='all'?'Reponer todas mis tiendas':'Reponer '+((tiendas().find(t=>t.k===e.task)||{}).n||'(tienda que ya no está)');
+const tareaTxt=e=>!e.task?'Descansar':esM(e)?'Atender el mostrador de '+((tiendas().find(t=>t.k===tk(e))||{}).n||'(tienda que ya no está)'):e.task==='all'?'Reponer todas mis tiendas':'Reponer '+((tiendas().find(t=>t.k===e.task)||{}).n||'(tienda que ya no está)');
 window.empTarea=tareaTxt; // la Gestoría lo usa para enseñar los empleados
 function contratar(){const E=emp();if(!E||E.emp.length>=EMP_MAX)return;
  if(E.cta<EMP_ALTA){empMsg='❌ La cuenta de la empresa necesita €'+EMP_ALTA+' (ingresa dinero en Gestoría)';render();return}
  const id=E.emp.reduce((m,e)=>Math.max(m,e.id),0)+1,n=NOMBRES.find(x=>!E.emp.some(e=>e.n===x))||'Empleado '+id;
  mov(E,'Alta de '+n,-EMP_ALTA);E.emp.push({id,n,task:''});phFoldAbrir('e'+id);empMsg='✅ Has contratado a '+n+'. Ponle una tarea.';sfx.cash();saveGame();render()}
 // las tareas que se pueden elegir: [valor, texto]. Para una tarea nueva, añádela aquí
-const tareas=()=>[['','😴 Descansar'],['all','📦 Reponer todas mis tiendas']].concat(tiendas().map(t=>[t.k,'📦 Reponer '+t.n]));
+const tareas=()=>[['','😴 Descansar'],['all','📦 Reponer todas mis tiendas']].concat(tiendas().map(t=>[t.k,'📦 Reponer '+t.n])).concat(tiendas().map(t=>['m:'+t.k,'🛒 Mostrador de '+t.n]));
 function ponerTarea(id,v){const E=emp(),e=E&&E.emp.find(q=>q.id===id);if(!e||v===e.task||!tareas().some(o=>o[0]===v))return;
  delete PAUSA[id];e.task=v;if(!e.carga){quitar(id);delete e.dest;delete e.furgo}empMsg='';saveGame()}
 function ponerHora(id,campo,v){const E=emp(),e=E&&E.emp.find(q=>q.id===id);if(!e||!(v>=0&&v<24)||(campo!=='ini'&&campo!=='fin'))return;
