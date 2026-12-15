@@ -372,13 +372,15 @@ function maleteroPon(g,t,col){const d=MAL_D[t],w=d.x,h=d.y1-d.y0,yc=(d.y0+d.y1)/
  const L=hoja(-1),Rr=hoja(1);
  if(t==='transporte'){const pl=new THREE.Mesh(new THREE.BoxGeometry(.5,.12,.01),new THREE.MeshLambertMaterial({color:0xffffff}));pl.position.set(w/2,.82-yc,-.025);L.add(pl)} // matrícula en la hoja izquierda
  if(g.userData.col===undefined)g.userData.col=col;
- g.userData.mal={L,R:Rr,w,yc,sy:d.sy,a:0,hasta:0,mat:mt,pint,col};return g}
+ const M=g.userData.mal={L,R:Rr,w,yc,sy:d.sy,a:0,hasta:0,mat:mt,pint,col};dk.userData.malM=M; // también en el hueco, por si otro fichero cambia g.userData
+ [L,Rr].forEach(o=>o.matrixAutoUpdate=true);return g}
 const MAL=new Set();
-function maletero(m,s){const M=m&&m.userData&&m.userData.mal;if(!M)return;M.hasta=performance.now()+(s||5)*1000;MAL.add(M)}
+function maletero(m,s){if(m&&m.m&&!m.isObject3D)m=m.m; // vale la malla o el coche
+ let M=m&&m.userData&&m.userData.mal;if(!M&&m&&m.children){const o=m.children.find(q=>q.userData&&q.userData.malM);M=o&&o.userData.malM}if(!M)return;M.hasta=performance.now()+(s||5)*1000;MAL.add(M)}
 window.maletero=maletero;
 let malU=0;
 function malTick(now){requestAnimationFrame(malTick);const dt=malU?Math.min(.05,(now-malU)/1000):0;malU=now;
- MAL.forEach(M=>{const obj=now<M.hasta?1.6:0;M.a+=Math.max(-2.2*dt,Math.min(2.2*dt,obj-M.a));M.L.rotation.y=M.a;M.R.rotation.y=-M.a;if(!obj&&M.a<=0){M.a=0;M.L.rotation.y=M.R.rotation.y=0;MAL.delete(M)}})}
+ MAL.forEach(M=>{const obj=now<M.hasta?1.6:0;M.a+=Math.max(-2.2*dt,Math.min(2.2*dt,obj-M.a));M.L.rotation.y=M.a;M.R.rotation.y=-M.a;if(!obj&&M.a<=0){M.a=0;M.L.rotation.y=M.R.rotation.y=0;MAL.delete(M)}M.L.updateMatrix();M.R.updateMatrix()})} // updateMatrix: por si el coche está «congelado» (matrixAutoUpdate=false) para ir más rápido
 requestAnimationFrame(malTick);
 // si pintas la furgo en el taller, las puertas cogen el color nuevo (c.col)
 setInterval(()=>{if(typeof cars==='undefined')return;cars.forEach(c=>{const M=c.m&&c.m.userData.mal;if(M&&M.pint&&c.col!==undefined&&M.col!==c.col){M.col=c.col;M.mat.color.setHex(c.col)}})},1000);
