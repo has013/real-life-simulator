@@ -144,3 +144,5 @@ function almVer(){if(typeof HOUSES==='undefined'||typeof flags==='undefined')ret
     S.slice(0,n).forEach((a,i)=>{const c=i%3?0xb8864b:0xa8763d;P(a[0],a[1],a[2],a[3]?.55:.6,.42,a[3]?.6:.55,c);P(a[0],a[1]+.42,a[2],a[3]?.57:.14,.01,a[3]?.14:.57,0xd9c29a)});
     h.almG=g;scene.add(g)})}
 setInterval(almVer,1000);
+// pedidos de reparto de las empresas de transporte (app «Pedidos»)
+{const sc=document.createElement('script');sc.src='js/pedidos.js';document.head.appendChild(sc)}
