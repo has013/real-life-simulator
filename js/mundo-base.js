@@ -16,9 +16,11 @@ const IDEF={};
 //     funciones de ayuda ($, rnd, pick, setTx…) y creación de la escena 3D (cámara, renderizador y luces).
 // =================================================================================================
 const IS_TOUCH=matchMedia('(pointer:coarse)').matches||/[?&]touch=1/.test(location.search);
-let G=.12;const P=54,N=5,LAND0=-140,LAND1=1300,BEACH=8,WLIM0=LAND0+2,WLIM1=LAND1-2,CE=(N-1)*P+40,MC=(LAND0+LAND1)/2,MS=LAND1-LAND0+40,MOFF=MS/2-MC,clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+let G=.12;const P=54,N=5,DB={x0:-330,x1:-72,z0:-6,z1:276},LAND0=-140,LAND1=1300,BEACH=8,WLIM0=Math.min(LAND0,DB.x0-90)+2,WLIM1=LAND1-2,CE=(N-1)*P+40,MC=(LAND0+LAND1)/2,MS=LAND1-LAND0+40,MOFF=MS/2-MC,clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+// DB: barrio nuevo, al oeste (barrio-nuevo.js): el suelo es llano (0) dentro y la costa queda a ~66 m, como en la ciudad. dDB = distancia a él (0 dentro), dDBe = la misma en línea recta
+const dDB=(x,z)=>Math.max(DB.x0-x,x-DB.x1,DB.z0-z,z-DB.z1,0),dDBe=(x,z)=>Math.hypot(Math.max(DB.x0-x,x-DB.x1,0),Math.max(DB.z0-z,z-DB.z1,0));
 // terreno: 0 en la ciudad; colinas suaves fuera; baja hacia el mar (orilla a ~66 m del borde de la ciudad)
-function heightRaw(x,z){const e=Math.max(-14-x,x-N*P,-14-z,z-N*P,0),ss=(a,b,v)=>{v=clamp((v-a)/(b-a),0,1);return v*v*(3-2*v)},ed=isl(x,z);let h=0;
+function heightRaw(x,z){const e=Math.min(Math.max(-14-x,x-N*P,-14-z,z-N*P,0),dDB(x,z)),ss=(a,b,v)=>{v=clamp((v-a)/(b-a),0,1);return v*v*(3-2*v)},ed=isl(x,z);let h=0;
  if(e>0){const n=Math.sin(x*.045+1.3)*Math.cos(z*.05+.4)*.6+Math.sin(x*.11+z*.07)*.3+Math.cos(z*.13-x*.03+2)*.15;h=5*(n*.5+.5)*ss(4,30,e)*(1-ss(40,58,e))}
  return h+mtn(x,z)-2.4*ss(58,90,66-ed)}
 // montaña (fase 4): cono suave con cima plana de RT m de radio y MH m de altura
@@ -29,7 +31,7 @@ const AP={x0:0,x1:330,z0:380,z1:440},ISLDZ=380,ISL={x:165,z:610+380,r:56},ISLC={
 function islNz(x,z){return Math.sin(x*.023+1.3)*Math.cos(z*.019+.5)*9+Math.sin(x*.057+z*.043+2)*5+Math.cos(z*.071-x*.031)*3}
 // islV: la isla original (el pueblo pesquero se coloca con ella, así que no cambia); isl: isla + península (el ruido de la costa se atenúa para que la pista quede en tierra firme)
 function islV(x,z){const dc=Math.hypot(Math.max(-14-x,x-N*P,0),Math.max(-14-z,z-N*P,0)),dm=Math.hypot(x-MX,z-MZ),da=Math.hypot(Math.max(AP.x0-x,x-AP.x1,0),Math.max(AP.z0-z,z-AP.z1,0)),di=Math.hypot(x-ISLC.x,z-ISLC.z);
- return Math.max(66-dc,MR+85-dm,66-da,ISLC.r-di)+islNz(x,z)}
+ return Math.max(66-dc,MR+85-dm,66-da,ISLC.r-di,66-dDBe(x,z))+islNz(x,z)}
 function islV0(x,z){return ISL.r-Math.hypot(x-ISL.x,z-ISL.z)+islNz(x,z-ISLDZ)} // contorno de la isla original: el pueblo conserva exactamente su trazado
 function isl(x,z){return islV(x,z)}
 function mtnH(r){return r>=MR?0:r<=RT?MH:MH*ssm(0,1,(MR-r)/(MR-RT))}
@@ -79,10 +81,10 @@ function hwNear(x,z,only){let bd=1e9,by=0;for(const po of(only?[only]:HW.polys))
 function hwOn(x,z){return hwNear(x,z).d<4.6}
 // altura de la cubierta del puente (null si no hay puente en ese punto)
 function deckY(x,z){let nr=false;for(const j of HW.junc)if(Math.abs(x-j[0])<75&&Math.abs(z-j[1])<75){nr=true;break}if(!nr)return null;let bd=1e9,a=0,b=0;for(const po of HW.polys){if(po.kind!=='spur')continue;for(let i=0;i<po.length-1;i++){const p=po[i],q=po[i+1],dx=q[0]-p[0],dz=q[1]-p[1],t=clamp(((x-p[0])*dx+(z-p[1])*dz)/(dx*dx+dz*dz),0,1),ex=p[0]+dx*t-x,ez=p[1]+dz*t-z,d=ex*ex+ez*ez;if(d<bd){bd=d;a=p[2]+(q[2]-p[2])*t;b=p[3]+(q[3]-p[3])*t}}}if(bd>4.6*4.6||b-a<.05)return null;return b}
-function heightAt0(x,z){const e=Math.max(-14-x,x-N*P,-14-z,z-N*P,0);if(e<=0)return 0;let r=heightRaw(x,z);if(x>=322)r=mtH(x,z,r);const q=hwNear(x,z);if(q.d>30)return r;return r+(q.y-r)*(1-ssm(14,30,q.d))}
+function heightAt0(x,z){const e=Math.min(Math.max(-14-x,x-N*P,-14-z,z-N*P,0),dDB(x,z));if(e<=0)return 0;let r=heightRaw(x,z);if(x>=322)r=mtH(x,z,r);const q=hwNear(x,z);if(q.d>30)return r;return r+(q.y-r)*(1-ssm(14,30,q.d))}
 // fábricas de las afueras (al este del barrio): el terreno se aplana debajo y delante de cada una
 const FACS=[{k:'ffood',x:300,z:42,w:34,d:22,roof:0x8a3b2b,ch:[-11,-5,1]},{k:'ffurn',x:300,z:200,w:34,d:22,roof:0x5d4037,ch:[-8,4]},{k:'fcloth',x:300,z:238,w:34,d:22,roof:0x5b3a7a,ch:[-8,4]}];
-const PORTH=1.5,PORTF=[[334,394,326,358],[384,394,358,400]],FLAT=[[55,147,322,350],[273,293.5,58,134]],inFac=(x,z,m)=>(x>262-m&&x<300+m&&z>56-m&&z<140+m)||FACS.some(s=>Math.abs(x-s.x)<s.w/2+6+m&&z>s.z-s.d/2-16-m&&z<s.z+s.d/2+4+m)||(x>20-m&&x<300+m&&z>318-m&&z<448+m)||(x>326-m&&x<440+m&&z>292-m&&z<404+m);
+const PORTH=1.5,PORTF=[[334,394,326,358],[384,394,358,400]],FLAT=[[55,147,322,350],[273,293.5,58,134],[-76,-62,149,161]],inFac=(x,z,m)=>(x>262-m&&x<300+m&&z>56-m&&z<140+m)||FACS.some(s=>Math.abs(x-s.x)<s.w/2+6+m&&z>s.z-s.d/2-16-m&&z<s.z+s.d/2+4+m)||(x>20-m&&x<300+m&&z>318-m&&z<448+m)||(x>326-m&&x<440+m&&z>292-m&&z<404+m);
 function portPf(x,z){let pf=1;for(const q of PORTF){const dx=Math.max(q[0]-x,x-q[1],0),dz=Math.max(q[2]-z,z-q[3],0),dd=Math.hypot(dx,dz);if(dd<14)pf=Math.min(pf,ssm(0,14,dd))}return pf}
 function heightAt(x,z){const r=heightAt0(x,z);if(r===0){const pf=portPf(x,z);return pf<1?PORTH*(1-pf):0}let f=1;for(const s of FACS){const dx=Math.max(Math.abs(x-s.x)-s.w/2-6,0),dz=Math.max(s.z-s.d/2-16-z,z-s.z-s.d/2-4,0),q=Math.hypot(dx,dz);if(q<14)f=Math.min(f,ssm(0,14,q))}for(const q of FLAT){const dx=Math.max(q[0]-x,x-q[1],0),dz=Math.max(q[2]-z,z-q[3],0),dd=Math.hypot(dx,dz);if(dd<14)f=Math.min(f,ssm(0,14,dd))}if(r>0){const pf=portPf(x,z);if(pf<1)return r*f*pf+PORTH*(1-pf)}return r*f}
 let seed=11;const rnd=()=>(seed=seed*16807%2147483647)/2147483647,pick=a=>a[rnd()*a.length|0],rr=(a,b)=>a+rnd()*(b-a);
