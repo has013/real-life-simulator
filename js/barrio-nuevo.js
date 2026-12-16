@@ -5,7 +5,7 @@
                      donde el suelo es llano, pegada al borde oeste de la ciudad y dentro del anillo de la autopista; sus calles llegan a las calles de la ciudad.
    Tócalo si quieres: cambiar por dónde van las calles (CALLES), la rotonda (ROT) o las farolas
    Lo carga ciudad.js (al final). Todo con números fijos: no usa rnd() ni pick() y las casas (HOUSES) las crea al final, detrás de todas.
-   Paso 2: casas y bloques de pisos como los del barrio principal (CASAS y SOL). Pendiente: comprar los bloques de pisos, terrenos, que salga en el mapa y que los coches del tráfico y las rutas lo usen.
+   Paso 2: edificios de fachada a los lados de las calles (EDS). Pendiente: casas que se puedan comprar, terrenos, que salga en el mapa y que los coches del tráfico y las rutas lo usen.
    =============================================================================================== */
 'use strict';
 (function(){
@@ -103,35 +103,73 @@ malla(A,ASFM,-1);malla(B,new THREE.MeshLambertMaterial({color:BORD,side:THREE.Do
 // Van en sitios fijos. No cambies el orden ni quites ninguno: las partidas guardan las casas por su número.
 const CASAS=[[-101,4,1,2.5],[-195,12,1,1.5],[-321,28,1,1.5],[-273,32,1,2.5],[-41,32,1,2.5],[-91,34,1,1.5],[-193,38,-1,3],[-321,54,-1,3],[-81,58,-1,2],[-33,58,-1,2],[-233,76,1,5.5],[-23,88,1,3.5],[-41,90,1,1.5],[-157,114,-1,7],[-43,116,-1,3],[-243,126,1,3.5],[-321,142,1,2.5],[-137,144,1,2.5],[-243,158,-1,5],[-311,170,-1,1],[-35,174,-1,2],[-57,176,-1,2],[-89,194,1,1.5],[-53,194,1,1.5],[-199,212,1,2.5],[-79,218,-1,2],[-37,220,-1,2],[-213,240,1,2.5],[-39,252,1,2.5],[-111,254,1,1.5],[-57,254,1,1.5],[-219,266,-1,3]];
 const RES=CASAS.map(c=>({c:[c[0],c[1]+c[2]*c[3]/2],ex:[1,0],ez:[0,1],W:15.8,D:15.8+c[3]})); // casa + hueco hasta la calle
-// ---------- solares de los edificios nuevos: se buscan huecos de 16 x 17 m junto a las calles. Cálculo fijo (no usa rnd): siempre salen los mismos ----------
-// Cada solar es [x, z, hacia dónde mira la puerta]. Se calculan antes que las farolas para que ninguna quede dentro de un edificio.
-const SOL=[];
-{const calle=(x,z)=>Math.min(...Ls.map(o=>dist(o.P,x,z)-o.w/2));   // metros hasta el asfalto más cercano
- const libre=(x,z)=>{for(let a=-8;a<=8;a+=2)for(let b=-8.5;b<=8.5;b+=2.125){const px=x+a,pz=z+b;
-   if(px<DB.x0+1||px>DB.x1-1||pz<DB.z0+1||pz>DB.z1-1||enRot(px,pz,ROT.r1+4)||calle(px,pz)<1.9)return false}
-  return !RES.some(e=>Math.abs(x-e.c[0])<(16+e.W)/2&&Math.abs(z-e.c[1])<(17+e.D)/2)&&!SOL.some(e=>Math.abs(x-e[0])<16.4&&Math.abs(z-e[1])<17.4)};
- for(const lejos of[4,7,11])   // primero los pegados a la calle
-  for(let z=DB.z0+10;z<=DB.z1-10;z++)for(let x=DB.x0+10;x<=DB.x1-10;x++){if(!libre(x,z))continue;
-   const s=calle(x,z+10),n=calle(x,z-10);if(Math.min(s,n)<=lejos)SOL.push([x,z,s<=n?1:-1])}}
-// cada casa tiene interior y pesa mucho: solo se quedan MAX_NUEVAS, repartidas por el barrio
-const MAX_NUEVAS=10;
-{const t=SOL.splice(0),n=Math.min(MAX_NUEVAS,t.length);for(let i=0;i<n;i++)SOL.push(t[Math.floor(i*t.length/n)])}
 // ---------- farolas a lo largo de las calles (lado alternado), con su luz de noche (LAMPS, ciudad.js) ----------
 const brazo=new THREE.BoxGeometry(.12,.1,.95),cab=new THREE.BoxGeometry(.5,.12,.5),poste=mat(0x3a3f44);
 Ls.forEach((L,k)=>{const P=L.P;let d=FAROLA/2,lado=k%2?1:-1;
  for(let i=0;i<P.length-1;i++){const s=Math.hypot(P[i+1][0]-P[i][0],P[i+1][1]-P[i][1]);d+=s;if(d<FAROLA)continue;d=0;lado=-lado;
   const n=nor(P,i),x=P[i][0]+n[0]*lado*(L.w/2+1.2),z=P[i][1]+n[1]*lado*(L.w/2+1.2),dx=-n[0]*lado,dz=-n[1]*lado;
-  if(RES.some(e=>Math.abs(x-e.c[0])<e.W/2+.3&&Math.abs(z-e.c[1])<e.D/2+.3)||SOL.some(e=>Math.abs(x-e[0])<8.3&&Math.abs(z-e[1])<8.8)||enRot(x,z,ROT.r1+3)||x<DB.x0+1||x>DB.x1-1||z<DB.z0+1||z>DB.z1-1||Ls.some(o=>o!==L&&cercaBB(o,x,z,8)&&o.P.some(p=>Math.hypot(p[0]-x,p[1]-z)<o.w/2+.8)))continue; // ni en la rotonda ni encima de otra calle
+  if(RES.some(e=>Math.abs(x-e.c[0])<e.W/2+.3&&Math.abs(z-e.c[1])<e.D/2+.3)||enRot(x,z,ROT.r1+3)||x<DB.x0+1||x>DB.x1-1||z<DB.z0+1||z>DB.z1-1||Ls.some(o=>o!==L&&cercaBB(o,x,z,8)&&o.P.some(p=>Math.hypot(p[0]-x,p[1]-z)<o.w/2+.8)))continue; // ni en la rotonda ni encima de otra calle
   box(x,0,z,.16,4.3,.16,0x3a3f44,true);
   const a=new THREE.Mesh(brazo,poste);a.position.set(x+dx*.45,4.25,z+dz*.45);a.rotation.y=Math.atan2(dx,dz);scene.add(a);
   const c=new THREE.Mesh(cab,lampMat);c.position.set(x+dx*.9,4.16,z+dz*.9);c.rotation.y=a.rotation.y;scene.add(c);
   LAMPS.push({x:x+dx*.9,y:4.1,z:z+dz*.9});const pm=new THREE.Mesh(poolGeo,poolMat);pm.rotation.x=-Math.PI/2;pm.position.set(x+dx*.9,.05,z+dz*.9);pm.userData.st=1;scene.add(pm)}});
+// ---------- edificios de fachada (paso 2): casas de 2 a 4 plantas a los dos lados de cada calle, con la fachada mirando a la calle ----------
+// No se puede entrar (son macizos) y no son casas de HOUSES (las que sí lo son están en CASAS). Todo sale de los números fijos de las calles: siempre quedan igual.
+const ED_ACERA=2.2,ED_PLANTA=3.2;            // metros de acera entre el bordillo y la fachada, alto de cada planta
+const TINTE=[0xffffff,0xffe3bd,0xf6c9ad,0xfff1c2,0xe9efe2]; // tono de la fachada (multiplica la textura): blanco, ocre, terracota, amarillo, verdoso
+const TOLDO=[0xb3392f,0x2f7a4a,0x2f5fa8,0xc98a1d];
+const hs=(a,b)=>{const v=Math.sin(a*127.1+b*311.7)*43758.5453;return v-Math.floor(v)}; // número fijo entre 0 y 1 (no usa rnd)
+const EDS=[],MG={};                           // EDS: edificios puestos {c,ex,ez,W,D}; MG: geometrías unidas por material
+const grupo=(k,mk)=>MG[k]||(MG[k]={p:[],uv:[],i:[],mk});
+// una caja girada (ex = hacia dónde va su ancho, ez = hacia dónde mira su frente), con la textura en metros (cada ventana = 4 m de ancho y una planta de alto)
+function caja(k,mk,cx,cz,y0,W,H,D,ex,ez,ox,oz,tex){const g=new THREE.BoxGeometry(W,H,D),pa=g.attributes.position,ua=g.attributes.uv,o=grupo(k,mk),b=o.p.length/3;
+ for(let v=0;v<pa.count;v++){const lx=pa.getX(v)+(ox||0),ly=pa.getY(v)+H/2+y0,lz=pa.getZ(v)+(oz||0);o.p.push(cx+ex[0]*lx+ez[0]*lz,ly,cz+ex[1]*lx+ez[1]*lz);
+  const f=v>>2,du=f<2?D:W,dv=f===2||f===3?D:H;o.uv.push(tex?ua.getX(v)*du/4:ua.getX(v),tex?ua.getY(v)*dv/ED_PLANTA:ua.getY(v))}
+ const ix=g.index.array;for(let q=0;q<ix.length;q++)o.i.push(b+ix[q]);g.dispose()}
+// triángulos sueltos (tejados)
+function tri(k,mk,P){const o=grupo(k,mk);P.forEach(q=>{o.i.push(o.p.length/3);o.p.push(q[0],q[1],q[2]);o.uv.push(0,0)})}
+// ¿cabe un edificio aquí? (25 puntos de su planta: dentro del barrio, lejos de las calles, la rotonda y los demás edificios)
+const dentroEd=(e,x,z,m)=>{const dx=x-e.c[0],dz=z-e.c[1],a=dx*e.ex[0]+dz*e.ex[1],b=dx*e.ez[0]+dz*e.ez[1];return Math.abs(a)<e.W/2+m&&Math.abs(b)<e.D/2+m};
+function cabe(e){const cer=EDS.filter(o=>Math.abs(o.c[0]-e.c[0])<30&&Math.abs(o.c[1]-e.c[1])<30);for(let a=-.5;a<=.5;a+=.25)for(let b=-.5;b<=.5;b+=.5){const x=e.c[0]+e.ex[0]*a*e.W+e.ez[0]*b*e.D,z=e.c[1]+e.ex[1]*a*e.W+e.ez[1]*b*e.D;
+  if(x<DB.x0+1.5||x>DB.x1-1.5||z<DB.z0+1.5||z>DB.z1-1.5||enRot(x,z,ROT.r1+5))return false;
+  if(Ls.some(o=>cercaBB(o,x,z,10)&&dist(o.P,x,z)<o.w/2+.35+ED_ACERA-.05))return false; // bb: caja de la calle (para no medir las que están lejos)
+  if(RES.some(o=>dentroEd(o,x,z,.05))||cer.some(o=>dentroEd(o,x,z,.05)))return false}
+ if(RES.some(o=>Math.hypot(o.c[0]-e.c[0],o.c[1]-e.c[1])<30&&[[0,0],[.5,.5],[-.5,.5],[.5,-.5],[-.5,-.5],[0,.5],[0,-.5],[.5,0],[-.5,0]].some(q=>dentroEd(e,o.c[0]+q[0]*o.W,o.c[1]+q[1]*o.D,.05))))return false;
+ return !cer.some(o=>[[0,0],[.5,.5],[-.5,.5],[.5,-.5],[-.5,-.5]].some(q=>dentroEd(e,o.c[0]+o.ex[0]*q[0]*o.W+o.ez[0]*q[1]*o.D,o.c[1]+o.ex[1]*q[0]*o.W+o.ez[1]*q[1]*o.D,.05)))}
+// recorrer cada calle por los dos lados poniendo solares de 8 a 13 m
+Ls.forEach((L,li)=>{const P=L.P,cum=[0];for(let i=1;i<P.length;i++)cum.push(cum[i-1]+Math.hypot(P[i][0]-P[i-1][0],P[i][1]-P[i-1][1]));const tot=cum[cum.length-1];
+ const at=d=>{let i=1;while(i<P.length-1&&cum[i]<d)i++;const f=(d-cum[i-1])/((cum[i]-cum[i-1])||1),a=P[i-1],b=P[i],l=Math.hypot(b[0]-a[0],b[1]-a[1])||1;return{x:a[0]+(b[0]-a[0])*f,z:a[1]+(b[1]-a[1])*f,t:[(b[0]-a[0])/l,(b[1]-a[1])/l]}};
+ [-1,1].forEach(s=>{let d=3,n=0;while(d<tot-3){const h1=hs(li*31+s,n),Lw=8+h1*5;if(d+Lw>tot-1)break;const q=at(d+Lw/2),nn=[-q.t[1],q.t[0]],ez=[-nn[0]*s,-nn[1]*s],ex=[ez[1],-ez[0]],sb=L.w/2+.35+ED_ACERA;
+   for(const [fw,fd] of[[1,1],[.72,1],[1,.7],[.6,.65]]){const W=(Lw-.2)*fw,D=(9+hs(li,n*7+s)*4)*fd,e={c:[q.x-ez[0]*(sb+D/2),q.z-ez[1]*(sb+D/2)],ex,ez,W,D,k:li*1000+n*2+(s>0?1:0)};
+    if(cabe(e)){EDS.push(e);break}}
+   d+=Lw;n++}})});
+// dibujar cada edificio
+EDS.forEach(e=>{const r=hs(e.k,1),pl=2+Math.floor(hs(e.k,2)*3),H=pl*ED_PLANTA+.4,tk=Math.floor(hs(e.k,3)*TEX.length),tn=Math.floor(hs(e.k,4)*TINTE.length),[cx,cz]=e.c,{ex,ez,W,D}=e,F=D/2;
+ caja('f'+tk+'_'+tn,()=>new THREE.MeshLambertMaterial({map:TEX[tk],color:TINTE[tn]}),cx,cz,0,W,H,D,ex,ez,0,0,true); // cuerpo con ventanas
+ caja('zocalo',()=>new THREE.MeshLambertMaterial({color:0x8a7d6b}),cx,cz,0,W+.06,.9,D+.06,ex,ez);                  // zócalo de piedra
+ caja('cornisa',()=>new THREE.MeshLambertMaterial({color:0xe8e0cc}),cx,cz,H-.25,W+.3,.25,D+.3,ex,ez);              // cornisa
+ // tejado a dos aguas: la cumbrera va a lo largo de la calle; los hastiales (triángulos de los lados) del color de la cornisa
+ const rh=1.3+hs(e.k,5)*1.1,ov=.35,Y0=H,Y1=H+rh,L=(lx,ly,lz)=>[cx+ex[0]*lx+ez[0]*lz,ly,cz+ex[1]*lx+ez[1]*lz],w2=W/2+ov,d2=F+ov;
+ const teja=()=>new THREE.MeshLambertMaterial({color:0xa4532f,side:THREE.DoubleSide}),hast=()=>new THREE.MeshLambertMaterial({color:0xd9cdb5,side:THREE.DoubleSide});
+ tri('teja',teja,[L(-w2,Y0,d2),L(w2,Y0,d2),L(-w2,Y1,0),L(w2,Y0,d2),L(w2,Y1,0),L(-w2,Y1,0)]);
+ tri('teja',teja,[L(-w2,Y0,-d2),L(-w2,Y1,0),L(w2,Y0,-d2),L(w2,Y0,-d2),L(-w2,Y1,0),L(w2,Y1,0)]);
+ [-1,1].forEach(q=>tri('hast',hast,[L(q*W/2,Y0,F),L(q*W/2,Y0,-F),L(q*W/2,Y1-ov*rh/d2,0)]));
+ // planta baja: tienda con escaparate y toldo, o puerta de casa
+ if(r<.38){caja('vitr',()=>new THREE.MeshLambertMaterial({color:0x2a3a48}),cx,cz,.35,W*.7,2.1,.06,ex,ez,0,F+.03);
+  caja('toldo'+(e.k%TOLDO.length),()=>new THREE.MeshLambertMaterial({color:TOLDO[e.k%TOLDO.length]}),cx,cz,2.65,W*.78,.12,1.3,ex,ez,0,F+.65)}
+ else caja('puerta',()=>new THREE.MeshLambertMaterial({color:0x5a3a22}),cx,cz,0,1.1,2.3,.08,ex,ez,(hs(e.k,6)-.5)*(W-2),F+.04);
+ // balcones en las plantas de arriba
+ for(let f=1;f<pl;f++)if(hs(e.k,10+f)<.6){const bw=Math.min(W*.6,4.5);caja('cornisa',null,cx,cz,f*ED_PLANTA,bw,.12,.8,ex,ez,0,F+.4);caja('balcon',()=>new THREE.MeshLambertMaterial({color:0x2c3036}),cx,cz,f*ED_PLANTA+.12,bw,.9,.05,ex,ez,0,F+.78)}
+ // colisión: casillas de unos 2 m por el borde de la planta (cajas rectas, un poco más grandes si el edificio está girado)
+ const nx=Math.max(1,Math.round(W/2)),nz=Math.max(1,Math.round(D/2));
+ for(let a=0;a<nx;a++)for(let b=0;b<nz;b++){if(a&&b&&a<nx-1&&b<nz-1)continue;const lx=-W/2+(a+.5)*W/nx,lz=-F+(b+.5)*D/nz,hx=W/nx/2,hz=D/nz/2,x=cx+ex[0]*lx+ez[0]*lz,z=cz+ex[1]*lx+ez[1]*lz,
+  rx=Math.abs(ex[0])*hx+Math.abs(ez[0])*hz,rz=Math.abs(ex[1])*hx+Math.abs(ez[1])*hz;colliders.push({x0:x-rx,x1:x+rx,z0:z-rz,z1:z+rz,y0:0,y1:H,on:true})}});
+Object.values(MG).forEach(o=>{if(!o.i.length||!o.mk)return;const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(o.p,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(o.uv,2));g.setIndex(o.i);g.computeVertexNormals();
+ const m=new THREE.Mesh(g,o.mk());m.castShadow=m.receiveShadow=true;scene.add(m)});
 // ---------- árboles en las manzanas (los que caen encima de una calle no se ponen) ----------
-ARB.forEach((a,i)=>{if(Ls.some(o=>o.P.some(p=>Math.hypot(p[0]-a[0],p[1]-a[1])<o.w/2+3))||enRot(a[0],a[1],ROT.r1+3)||RES.some(e=>Math.abs(a[0]-e.c[0])<e.W/2+1.5&&Math.abs(a[1]-e.c[1])<e.D/2+1.5)||SOL.some(e=>Math.abs(a[0]-e[0])<9.5&&Math.abs(a[1]-e[1])<10))return;
+ARB.forEach((a,i)=>{if(Ls.some(o=>o.P.some(p=>Math.hypot(p[0]-a[0],p[1]-a[1])<o.w/2+3))||enRot(a[0],a[1],ROT.r1+3)||EDS.concat(RES).some(e=>dentroEd(e,a[0],a[1],1.5)))return;
  tree(a[0],0,a[1],a[2],a[3],i%3);colliders.push({x0:a[0]-.3,x1:a[0]+.3,z0:a[1]-.3,z1:a[1]+.3,y1:3,on:true})});
 // ---------- las casas de verdad (house() de edificios.js): se puede entrar y comprarlas. La semilla se guarda y se restaura ----------
-{const sd0=seed;CASAS.forEach((c,i)=>{seed=5000+i*7919;house(c[0],c[1],c[2])});
-// las casas nuevas van DESPUÉS de CASAS (así las casas de antes conservan su número)
- SOL.forEach((c,i)=>{seed=9000+i*6007;house(c[0],c[1],c[2])});seed=sd0}
-window.BARRIO={ROT,CALLES:Ls,EDIFICIOS:SOL}; // para los pasos siguientes (edificios, mapa, coches)
+{const sd0=seed;CASAS.forEach((c,i)=>{seed=5000+i*7919;house(c[0],c[1],c[2])});seed=sd0}
+window.BARRIO={ROT,CALLES:Ls,EDIFICIOS:EDS}; // para los pasos siguientes (edificios, mapa, coches)
 })();
