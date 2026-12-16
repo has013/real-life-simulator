@@ -113,6 +113,9 @@ const SOL=[];
  for(const lejos of[4,7,11])   // primero los pegados a la calle
   for(let z=DB.z0+10;z<=DB.z1-10;z++)for(let x=DB.x0+10;x<=DB.x1-10;x++){if(!libre(x,z))continue;
    const s=calle(x,z+10),n=calle(x,z-10);if(Math.min(s,n)<=lejos)SOL.push([x,z,s<=n?1:-1])}}
+// cada casa tiene interior y pesa mucho: solo se quedan MAX_NUEVAS, repartidas por el barrio
+const MAX_NUEVAS=10;
+{const t=SOL.splice(0),n=Math.min(MAX_NUEVAS,t.length);for(let i=0;i<n;i++)SOL.push(t[Math.floor(i*t.length/n)])}
 // ---------- farolas a lo largo de las calles (lado alternado), con su luz de noche (LAMPS, ciudad.js) ----------
 const brazo=new THREE.BoxGeometry(.12,.1,.95),cab=new THREE.BoxGeometry(.5,.12,.5),poste=mat(0x3a3f44);
 Ls.forEach((L,k)=>{const P=L.P;let d=FAROLA/2,lado=k%2?1:-1;
@@ -128,7 +131,7 @@ ARB.forEach((a,i)=>{if(Ls.some(o=>o.P.some(p=>Math.hypot(p[0]-a[0],p[1]-a[1])<o.
  tree(a[0],0,a[1],a[2],a[3],i%3);colliders.push({x0:a[0]-.3,x1:a[0]+.3,z0:a[1]-.3,z1:a[1]+.3,y1:3,on:true})});
 // ---------- las casas de verdad (house() de edificios.js): se puede entrar y comprarlas. La semilla se guarda y se restaura ----------
 {const sd0=seed;CASAS.forEach((c,i)=>{seed=5000+i*7919;house(c[0],c[1],c[2])});
-// los edificios nuevos van DESPUÉS de CASAS (así las casas de antes conservan su número): 1 de cada 4 es bloque de pisos y 1 de cada 12, torre
- SOL.forEach((c,i)=>{seed=9000+i*6007;if(i%4===1)apt(c[0],c[1],c[2],i%12===5);else house(c[0],c[1],c[2])});seed=sd0}
+// las casas nuevas van DESPUÉS de CASAS (así las casas de antes conservan su número)
+ SOL.forEach((c,i)=>{seed=9000+i*6007;house(c[0],c[1],c[2])});seed=sd0}
 window.BARRIO={ROT,CALLES:Ls,EDIFICIOS:SOL}; // para los pasos siguientes (edificios, mapa, coches)
 })();
