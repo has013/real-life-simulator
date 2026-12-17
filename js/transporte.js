@@ -68,7 +68,8 @@ function parkAt(i,j,side,a,t){const x0=i*P,z0=j*P;let x,z,h;
  if(side==0){x=x0+a;z=z0-1.4;h=Math.PI/2}else if(side==1){x=x0+a;z=z0+41.4;h=-Math.PI/2}else if(side==2){x=x0-1.4;z=z0+a;h=Math.PI}else{x=x0+41.4;z=z0+a;h=0}
  spawnCar(t,pick([0xc0392b,0x2980b9,0xf1c40f,0x27ae60,0xecf0f1,0x34495e,0xe67e22]),x,z,h,'parked')}
 parkAt(0,0,0,20,'hatch');
-{const LT=[[14000,.8],[20000,1],[28000,1.35]],used=new Set();[.06,.14,.2,.27,.34,.41,.5,.57,.64,.71,.79,.87,.94].forEach((f,k)=>{let i=Math.floor((HOUSES.length+1)*f);while(used.has(i)&&i<HOUSES.length)i++;const h=HOUSES[i];if(!h||used.has(i))return;used.add(i);const t=LT[k%3];h.local=true;h.price=t[0];h.mul=t[1];setHouseColor(h,0xe67e22);localIn(h)})}
+{const LT=[[14000,.8],[20000,1],[28000,1.35]]; // locales en venta: casas fijas de LOCAL_IDS (edificios.js), no por fracciones: así no se mueven cuando se añaden casas (barrio nuevo)
+ (typeof LOCAL_IDS!=='undefined'?LOCAL_IDS:[]).forEach((id,k)=>{const h=HOUSES.find(q=>q.id===id);if(!h)return;const t=LT[k%3];h.local=true;h.price=t[0];h.mul=t[1];setHouseColor(h,0xe67e22);localIn(h)})}
 DOORS.filter(d=>d.apt).forEach(d=>{d.house=true;HOUSES.push({id:HOUSES.length,x:Math.round(d.x),z:Math.round(d.z),door:d,owned:false,apt:true,price:6000+d.fl*600,inner:null})});
 
 
@@ -421,4 +422,3 @@ function avionStep(dt){for(const a of AVIO){
  BLD.push([X0,ZC-ZW/2,X1-X0,ZW,'#3b3b40'],[226,585+ISLDZ+130,80,16,'#55555c']);
  PLACES.push({x:315,z:601+ISLDZ+130,key:'airstrip',l:'✈',c:'#1f8a70',nt:1});
  seed=sd0})();
-
