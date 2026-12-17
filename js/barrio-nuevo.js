@@ -39,7 +39,7 @@ const CALLES=[
  [6,[[-122,214],[-60,204],[-10,209]]],        // hasta la ciudad (calle z = 209)
  [6,[[-155,262],[-80,270],[-10,263]]]];       // hasta la ciudad (calle z = 263)
 // árboles sueltos en las manzanas: [x, z, tamaño, tipo]
-const ARB=[[-130,60,1.1,0],[-260,110,1,1],[-120,232,1.15,0],[-292,228,1,2],[-245,22,1.05,1],[-112,98,.95,0],[-300,90,1.1,0],[-215,250,1,1],[-160,40,1,2]];
+const ARB=[[-130,60,1.1,0],[-260,110,1,1],[-292,228,1,2],[-245,22,1.05,1],[-112,98,.95,0],[-300,90,1.1,0],[-215,250,1,1],[-160,40,1,2]];
 // ---------- ayudas ----------
 const Y=.006; // el suelo va casi a 0 (el del resto del mundo está en 0)
 function curva(a,c,b){const n=Math.max(6,Math.ceil((Math.hypot(c[0]-a[0],c[1]-a[1])+Math.hypot(b[0]-c[0],b[1]-c[1]))/3)),L=[];
