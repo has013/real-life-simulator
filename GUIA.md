@@ -566,3 +566,8 @@ Reglas para estas fases:
 - **Se carga aparte y al final:** así no cambia ningún `rnd()` ni ningún número de casa. Las casas del barrio, cuando las haya, se crearán aquí y quedarán detrás de todas las demás.
 - **Pendiente:** (2) edificios (casas, pisos, locales) y terrenos; (3) que salga en el mapa del móvil (`interaccion-mapa-clima.js`) y en la vista satélite; (4) que los coches del tráfico, el taxi y los empleados usen las calles curvas y la rotonda (`servicios-trabajos-fisica.js`, rutas `navInit`).
 - **Pendiente de comprobar en el juego:** que se llega bien por la carretera oeste, que no quedan escalones entre la carretera y el barrio, que la costa nueva se ve bien y que el juego no va más lento (la malla del terreno es algo más grande).
+## Ejemplo real: más pisos en el barrio nuevo
+
+- `barrio-nuevo.js`: al final de `NUEVAS` hay 10 bloques más (`'a'` bloque, `'t'` torre) que rellenan huecos. Formato: `[x, z, hacia dónde mira la entrada, metros hasta la calle, tipo]`.
+- Los edificios nuevos se añaden siempre al final de `NUEVAS`, sin cambiar el orden de los anteriores (las partidas guardan los números).
+- Pendiente de comprobar en el juego: entradas, choques con calles y rendimiento.
