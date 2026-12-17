@@ -571,3 +571,9 @@ Reglas para estas fases:
 - `barrio-nuevo.js`: al final de `NUEVAS` hay 10 bloques más (`'a'` bloque, `'t'` torre) que rellenan huecos. Formato: `[x, z, hacia dónde mira la entrada, metros hasta la calle, tipo]`.
 - Los edificios nuevos se añaden siempre al final de `NUEVAS`, sin cambiar el orden de los anteriores (las partidas guardan los números).
 - Pendiente de comprobar en el juego: entradas, choques con calles y rendimiento.
+## Ejemplo real: terrenos en el barrio nuevo
+
+- `isla-grande-metro.js` (lista `D` de `TERRENOS`): terrenos 41 a 51 en el barrio nuevo, con medidas entre 16×16 y 20×16 m. Siguiente número libre: 52 (el atlas de carteles admite hasta el 63).
+- `barrio-nuevo.js`: quitado el árbol que caía sobre un terreno.
+- ⚠️ `isla-grande-metro.js` pasa de 45 KB: dividirlo antes de ampliarlo.
+- Pendiente de comprobar en el juego: comprar, construir y que los vean otros jugadores.
