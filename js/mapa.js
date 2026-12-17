@@ -31,11 +31,12 @@ function mapBg(){const B=window.BARRIO,key=B?'b':'-';if(mbg&&key===mbgKey)return
  g.save();g.beginPath();g.rect(0,0,X(DB.x1),mbg.height);g.clip();g.lineJoin='round';
  for(const[w,c]of[[7,'#e8e8e8'],[5,'#55555c']])for(const po of HW.polys)linea(po,w,c);
  g.restore();
- // barrio: suelo empedrado, calles, rotonda y edificios
- rect(DB.x0,DB.z0,DB.x1-DB.x0,DB.z1-DB.z0,'#cbbd9f');
- if(B){g.lineJoin='round';g.lineCap='round';for(const L of B.CALLES)linea(L.P,L.w+1.5,'#f2efe8');for(const L of B.CALLES)linea(L.P,L.w,'#55555c');
-  const R=B.ROT,disco=(r,c)=>{g.fillStyle=c;g.beginPath();g.arc(X(R.x),Z(R.z),r*SC,0,7);g.fill()};disco(R.r1+.8,'#f2efe8');disco(R.r1,'#55555c');disco(R.r0,'#6fae4f');disco(3,'#4aa3d8');
-  for(const e of B.EDIFICIOS)rect(e.c[0]-6,e.c[1]-6,12,12,'#a9745a')}
+ // barrio: manzanas grises, calles de asfalto, rotonda y edificios (mismo estilo que el barrio principal)
+ rect(DB.x0,DB.z0,DB.x1-DB.x0,DB.z1-DB.z0,'#b9b6ad'); // mismo gris de manzana que el barrio principal
+ if(B){g.lineJoin='round';g.lineCap='round';for(const L of B.CALLES)linea(L.P,L.w,'#4a4a4e'); // asfalto del barrio principal, sin borde
+  const R=B.ROT,disco=(r,c)=>{g.fillStyle=c;g.beginPath();g.arc(X(R.x),Z(R.z),r*SC,0,7);g.fill()};disco(R.r1,'#4a4a4e');disco(R.r0,'#4f7a45');disco(3,'#4aa3d8');
+  const COL=['#c9a27a','#d8c7a0','#b5654a','#9aa7b0','#e0d6c2','#8f6f55','#c4b08a','#a9745a']; // colores fijos de edificios (como los del barrio principal)
+  B.EDIFICIOS.forEach((e,i)=>rect(e.c[0]-6,e.c[1]-6,12,12,COL[i%COL.length]))}
  return mbg}
 function setMap(){const s=big?Math.min(600,innerHeight-60,innerWidth-30):(IS_TOUCH?Math.min(110,Math.round(innerHeight*.3)):170);mm.width=mm.height=s;mm.style.width=mm.style.height=s+'px';if(big){mm.style.top='50%';mm.style.right='50%';mm.style.transform='translate(50%,-50%)'}else{mm.style.top='12px';mm.style.right='12px';mm.style.transform='none'}}
 // zoom del mapa grande: rueda o +/- ; con zoom el mapa sigue al jugador ; arrastrar (si el ratón está libre) para desplazar ; 0 = restablecer
@@ -253,4 +254,3 @@ function navDraw(tf){
   if(l.m==='fly'||l.m==='sail'){const a=navMid(l.pts),q=tf(a[0],a[1]);ctx.setLineDash([]);ctx.font='20px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(l.m==='fly'?'✈️':'⛵',q[0],q[1])}}
  ctx.restore();
  const q=tf(NAV.dest.x,NAV.dest.z);ctx.save();ctx.font='26px sans-serif';ctx.textAlign='center';ctx.textBaseline='bottom';ctx.fillText('📍',q[0],q[1]+5);ctx.restore()}
-
