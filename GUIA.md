@@ -577,3 +577,9 @@ Reglas para estas fases:
 - `barrio-nuevo.js`: quitado el árbol que caía sobre un terreno.
 - ⚠️ `isla-grande-metro.js` pasa de 45 KB: dividirlo antes de ampliarlo.
 - Pendiente de comprobar en el juego: comprar, construir y que los vean otros jugadores.
+## Ejemplo real: el mapa en un fichero aparte y el barrio nuevo
+
+- `js/mapa.js` (nuevo): el mapa del móvil y las rutas, sacados de `interaccion-mapa-clima.js`. Se carga en `index.html` justo después de él. Para cambiar el mapa o las rutas, pide `mapa.js`. Esto sustituye lo que dicen los apartados anteriores sobre `drawMap()` y `mapHover` en `interaccion-mapa-clima.js`, y el aviso de que ese fichero pasaba de 45 KB.
+- `mapBg()` dibuja la imagen que se ve: el mapa de siempre (`stat`) más la tierra del oeste, la autopista y el barrio (lee `window.BARRIO`, de `barrio-nuevo.js`). Una calle nueva en `CALLES` sale sola en el mapa. `MX0` es el borde oeste del mapa y `MW` su ancho.
+- `stat` no cambia (las rutas lo usan para saber dónde hay agua).
+- Pendiente: vista satélite (`mapa-satelite.js`) y rutas hasta el barrio (ahora al tocarlo sale un aviso).
