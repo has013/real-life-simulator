@@ -107,8 +107,13 @@ const CASAS=[[-101,4,1,2.5],[-195,12,1,1.5],[-321,28,1,1.5],[-273,32,1,2.5],[-41
 // Sitios fijos, sacados con un cálculo aparte (caben sin tocar calles, rotonda ni otros edificios). Van DETRÁS de CASAS: no cambies el orden ni quites ninguno, porque las partidas guardan los edificios por su número.
 const NUEVAS=[[-304,22,1,7,'h'],[-224,9,1,5.5,'h'],[-196,241,1,3,'a'],[-177,10,1,5.5,'h'],[-145,249,1,3,'h'],[-132,220,-1,1.5,'h'],[-128,246,1,7,'h'],[-124,191,1,3.5,'h'],[-115,220,-1,2,'a'],[-107,178,-1,1.5,'h'],[-98,220,-1,2,'h'],[-94,248,1,6.5,'t'],[-84,83,1,7,'h'],[-79,116,-1,1.5,'h'],[-79,142,1,6.5,'a'],[-77,248,1,6.5,'h'],[-74,26,1,7,'h'],[-72,193,1,1.5,'h'],[-67,84,1,6.5,'h'],[-64,58,-1,1.5,'h'],[-62,116,-1,1.5,'a'],[-62,141,1,7,'h'],[-62,220,-1,2,'h'],[-45,139,1,7,'t'],[-36,191,1,4,'h'],[-28,137,1,7,'a'],[-26,116,-1,2,'h'],[-24,27,1,6.5,'h'],
  // bloques de pisos que rellenan huecos (añadidos al final)
- [-74.5,176.5,-1,.5,'a'],[-91,177,-1,.5,'t'],[-106.5,194,1,.5,'a'],[-58,32.5,1,.5,'a'],[-295,169.5,-1,.5,'a'],[-23,252,1,.5,'a'],[-97,59.5,-1,1,'t'],[-209,37,-1,1.5,'a'],[-288,55.5,-1,1,'a'],[-210,172.5,-1,4,'t']];
-const RES=CASAS.concat(NUEVAS).map(c=>({c:[c[0],c[1]+c[2]*c[3]/2],ex:[1,0],ez:[0,1],W:15.8,D:15.8+c[3]})); // casa + hueco hasta la calle
+ [-74.5,176.5,-1,.5,'a'],[-91,177,-1,.5,'t'],[-106.5,194,1,.5,'a'],[-58,32.5,1,.5,'a'],[-295,169.5,-1,.5,'a'],[-23,252,1,.5,'a'],[-97,59.5,-1,1,'t'],[-209,37,-1,1.5,'a'],[-288,55.5,-1,1,'a'],[-210,172.5,-1,4,'t'],
+ // 10 bloques más
+ [-153,172,-1,1,'a'],[-254,35,1,1,'a'],[-229,106,-1,1,'a'],[-173,133,1,1,'a'],[-259,254,-1,1,'a'],[-222,201,1,1,'a'],[-137,90,1,1,'a'],[-175,83,1,1,'a'],[-162,215,1,1,'a'],[-292,75,-1,1,'a']];
+// casas que rellenan el resto de huecos. Se crean al terminar de cargar el juego, para que no cambien los números de los pisos
+const MAS=[
+ [-269,61,-1,1,'h'],[-267,134,1,1,'h'],[-240,261,-1,1,'h'],[-180,165,-1,1,'h'],[-245,228,1,1,'h'],[-174,45,-1,1,'h'],[-157,20,1,1,'h'],[-259,87,1,1,'h'],[-155,55,-1,1,'h'],[-138,29,1,1,'h'],[-280,101,1,1,'h'],[-192,103,1,1,'h'],[-304,252,1,1,'h'],[-290,233,1,1,'h'],[-276,213,1,1,'h'],[-118,83,-1,1,'h'],[-118,107,1,1,'h'],[-271,193,-1,1,'h'],[-120,10,1,1,'h'],[-104,132,1,1,'h'],[-285,13,1,1,'h'],[-311,189,-1,1,'h'],[-174,184,-1,1,'h'],[-55,13,1,1,'h'],[-321,73,-1,1,'h'],[-321,123,1,1,'h'],[-292,189,-1,1,'h'],[-195,57,-1,1,'h'],[-153,191,-1,1,'h'],[-266,13,1,1,'h'],[-174,64,-1,1,'h'],[-36,8,1,1,'h'],[-321,3,1,1,'h'],[-74,7,1,1,'h'],[-197,84,1,1,'h'],[-311,208,-1,1,'h'],[-321,92,-1,1,'h'],[-311,227,-1,1,'h']];
+const RES=CASAS.concat(NUEVAS,MAS).map(c=>({c:[c[0],c[1]+c[2]*c[3]/2],ex:[1,0],ez:[0,1],W:15.8,D:15.8+c[3]})); // casa + hueco hasta la calle
 const dentroEd=(e,x,z,m)=>{const dx=x-e.c[0],dz=z-e.c[1],a=dx*e.ex[0]+dz*e.ex[1],b=dx*e.ez[0]+dz*e.ez[1];return Math.abs(a)<e.W/2+m&&Math.abs(b)<e.D/2+m}; // ¿el punto cae dentro de ese solar?
 // ---------- farolas a lo largo de las calles (lado alternado), con su luz de noche (LAMPS, ciudad.js) ----------
 const brazo=new THREE.BoxGeometry(.12,.1,.95),cab=new THREE.BoxGeometry(.5,.12,.5),poste=mat(0x3a3f44);
@@ -126,5 +131,8 @@ ARB.forEach((a,i)=>{if(Ls.some(o=>o.P.some(p=>Math.hypot(p[0]-a[0],p[1]-a[1])<o.
 // ---------- los edificios de verdad (house() y apt() de edificios.js): se puede entrar y comprarlos. La semilla se guarda y se restaura ----------
 {const sd0=seed;CASAS.forEach((c,i)=>{seed=5000+i*7919;house(c[0],c[1],c[2])});
  NUEVAS.forEach((c,i)=>{seed=5000+(CASAS.length+i)*7919;if(c[4]==='h')house(c[0],c[1],c[2]);else apt(c[0],c[1],c[2],c[4]==='t')});seed=sd0}
+// las casas de MAS van las últimas: detrás de todas las casas y de los pisos ya registrados
+const masCasas=()=>{const sd0=seed;MAS.forEach((c,i)=>{seed=9000+i*7919;house(c[0],c[1],c[2])});seed=sd0};
+if(document.readyState==='complete')masCasas();else addEventListener('load',masCasas);
 window.BARRIO={ROT,CALLES:Ls,EDIFICIOS:RES}; // para los pasos siguientes (edificios, mapa, coches)
 })();
