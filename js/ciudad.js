@@ -48,8 +48,12 @@ const SWM=txMat(0xb9b6ad,2),sw=m=>{delete m.userData.st};
 const TERR={}; // malla del terreno: TERR.cut(huecos) quita las celdas de 4x4 m que tocan esos rectángulos
 (function(){const T0=Math.min(LAND0,DB.x0-90)-22,T1=LAND1+22,S=4,n=(T1-T0)/S,vs=n+1,pos=new Float32Array(vs*vs*3),col=new Float32Array(vs*vs*3),idx=[],gr=[.353,.49,.29],sa=[.847,.776,.565],inC=(x,z)=>(x>=-14&&x+S<=N*P&&z>=-14&&z+S<=N*P)||(x>=DB.x0&&x+S<=DB.x1&&z>=DB.z0&&z+S<=DB.z1); // T0 llega hasta el barrio nuevo (DB); su suelo lo pone barrio-nuevo.js
 // en mar abierto (isl<-40) la altura siempre es -2,4: se ahorra heightAt, que es lento (mira toda la autopista)
-for(let j=0;j<vs;j++)for(let i=0;i<vs;i++){const x=T0+i*S,z=T0+j*S,h=isl(x,z)<-40?-2.4:heightAt(x,z),k=(j*vs+i)*3,e=Math.max(-14-x,x-N*P,-14-z,z-N*P,0),w=clamp((10-isl(x,z))/6,0,1),rk=clamp((h-48)/30,0,1),sn=clamp((h-104)/10,0,1),sh=.95+clamp(h/5,0,1)*.18;
- pos[k]=x;pos[k+1]=h;pos[k+2]=z;for(let c=0;c<3;c++)col[k+c]=((((gr[c]*(1-w)+sa[c]*w)*sh)*(1-rk)+.48*rk)*(1-sn)+.95*sn)}
+for(let j=0;j<vs;j++)for(let i=0;i<vs;i++){const x=T0+i*S,z=T0+j*S,k=(j*vs+i)*3;pos[k]=x;pos[k+1]=isl(x,z)<-40?-2.4:heightAt(x,z);pos[k+2]=z}
+// color: hierba (arena junto al mar); roca donde la ladera es empinada (sl = pendiente) o muy alta; nieve en la cima de la montaña (por encima de MH-14 m) si no es muy empinada
+const hg=(i,j)=>pos[(clamp(j,0,vs-1)*vs+clamp(i,0,vs-1))*3+1];
+for(let j=0;j<vs;j++)for(let i=0;i<vs;i++){const x=T0+i*S,z=T0+j*S,k=(j*vs+i)*3,h=pos[k+1],sl=Math.hypot(hg(i+1,j)-hg(i-1,j),hg(i,j+1)-hg(i,j-1))/(2*S),
+  w=clamp((10-isl(x,z))/6,0,1),rk=Math.max(clamp((h-60)/25,0,1),clamp((sl-.95)/.4,0,1)),sn=clamp((h-(MH-14))/6,0,1)*clamp((1.2-sl)/.4,0,1),sh=.95+clamp(h/5,0,1)*.18;
+ for(let c=0;c<3;c++)col[k+c]=((((gr[c]*(1-w)+sa[c]*w)*sh)*(1-rk)+.48*rk)*(1-sn)+.95*sn)}
 // índice de triángulos: se salta la ciudad y las celdas que tapan un hueco (bocas de metro, ver TERR.cut)
 const g=new THREE.BufferGeometry(),build=holes=>{const idx=[];for(let j=0;j<n;j++)for(let i=0;i<n;i++){const x=T0+i*S,z=T0+j*S;if(inC(x,z)||holes.some(r=>x<r.x1-.01&&x+S>r.x0+.01&&z<r.z1-.01&&z+S>r.z0+.01))continue;const a=j*vs+i,b=a+1,c=a+vs,d=c+1;idx.push(a,c,b,b,c,d)}g.setIndex(idx)};
 g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setAttribute('color',new THREE.BufferAttribute(col,3));build([]);g.computeVertexNormals();scene.add(new THREE.Mesh(g,Object.assign(new THREE.MeshLambertMaterial({vertexColors:true}),{defines:{TX:4}})));
