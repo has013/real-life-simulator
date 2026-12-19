@@ -6,6 +6,7 @@
    Tócalo si quieres: cambiar por dónde van las calles (CALLES), la rotonda (ROT) o las farolas
    Lo carga ciudad.js (al final). Todo con números fijos: no usa rnd() ni pick() y las casas (HOUSES) las crea al final, detrás de todas.
    Paso 2: casas (CASAS) y, en NUEVAS, más casas y bloques de pisos de verdad (house() y apt() de edificios.js), en sitios fijos junto a las calles. Ya no hay edificios macizos.
+   Unión con la ciudad: las calles que llegan a la ciudad acaban rectas, con el asfalto y la raya amarilla de la ciudad, y se abren en una boca con bordillo redondeado (UNION).
    Pendiente: terrenos, que salga en el mapa y que los coches del tráfico y las rutas lo usen.
    =============================================================================================== */
 'use strict';
@@ -40,6 +41,19 @@ const CALLES=[
  [6,[[-155,262],[-80,270],[-10,263]]]];       // hasta la ciudad (calle z = 263)
 // árboles sueltos en las manzanas: [x, z, tamaño, tipo]
 const ARB=[[-130,60,1.1,0],[-260,110,1,1],[-292,228,1,2],[-245,22,1.05,1],[-112,98,.95,0],[-300,90,1.1,0],[-215,250,1,1],[-160,40,1,2]];
+// ---------- solares de las casas del barrio principal: [x, z, hacia dónde mira la puerta (1 = +z, -1 = -z), metros hasta la calle] ----------
+// Van en sitios fijos. No cambies el orden ni quites ninguno: las partidas guardan las casas por su número.
+const CASAS=[[-101,4,1,2.5],[-195,12,1,1.5],[-321,28,1,1.5],[-273,32,1,2.5],[-41,32,1,2.5],[-91,34,1,1.5],[-193,38,-1,3],[-321,54,-1,3],[-81,58,-1,2],[-33,58,-1,2],[-233,76,1,5.5],[-23,88,1,3.5],[-41,90,1,1.5],[-157,114,-1,7],[-43,116,-1,3],[-243,126,1,3.5],[-321,142,1,2.5],[-137,144,1,2.5],[-243,158,-1,5],[-311,170,-1,1],[-35,174,-1,2],[-57,176,-1,2],[-89,194,1,1.5],[-53,194,1,1.5],[-199,212,1,2.5],[-79,218,-1,2],[-37,220,-1,2],[-213,240,1,2.5],[-39,252,1,2.5],[-111,254,1,1.5],[-57,254,1,1.5],[-219,266,-1,3]];
+// ---------- más edificios de verdad: [x, z, hacia dónde mira la entrada, metros hasta la calle, tipo: 'h' casa, 'a' bloque de pisos, 't' torre de pisos] ----------
+// Sitios fijos, sacados con un cálculo aparte (caben sin tocar calles, rotonda ni otros edificios). Van DETRÁS de CASAS: no cambies el orden ni quites ninguno, porque las partidas guardan los edificios por su número.
+const NUEVAS=[[-304,22,1,7,'h'],[-224,9,1,5.5,'h'],[-196,241,1,3,'a'],[-177,10,1,5.5,'h'],[-145,249,1,3,'h'],[-132,220,-1,1.5,'h'],[-128,246,1,7,'h'],[-124,191,1,3.5,'h'],[-115,220,-1,2,'a'],[-107,178,-1,1.5,'h'],[-98,220,-1,2,'h'],[-94,248,1,6.5,'t'],[-84,83,1,7,'h'],[-79,116,-1,1.5,'h'],[-79,142,1,6.5,'a'],[-77,248,1,6.5,'h'],[-74,26,1,7,'h'],[-72,193,1,1.5,'h'],[-67,84,1,6.5,'h'],[-64,58,-1,1.5,'h'],[-62,116,-1,1.5,'a'],[-62,141,1,7,'h'],[-62,220,-1,2,'h'],[-45,139,1,7,'t'],[-36,191,1,4,'h'],[-28,137,1,7,'a'],[-26,116,-1,2,'h'],[-24,27,1,6.5,'h'],
+ // bloques de pisos que rellenan huecos (añadidos al final)
+ [-74.5,176.5,-1,.5,'a'],[-91,177,-1,.5,'t'],[-106.5,194,1,.5,'a'],[-58,32.5,1,.5,'a'],[-295,169.5,-1,.5,'a'],[-23,252,1,.5,'a'],[-97,59.5,-1,1,'t'],[-209,37,-1,1.5,'a'],[-288,55.5,-1,1,'a'],[-210,172.5,-1,4,'t'],
+ // 10 bloques más
+ [-153,172,-1,1,'a'],[-254,35,1,1,'a'],[-229,106,-1,1,'a'],[-173,133,1,1,'a'],[-259,254,-1,1,'a'],[-222,201,1,1,'a'],[-137,90,1,1,'a'],[-175,83,1,1,'a'],[-162,215,1,1,'a'],[-292,75,-1,1,'a']];
+// casas que rellenan el resto de huecos. Se crean al terminar de cargar el juego, para que no cambien los números de los pisos
+const MAS=[
+ [-269,61,-1,1,'h'],[-267,134,1,1,'h'],[-240,261,-1,1,'h'],[-180,165,-1,1,'h'],[-245,228,1,1,'h'],[-174,45,-1,1,'h'],[-157,20,1,1,'h'],[-259,87,1,1,'h'],[-155,55,-1,1,'h'],[-138,29,1,1,'h'],[-280,101,1,1,'h'],[-192,103,1,1,'h'],[-304,252,1,1,'h'],[-290,233,1,1,'h'],[-276,213,1,1,'h'],[-118,83,-1,1,'h'],[-118,107,1,1,'h'],[-271,193,-1,1,'h'],[-120,10,1,1,'h'],[-104,132,1,1,'h'],[-285,13,1,1,'h'],[-311,189,-1,1,'h'],[-174,184,-1,1,'h'],[-55,13,1,1,'h'],[-321,73,-1,1,'h'],[-321,123,1,1,'h'],[-292,189,-1,1,'h'],[-195,57,-1,1,'h'],[-153,191,-1,1,'h'],[-266,13,1,1,'h'],[-174,64,-1,1,'h'],[-36,8,1,1,'h'],[-321,3,1,1,'h'],[-74,7,1,1,'h'],[-197,84,1,1,'h'],[-311,208,-1,1,'h'],[-321,92,-1,1,'h'],[-311,227,-1,1,'h']];
 // ---------- ayudas ----------
 const Y=.006; // el suelo va casi a 0 (el del resto del mundo está en 0)
 function curva(a,c,b){const n=Math.max(6,Math.ceil((Math.hypot(c[0]-a[0],c[1]-a[1])+Math.hypot(b[0]-c[0],b[1]-c[1]))/3)),L=[];
@@ -70,16 +84,26 @@ CALLES.forEach(c=>{const w=c[0],q=c[1].map(p=>p.slice());
  [0,2].forEach(k=>{let best=null;Ls.forEach(o=>{const r=cerca(o.P,q[k][0],q[k][1]);if(r.d<25&&(!best||r.d<best.d))best=r});
   if(best){const v=[best.p[0]-q[1][0],best.p[1]-q[1][1]],l=Math.hypot(v[0],v[1])||1;q[k]=[best.p[0]+v[0]/l,best.p[1]+v[1]/l]}}); // se mete 1 m en la otra calle
  Ls.push({P:curva(q[0],q[1],q[2]),w})});
+// ---------- unión con la ciudad: las calles que llegan a la ciudad acaban rectas y alineadas con su calle (z = 47, 101, 155, 209, 263) ----------
+// Entre x=-76 y x=-40 la calle se va enderezando poco a poco (ssm) y desde x=-40 va recta por el centro de la calle de la ciudad. L.ciu = z de esa calle.
+const UNION={x0:-76,x1:-40,boca:-22}; // empieza a enderezarse, ya va recta, empieza la boca (se ensancha hasta x=-14, borde de la ciudad)
+// Si alguna casa estorba, el tramo recto se separa un poco (hasta 3 m) del centro de la calle de la ciudad, y en la boca vuelve al centro.
+const CUERPOS=CASAS.concat(NUEVAS,MAS).map(c=>[c[0],c[1]]),toca=(P,w)=>P.some(p=>p[0]>UNION.x0-8&&CUERPOS.some(c=>Math.hypot(Math.max(Math.abs(p[0]-c[0])-7.9,0),Math.max(Math.abs(p[1]-c[1])-7.9,0))<w/2+.15));
+Ls.forEach(L=>{const e=L.P[L.P.length-1];if(e[0]<-12)return;const z0=[47,101,155,209,263].reduce((a,b)=>Math.abs(b-e[1])<Math.abs(a-e[1])?b:a);L.ciu=z0;
+ const hacer=zt=>L.P.map(p=>{if(p[0]<=UNION.x0)return p;const z=p[1]+(zt-p[1])*ssm(UNION.x0,UNION.x1,p[0]);return[p[0],z+(z0-z)*ssm(UNION.boca-8,DB.x1-2,p[0])]});
+ let best=null;for(const dz of[0,.5,-.5,1,-1,1.5,-1.5,2,-2,2.5,-2.5,3,-3]){const Q=hacer(z0+dz);if(!toca(Q,L.w)){best=Q;break}}
+ if(best)best.forEach((p,i)=>{L.P[i][1]=p[1]});L.P[L.P.length-1][1]=z0});
 Ls.forEach(L=>{const xs=L.P.map(p=>p[0]),zs=L.P.map(p=>p[1]);L.bb=[Math.min(...xs),Math.max(...xs),Math.min(...zs),Math.max(...zs)]}); // caja de cada calle (para no medir las que están lejos)
 const cercaBB=(o,x,z,m)=>x>o.bb[0]-m&&x<o.bb[1]+m&&z>o.bb[2]-m&&z<o.bb[3]+m;
 // ¿ese punto está sobre el asfalto de otra calle (o de la rotonda y su boca)? Ahí no van bordillos ni línea
 const tapado=(L,x,z,m)=>enRot(x,z,ROT.r1+(L.u?5:1))||Ls.some(o=>o!==L&&cercaBB(o,x,z,8)&&dist(o.P,x,z)<o.w/2+m);
-const A=G0(),B=G0(),W=G0();
+const A=G0(),B=G0(),W=G0(),AC=G0(),AM=G0(); // AC: asfalto de la ciudad (tramo recto de las uniones) · AM: raya amarilla
 Ls.forEach(L=>{const P=L.P,h=L.w/2,mid=(i,off)=>{const n=nor(P,i);return[(P[i][0]+P[i+1][0])/2+n[0]*off,(P[i][1]+P[i+1][1])/2+n[1]*off]};
  tira(A,P,-h,h,.02);
- [[h,h+.35],[-h-.35,-h]].forEach(o=>{const sk=i=>{const m=mid(i,(o[0]+o[1])/2);return tapado(L,m[0],m[1],.25)};tira(B,P,o[0],o[1],.11,sk);
+ [[h,h+.35],[-h-.35,-h]].forEach(o=>{const sk=i=>{const m=mid(i,(o[0]+o[1])/2);return tapado(L,m[0],m[1],.25)||(L.ciu&&m[0]>UNION.boca)};tira(B,P,o[0],o[1],.11,sk);
   pared(B,P,o[0]>0?o[0]:o[1],.02,.11,sk)});
- if(L.w>=8)tira(W,P,-.08,.08,.03,i=>{if(i%3)return true;const m=mid(i,0);return tapado(L,m[0],m[1],1)})});
+ if(L.w>=8)tira(W,P,-.08,.08,.03,i=>{if(i%3)return true;const m=mid(i,0);return tapado(L,m[0],m[1],1)||(L.ciu&&m[0]>UNION.x1)});
+ if(L.ciu){const fuera=i=>mid(i,0)[0]<UNION.x1-2;tira(AC,P,-h,h,.024,fuera);tira(AM,P,-.12,.12,.032,fuera)}}); // tramo recto: asfalto y raya amarilla como en la ciudad
 // bocas de la rotonda: el asfalto se ensancha hacia el anillo y el bordillo dobla la esquina
 Ls.forEach(L=>{if(!L.u)return;const u=L.u,t=[-u[1],u[0]],h=L.w/2,th=(h+3.5)/ROT.r1,a=Math.atan2(u[1],u[0]),R=ROT.r1,E=R+5;
  [-1,1].forEach(s=>{const rg=[ROT.x+Math.cos(a+s*th)*(R-.5),ROT.z+Math.sin(a+s*th)*(R-.5)],ed=[ROT.x+u[0]*E+t[0]*s*h,ROT.z+u[1]*E+t[1]*s*h],ce=[ROT.x+u[0]*E,ROT.z+u[1]*E],c0=[ROT.x+u[0]*(R-.5),ROT.z+u[1]*(R-.5)];
@@ -92,7 +116,8 @@ Ls.forEach(L=>{if(!L.u)return;const u=L.u,t=[-u[1],u[0]],h=L.w/2,th=(h+3.5)/ROT.
  const sk=i=>{const p=C[i],a=Math.atan2(p[1]-ROT.z,p[0]-ROT.x);return Ls.some(L=>L.u&&Math.abs(Math.atan2(Math.sin(a-Math.atan2(L.u[1],L.u[0])),Math.cos(a-Math.atan2(L.u[1],L.u[0]))))<(L.w/2+3.5)/ROT.r1)};
  tira(B,C,-.175,.175,.11,sk);pared(B,C,-.175,.02,.11,sk);pared(B,C,.175,.02,.11,sk)}
 const ASFM=Object.assign(new THREE.MeshLambertMaterial({color:ASF,side:THREE.DoubleSide}),{defines:{TX:3}});
-malla(A,ASFM,-1);malla(B,new THREE.MeshLambertMaterial({color:BORD,side:THREE.DoubleSide}),-2);malla(W,new THREE.MeshLambertMaterial({color:0xe8e8e8,side:THREE.DoubleSide}),-3);
+const ACM=Object.assign(new THREE.MeshLambertMaterial({color:ASF,side:THREE.DoubleSide}),{defines:{TX:1}}),AMM=new THREE.MeshLambertMaterial({color:0xe0c030,side:THREE.DoubleSide}),BORM=new THREE.MeshLambertMaterial({color:BORD,side:THREE.DoubleSide});
+malla(A,ASFM,-1);malla(AC,ACM,-1.5);malla(AM,AMM,-3);malla(B,BORM,-2);malla(W,new THREE.MeshLambertMaterial({color:0xe8e8e8,side:THREE.DoubleSide}),-3);
 // ---------- rotonda: calzada en anillo, bordillo, isleta de césped con fuente y árboles ----------
 {const ring=new THREE.RingGeometry(ROT.r0,ROT.r1,56);ring.rotateX(-Math.PI/2);const m=new THREE.Mesh(ring,ASFM);m.position.set(ROT.x,.025,ROT.z);scene.add(m);
  const cy=(r,h,y,c,seg)=>{const q=new THREE.Mesh(new THREE.CylinderGeometry(r,r,h,seg||48),mat(c));q.position.set(ROT.x,y+h/2,ROT.z);scene.add(q);return q};
@@ -100,21 +125,21 @@ malla(A,ASFM,-1);malla(B,new THREE.MeshLambertMaterial({color:BORD,side:THREE.Do
  cy(3.4,.55,.2,0xb9b4a8,32);cy(3,.1,.62,0x4aa3d8,32);cy(.5,1.9,.7,0xb9b4a8,16);cy(1.4,.25,2.4,0xb9b4a8,24);cy(1.2,.08,2.6,0x4aa3d8,24); // fuente
  [[7.5,0],[-7.5,0],[0,7.5],[0,-7.5]].forEach((q,i)=>tree(ROT.x+q[0],.2,ROT.z+q[1],.8+i%2*.15,i%2,i));
  const r=ROT.r0*.72;colliders.push({x0:ROT.x-r,x1:ROT.x+r,z0:ROT.z-r,z1:ROT.z+r,y1:3,on:true})}  // la isleta no se puede atravesar (ni a pie ni en coche)
-// ---------- solares de las casas del barrio principal: [x, z, hacia dónde mira la puerta (1 = +z, -1 = -z), metros hasta la calle] ----------
-// Van en sitios fijos. No cambies el orden ni quites ninguno: las partidas guardan las casas por su número.
-const CASAS=[[-101,4,1,2.5],[-195,12,1,1.5],[-321,28,1,1.5],[-273,32,1,2.5],[-41,32,1,2.5],[-91,34,1,1.5],[-193,38,-1,3],[-321,54,-1,3],[-81,58,-1,2],[-33,58,-1,2],[-233,76,1,5.5],[-23,88,1,3.5],[-41,90,1,1.5],[-157,114,-1,7],[-43,116,-1,3],[-243,126,1,3.5],[-321,142,1,2.5],[-137,144,1,2.5],[-243,158,-1,5],[-311,170,-1,1],[-35,174,-1,2],[-57,176,-1,2],[-89,194,1,1.5],[-53,194,1,1.5],[-199,212,1,2.5],[-79,218,-1,2],[-37,220,-1,2],[-213,240,1,2.5],[-39,252,1,2.5],[-111,254,1,1.5],[-57,254,1,1.5],[-219,266,-1,3]];
-// ---------- más edificios de verdad: [x, z, hacia dónde mira la entrada, metros hasta la calle, tipo: 'h' casa, 'a' bloque de pisos, 't' torre de pisos] ----------
-// Sitios fijos, sacados con un cálculo aparte (caben sin tocar calles, rotonda ni otros edificios). Van DETRÁS de CASAS: no cambies el orden ni quites ninguno, porque las partidas guardan los edificios por su número.
-const NUEVAS=[[-304,22,1,7,'h'],[-224,9,1,5.5,'h'],[-196,241,1,3,'a'],[-177,10,1,5.5,'h'],[-145,249,1,3,'h'],[-132,220,-1,1.5,'h'],[-128,246,1,7,'h'],[-124,191,1,3.5,'h'],[-115,220,-1,2,'a'],[-107,178,-1,1.5,'h'],[-98,220,-1,2,'h'],[-94,248,1,6.5,'t'],[-84,83,1,7,'h'],[-79,116,-1,1.5,'h'],[-79,142,1,6.5,'a'],[-77,248,1,6.5,'h'],[-74,26,1,7,'h'],[-72,193,1,1.5,'h'],[-67,84,1,6.5,'h'],[-64,58,-1,1.5,'h'],[-62,116,-1,1.5,'a'],[-62,141,1,7,'h'],[-62,220,-1,2,'h'],[-45,139,1,7,'t'],[-36,191,1,4,'h'],[-28,137,1,7,'a'],[-26,116,-1,2,'h'],[-24,27,1,6.5,'h'],
- // bloques de pisos que rellenan huecos (añadidos al final)
- [-74.5,176.5,-1,.5,'a'],[-91,177,-1,.5,'t'],[-106.5,194,1,.5,'a'],[-58,32.5,1,.5,'a'],[-295,169.5,-1,.5,'a'],[-23,252,1,.5,'a'],[-97,59.5,-1,1,'t'],[-209,37,-1,1.5,'a'],[-288,55.5,-1,1,'a'],[-210,172.5,-1,4,'t'],
- // 10 bloques más
- [-153,172,-1,1,'a'],[-254,35,1,1,'a'],[-229,106,-1,1,'a'],[-173,133,1,1,'a'],[-259,254,-1,1,'a'],[-222,201,1,1,'a'],[-137,90,1,1,'a'],[-175,83,1,1,'a'],[-162,215,1,1,'a'],[-292,75,-1,1,'a']];
-// casas que rellenan el resto de huecos. Se crean al terminar de cargar el juego, para que no cambien los números de los pisos
-const MAS=[
- [-269,61,-1,1,'h'],[-267,134,1,1,'h'],[-240,261,-1,1,'h'],[-180,165,-1,1,'h'],[-245,228,1,1,'h'],[-174,45,-1,1,'h'],[-157,20,1,1,'h'],[-259,87,1,1,'h'],[-155,55,-1,1,'h'],[-138,29,1,1,'h'],[-280,101,1,1,'h'],[-192,103,1,1,'h'],[-304,252,1,1,'h'],[-290,233,1,1,'h'],[-276,213,1,1,'h'],[-118,83,-1,1,'h'],[-118,107,1,1,'h'],[-271,193,-1,1,'h'],[-120,10,1,1,'h'],[-104,132,1,1,'h'],[-285,13,1,1,'h'],[-311,189,-1,1,'h'],[-174,184,-1,1,'h'],[-55,13,1,1,'h'],[-321,73,-1,1,'h'],[-321,123,1,1,'h'],[-292,189,-1,1,'h'],[-195,57,-1,1,'h'],[-153,191,-1,1,'h'],[-266,13,1,1,'h'],[-174,64,-1,1,'h'],[-36,8,1,1,'h'],[-321,3,1,1,'h'],[-74,7,1,1,'h'],[-197,84,1,1,'h'],[-311,208,-1,1,'h'],[-321,92,-1,1,'h'],[-311,227,-1,1,'h']];
 const RES=CASAS.concat(NUEVAS,MAS).map(c=>({c:[c[0],c[1]+c[2]*c[3]/2],ex:[1,0],ez:[0,1],W:15.8,D:15.8+c[3]})); // casa + hueco hasta la calle
 const dentroEd=(e,x,z,m)=>{const dx=x-e.c[0],dz=z-e.c[1],a=dx*e.ex[0]+dz*e.ex[1],b=dx*e.ez[0]+dz*e.ez[1];return Math.abs(a)<e.W/2+m&&Math.abs(b)<e.D/2+m}; // ¿el punto cae dentro de ese solar?
+// bocas de las uniones con la ciudad: de x=-22 a x=-14 la calle se abre hasta 7 m a cada lado (o lo que dejen las casas: HB = media anchura a cada lado)
+// con el bordillo en curva, como una esquina de la ciudad. La acera (1 m) del borde de la ciudad (x -15 a -14) deja un hueco en cada boca.
+const HUECOS=[],AC2=G0(),B2=G0(),AM2=G0();
+Ls.forEach(L=>{if(!L.ciu)return;const z0=L.ciu,h=L.w/2,xb=UNION.boca,xc=DB.x1,
+  libre=s=>{let m=7;CASAS.concat(NUEVAS,MAS).forEach(c=>{if(c[0]+7.9<xb-1||c[0]-7.9>xc)return;const d=s>0?(c[1]-7.9)-z0:z0-(c[1]+7.9);if(d>-1)m=Math.min(m,d-.4)});return Math.max(h,m)};
+ const HB=[libre(-1),libre(1)];HUECOS.push([z0-HB[0]-.4,z0+HB[1]+.4]);
+ [-1,1].forEach((s,k)=>{const H=HB[k],cv=[];for(let j=0;j<=8;j++){const f=j/8,g=1-f,cx=xc-1.5,cz=z0+s*h;cv.push([g*g*xb+2*g*f*cx+f*f*xc,z0+s*(g*g*h+2*g*f*h+f*f*H)])} // curva del bordillo
+  for(let j=0;j<cv.length-1;j++){const a=cv[j],b=cv[j+1];quad(AC2,[[a[0],.024,z0],[a[0],.024,a[1]],[b[0],.024,z0],[b[0],.024,b[1]]])}
+  const cb=cv.map(p=>[p[0],p[1]+s*.17]);tira(B2,cb,-.175,.175,.11);pared(B2,cb,-.175,.02,.11);pared(B2,cb,.175,.02,.11)});
+ const y=[[xb,.032,z0-.12],[xc+.5,.032,z0-.12],[xb,.032,z0+.12],[xc+.5,.032,z0+.12]];quad(AM2,[y[0],y[2],y[1],y[3]])}); // la raya amarilla llega hasta la ciudad
+{HUECOS.sort((a,b)=>a[0]-b[0]);let z=DB.z0;const acera=(a,b)=>{if(b-a<.5)return;box(DB.x1-.5,0,(a+b)/2,1,G,b-a,0xb9b6ad,false);box(DB.x1-.08,0,(a+b)/2,.16,G+.03,b-a,BORD,false)};
+ HUECOS.forEach(q=>{acera(z,q[0]);z=q[1]});acera(z,DB.z1)}
+malla(AC2,ACM,-1.5);malla(B2,BORM,-2);malla(AM2,AMM,-3);
 // ---------- farolas a lo largo de las calles (lado alternado), con su luz de noche (LAMPS, ciudad.js) ----------
 const brazo=new THREE.BoxGeometry(.12,.1,.95),cab=new THREE.BoxGeometry(.5,.12,.5),poste=mat(0x3a3f44);
 Ls.forEach((L,k)=>{const P=L.P;let d=FAROLA/2,lado=k%2?1:-1;
