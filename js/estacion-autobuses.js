@@ -1,6 +1,6 @@
 /* ===============================================================================================
    FICHA · estacion-autobuses.js
-   Qué hay:          Estación de autobuses (fase 1: solo el edificio), en la tierra nueva al norte de la ciudad, al final de la salida norte de la autopista:
+   Qué hay:          Estación de autobuses (fase 1: solo el edificio), en la tierra nueva al norte de la ciudad, al final de la calle que sale hacia el norte (x=155):
                      calle de acceso, calle delante, explanada, vestíbulo con ventanas transparentes, puertas correderas de cristal e interior (taquilla, panel de salidas, sala de espera y cafetería), torre del reloj,
                      6 andenes con marquesina y el carril de entrada y salida de autobuses.
    Tócalo si quieres: cambiar el edificio de la estación de autobuses, sus muebles o sus andenes
@@ -15,7 +15,7 @@
 // EB: medidas (m). Calle delante (E-O) en z 100..110 al norte de la ciudad (z negativo = norte), vestíbulo detrás de la explanada y los andenes detrás del vestíbulo.
 const EB={cx:142,w:62,d:14,H:7,zf:-126,          // vestíbulo: centro x, ancho, fondo, alto y z de la fachada (mira al sur, hacia la calle)
  calle:{x0:95,x1:235,z0:-110,z1:-100},          // calle delante de la estación
- acceso:{x0:150,x1:160,z0:-100,z1:-72},         // une la calle con el final de la salida norte de la autopista (155,-72)
+ acceso:{x0:150,x1:160,z0:-100,z1:-14},         // calle de acceso desde la ciudad (la dibuja ciudad.js como carretera 'calle' de HW)
  expl:{x0:103,x1:205,z0:-126,z1:-110},          // explanada (acera)
  patio:{x0:110,x1:205,z0:-165,z1:-140},         // patio de andenes (asfalto)
  carril:{x0:205,x1:225,z0:-165,z1:-104},        // entrada y salida de autobuses (lado este)
@@ -32,9 +32,8 @@ const EB={cx:142,w:62,d:14,H:7,zf:-126,          // vestíbulo: centro x, ancho,
   banco=(x,z,giro)=>{const a=giro?.5:1.8,b=giro?1.8:.5;IA(box(x,G,z,a,.45,b,0x8b5a2b,true),'sit')};
 
  // ---------- calles, explanada, patio y carril ----------
- R(EB.acceso,-.2,.3,0x3d3d40,'#3d3d40');R(EB.calle,-.2,.3,0x3d3d40,'#3d3d40');
+ R(EB.calle,-.2,.3,0x3d3d40,'#3d3d40'); // la calle de acceso (EB.acceso) la dibuja ciudad.js: es la carretera 'calle' de HW (mundo-base.js), que va desde la ciudad
  for(let x=EB.calle.x0+3;x<EB.calle.x1-3;x+=7)box(x,.1,(EB.calle.z0+EB.calle.z1)/2,3.5,.02,.25,0xe8e8e8,false); // línea discontinua
- for(let z=EB.acceso.z0+3;z<EB.acceso.z1-3;z+=7)box((EB.acceso.x0+EB.acceso.x1)/2,.1,z,.25,.02,3.5,0xe8e8e8,false);
  R(EB.expl,0,G,C.acera,'#b9b6ad');
  R(EB.patio,-.2,.3,C.asfalto,'#4a4a4e');R(EB.carril,-.2,.3,C.asfalto,'#4a4a4e');
  for(let z=EB.carril.z0+4;z<EB.carril.z1-4;z+=7)box((EB.carril.x0+EB.carril.x1)/2,.1,z,.25,.02,3.5,0xe8e8e8,false);
