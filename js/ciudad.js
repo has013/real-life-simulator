@@ -81,12 +81,13 @@ const SEA=mkPlane(-1600,1900,-1600,1900,0x2e78b8,-.4,'sea'),seaTex=(()=>{const c
 SEA.material=new THREE.MeshLambertMaterial({map:seaTex});
 // el mar solo se dibuja donde hay agua: dentro de la rejilla del terreno, las celdas de 4x4 m con algún punto por debajo de -0,3 m
 // (donde todo está más alto, el suelo tapa el agua y no hace falta); fuera de la rejilla, mar abierto. Las celdas seguidas de una fila se juntan en un solo rectángulo.
+// Solo junto a la costa (esMar): el hueco de la autopista en los cruces queda por debajo de -0,4 m pero no se llena de agua.
 // También se salta los huecos de GHOLE.sea (bocas de metro). Antes era un plano enorme que pasaba por debajo de las islas.
 function seaGeo(){const{T0,S,vs,pos}=TERR.g,n=vs-1,T1=T0+n*S,E0=-1600,E1=1900,P=[],I=[],hs=GHOLE.sea,h=k=>pos[k*3+1],
   q=(x0,z0,x1,z1)=>{if(x1-x0<.01||z1-z0<.01)return;const b=P.length/3;P.push(x0,0,z0,x1,0,z0,x0,0,z1,x1,0,z1);I.push(b,b+2,b+1,b+1,b+2,b+3)};
  q(E0,E0,E1,T0);q(E0,T1,E1,E1);q(E0,T0,T0,T1);q(T1,T0,E1,T1); // marco de mar abierto alrededor de la rejilla
  for(let j=0;j<n;j++){const z=T0+j*S;let i0=-1;
-  for(let i=0;i<=n;i++){let ok=false;if(i<n){const a=j*vs+i,x=T0+i*S;ok=Math.min(h(a),h(a+1),h(a+vs),h(a+vs+1))<-.3&&!hs.some(r=>x<r.x1&&x+S>r.x0&&z<r.z1&&z+S>r.z0)}
+  for(let i=0;i<=n;i++){let ok=false;if(i<n){const a=j*vs+i,x=T0+i*S;ok=Math.min(h(a),h(a+1),h(a+vs),h(a+vs+1))<-.3&&esMar(x+S/2,z+S/2)&&!hs.some(r=>x<r.x1&&x+S>r.x0&&z<r.z1&&z+S>r.z0)}
    if(ok&&i0<0)i0=i;else if(!ok&&i0>=0){q(T0+i0*S,z,T0+i*S,z+S);i0=-1}}}
  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setIndex(I);g.computeVertexNormals();return g}
 SEA.geometry.dispose();SEA.geometry=seaGeo();SEA.rotation.x=0;SEA.userData.mar=1;
