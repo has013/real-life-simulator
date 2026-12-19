@@ -1,7 +1,7 @@
 /* ===============================================================================================
    FICHA · estacion-autobuses.js
    Qué hay:          Estación de autobuses (fase 1: solo el edificio), en la tierra nueva al norte de la ciudad, al final de la salida norte de la autopista:
-                     calle de acceso, calle delante, explanada, vestíbulo con interior (taquilla, panel de salidas, sala de espera y cafetería), torre del reloj,
+                     calle de acceso, calle delante, explanada, vestíbulo con ventanas transparentes, puertas correderas de cristal e interior (taquilla, panel de salidas, sala de espera y cafetería), torre del reloj,
                      6 andenes con marquesina y el carril de entrada y salida de autobuses.
    Tócalo si quieres: cambiar el edificio de la estación de autobuses, sus muebles o sus andenes
    Ojo:              Se carga justo después de isla-grande-metro.js. No crea casas (HOUSES) ni usa rnd()/pick(): no cambia el mapa ni las partidas.
@@ -39,19 +39,44 @@ const EB={cx:142,w:62,d:14,H:7,zf:-126,          // vestíbulo: centro x, ancho,
  R(EB.patio,-.2,.3,C.asfalto,'#4a4a4e');R(EB.carril,-.2,.3,C.asfalto,'#4a4a4e');
  for(let z=EB.carril.z0+4;z<EB.carril.z1-4;z+=7)box((EB.carril.x0+EB.carril.x1)/2,.1,z,.25,.02,3.5,0xe8e8e8,false);
 
- // ---------- vestíbulo: paredes con dos entradas sin puerta (delante, al centro; detrás, hacia los andenes, en EB.cx+10) ----------
- const PT=.3,PH=3.4,pared=(a,b,z)=>{if(b-a>.05)box((a+b)/2,0,z,b-a,EB.H+G,PT,C.pared,true)},
-  conHueco=(z,xh)=>{pared(x0,xh-2,z);pared(xh+2,x1,z);box(xh,G+PH,z,4,EB.H-PH,PT,C.pared,false)};
+ // ---------- vestíbulo: paredes con ventanas de cristal transparente y dos entradas con puerta corredera de cristal ----------
+ // (delante, en el centro; detrás, hacia los andenes, en EB.cx+10). Las paredes se hacen a trozos alrededor de los huecos.
+ const PT=.3,PH=3.4,HT=EB.H+G,VID=new THREE.MeshLambertMaterial({color:0xa8d4ec,transparent:true,opacity:.28,depthWrite:false}),
+  // pared a lo largo de x (en z) o de z (en x) con huecos [a,b,y0,y1]: donde hay hueco pone solo el trozo de abajo y el de arriba
+  paredH=(eje,fijo,a0,a1,huecos)=>{const cortes=[a0,a1];huecos.forEach(h=>cortes.push(h[0],h[1]));cortes.sort((p,q)=>p-q);
+   const pon=(a,b,y0,y1)=>{if(b-a<.05||y1-y0<.05)return;const m=(a+b)/2;if(eje==='x')box(m,y0,fijo,b-a,y1-y0,PT,C.pared,true);else box(fijo,y0,m,PT,y1-y0,b-a,C.pared,true)};
+   for(let i=0;i<cortes.length-1;i++){const a=cortes[i],b=cortes[i+1],h=huecos.find(q=>a>=q[0]-1e-6&&b<=q[1]+1e-6);if(h){pon(a,b,0,h[2]);pon(a,b,h[3],HT)}else pon(a,b,0,HT)}},
+  // cristal transparente en un hueco (tiene colisión: no se puede atravesar) con un travesaño oscuro
+  cristal=(eje,fijo,a,b,y0,y1)=>{const m=(a+b)/2,L=b-a;if(eje==='x'){box(m,y0,fijo,L,y1-y0,.06,VID,true);box(m,(y0+y1)/2,fijo,L,.1,.08,0x3a4550,false)}
+   else{box(fijo,y0,m,.06,y1-y0,L,VID,true);box(fijo,(y0+y1)/2,m,.08,.1,L,0x3a4550,false)}},
+  vf=[],vl=[],zF=EB.zf-PT/2,zB=EB.zf-EB.d+PT/2;
+ for(let x=x0+3;x<=x1-3;x+=4){if(Math.abs(x-EB.cx)<4)continue;vf.push([x-1.8,x+1.8,G+.7,G+6.3])}
+ for(let z=zc-4;z<=zc+4;z+=4)vl.push([z-1.3,z+1.3,G+2,G+5.5]);
  box(EB.cx,0,zc,EB.w,G+.03,EB.d,0xd8d2c4,false);                     // suelo
- conHueco(EB.zf-PT/2,EB.cx);conHueco(EB.zf-EB.d+PT/2,EB.cx+10);
- for(const x of[x0+PT/2,x1-PT/2])box(x,0,zc,PT,EB.H+G,EB.d,C.pared,true);
+ paredH('x',zF,x0,x1,vf.concat([[EB.cx-2,EB.cx+2,0,G+PH]]));            // fachada (sur)
+ paredH('x',zB,x0,x1,[[EB.cx+8,EB.cx+12,0,G+PH]]);                      // pared del fondo (norte)
+ for(const x of[x0+PT/2,x1-PT/2])paredH('z',x,EB.zf-EB.d+PT,EB.zf-PT,vl);  // lados (oeste y este)
+ vf.forEach(h=>cristal('x',zF,h[0],h[1],h[2],h[3]));vl.forEach(h=>{cristal('z',x0+PT/2,h[0],h[1],h[2],h[3]);cristal('z',x1-PT/2,h[0],h[1],h[2],h[3])});
  BLD.push([x0,EB.zf-EB.d,EB.w,EB.d,'#e8e0ce']);
  box(EB.cx,G+EB.H,zc,EB.w+1.2,.5,EB.d+1.2,C.azul,false);            // tejado azul con alero
  box(EB.cx,G+EB.H+.5,zc,EB.w+1.2,.08,EB.d+1.2,0x1a5bb0,false);
- // fachada de cristal (por fuera de la pared sur, menos la puerta) y ventanas en los lados
- for(let x=x0+3;x<=x1-3;x+=4){if(Math.abs(x-EB.cx)<4)continue;box(x,G+.7,EB.zf+.2,3.6,5.6,.06,C.cristal,false);box(x+2,G+.7,EB.zf+.21,.15,5.6,.06,0x3a4550,false)}
- box(EB.cx,G+3.4,EB.zf+.22,EB.w-4,.15,.06,0x3a4550,false);           // travesaño
- for(const sx of[-1,1])for(let z=zc-4;z<=zc+4;z+=4)box(EB.cx+sx*(EB.w/2+.2),G+2,z,.06,3.5,2.6,C.cristal,false);
+ // puertas correderas de cristal (como las de las tiendas): dos hojas que se apartan solas cuando te acercas, con raíl y sensor.
+ // xc = centro del hueco, zp = cara de fuera de la pared, s = hacia dónde está fuera (+1 sur, -1 norte). Mientras está cerrada, una colisión tapa el hueco.
+ const AL=0xb8bec5,puerta=(xc,zp,s)=>{const zh=zp+s*.12,hojas=[],cd={x0:xc-2,x1:xc+2,z0:Math.min(zp,zh)-.3,z1:Math.max(zp,zh)+.3,y0:0,y1:G+PH,on:true};colliders.push(cd);
+   for(const k of[-1,1]){const g=new THREE.Group();g.position.set(xc+k,G,zh);scene.add(g);
+    box(0,.05,0,1.9,3.2,.05,VID,false,g);                                                  // cristal
+    box(0,0,0,2,.1,.08,AL,false,g);box(0,3.2,0,2,.1,.08,AL,false,g);                       // marco abajo y arriba
+    box(-.95,0,0,.1,3.3,.08,AL,false,g);box(.95,0,0,.1,3.3,.08,AL,false,g);                // marco a los lados
+    box(0,1.15,0,1.8,.08,.07,0xf4f4f4,false,g);                                            // franja blanca (para verla)
+    box(-k*.75,1.05,s*.06,.06,.5,.06,0x6b737c,false,g);                                    // tirador
+    hojas.push({g,k})}
+   box(xc,G+PH-.05,zh,4.4,.15,.15,AL,false);box(xc,G+PH+.15,zh+s*.05,.3,.12,.12,0x222222,false); // raíl y sensor
+   let o=0,t0=performance.now();
+   const paso=()=>{const ahora=performance.now(),dt=Math.min(.1,(ahora-t0)/1000);t0=ahora;
+    const cerca=typeof pl!=='undefined'&&Math.abs(pl.x-xc)<3&&Math.abs(pl.z-zp)<4.2&&(typeof py==='undefined'||py<4);
+    o+=clamp((cerca?1:0)-o,-2.2*dt,2.2*dt);for(const h of hojas)h.g.position.x=xc+h.k*(1+o*1.85);cd.on=o<.5;requestAnimationFrame(paso)};
+   requestAnimationFrame(paso)};
+ puerta(EB.cx,EB.zf,1);puerta(EB.cx+10,EB.zf-EB.d,-1);
  // letrero y marquesina de la entrada
  box(EB.cx,G+EB.H+.55,EB.zf+.35,30.4,2.4,.3,C.azul,false);
  cartel('ESTACIÓN DE AUTOBUSES',EB.cx,G+EB.H+1.75,EB.zf+.52,29.5,2,'#1d6fd6','#ffffff');
@@ -61,7 +86,7 @@ const EB={cx:142,w:62,d:14,H:7,zf:-126,          // vestíbulo: centro x, ancho,
  // ---------- interior ----------
  const I=(x,y,z,w,h,d,c,s)=>box(EB.cx+x,G+.03+y,zc+z,w,h,d,c,s),zb=-EB.d/2+PT; // z del interior: zb = cara de dentro de la pared del fondo (norte)
  // taquilla (izquierda al entrar): mostrador con cristal y cartel
- I(-20,0,zb+2.2,10,1.1,1,0x2f5f8a,true);I(-20,1.1,zb+2.2,10.2,.06,1.1,0xdfe3e8,false);I(-20,1.16,zb+2.2,10,1.2,.05,C.cristal,false);
+ I(-20,0,zb+2.2,10,1.1,1,0x2f5f8a,true);I(-20,1.1,zb+2.2,10.2,.06,1.1,0xdfe3e8,false);I(-20,1.16,zb+2.2,10,1.2,.05,VID,false);
  for(const k of[-3,0,3])I(-20+k,1.2,zb+1.6,.5,.35,.4,0x222222,false);                // pantallas de las ventanillas
  cartel('🎫 TAQUILLA',EB.cx-20,G+3.4,zc+zb+.08,6,1,'#1d6fd6','#ffffff');
  {const t=person(0x1d6fd6,{noIdle:1});t.position.set(EB.cx-20,G+.03,zc+zb+1);scene.add(t)}
