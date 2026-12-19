@@ -28,7 +28,8 @@
    ¡El orden importa! El mundo se construye con números aleatorios con semilla fija y las casas se
    numeran según se crean: cambiar el orden de la lista cambiaría el mapa y estropearía las partidas.
    Qué hay en cada fichero: GUIA.md y la FICHA del principio de cada fichero.
-   mundo-base.js ................ 1-3   configuración, terreno, escena 3D, personajes y coches
+   mundo-base.js ................ 1, 3 configuración, terreno (forma de las islas), escena 3D y coches
+   personajes.js ................ 2     personajes: modelo 3D, ropa, peinados y animación
    edificios.js ................. 4     edificios y comercios del barrio principal
    muebles.js ................... 4     interiores y muebles de tiendas y locales
    ciudad.js .................... 5     calles, señales y semáforos
@@ -305,6 +306,7 @@ body.touch #tcjb{left:calc(90px + env(safe-area-inset-left))}
 <!-- ========== JAVASCRIPT PRINCIPAL (secciones 1 a 32) ========== -->
 <script src="js/distancia.js"></script>
 <script src="js/mundo-base.js"></script>
+<script src="js/personajes.js"></script>
 <script src="js/coches.js"></script>
 <script src="js/edificios.js"></script>
 <script src="js/muebles.js"></script>
