@@ -46,7 +46,8 @@ mkPlane(-14,270,-14,270,0x3d3d40,0,'city').material=txMat(0x3d3d40,1);
 const SWM=txMat(0xb9b6ad,2),sw=m=>{delete m.userData.st};
 const TERR={}; // malla del terreno: TERR.cut(huecos) quita las celdas de 4x4 m que tocan esos rectángulos
 (function(){const T0=Math.min(LAND0,DB.x0-90)-22,T1=LAND1+22,S=4,n=(T1-T0)/S,vs=n+1,pos=new Float32Array(vs*vs*3),col=new Float32Array(vs*vs*3),idx=[],gr=[.353,.49,.29],sa=[.847,.776,.565],inC=(x,z)=>(x>=-14&&x+S<=N*P&&z>=-14&&z+S<=N*P)||(x>=DB.x0&&x+S<=DB.x1&&z>=DB.z0&&z+S<=DB.z1); // T0 llega hasta el barrio nuevo (DB); su suelo lo pone barrio-nuevo.js
-for(let j=0;j<vs;j++)for(let i=0;i<vs;i++){const x=T0+i*S,z=T0+j*S,h=heightAt(x,z),k=(j*vs+i)*3,e=Math.max(-14-x,x-N*P,-14-z,z-N*P,0),w=clamp((10-isl(x,z))/6,0,1),rk=clamp((h-48)/30,0,1),sn=clamp((h-104)/10,0,1),sh=.95+clamp(h/5,0,1)*.18;
+// en mar abierto (isl<-40) la altura siempre es -2,4: se ahorra heightAt, que es lento (mira toda la autopista)
+for(let j=0;j<vs;j++)for(let i=0;i<vs;i++){const x=T0+i*S,z=T0+j*S,h=isl(x,z)<-40?-2.4:heightAt(x,z),k=(j*vs+i)*3,e=Math.max(-14-x,x-N*P,-14-z,z-N*P,0),w=clamp((10-isl(x,z))/6,0,1),rk=clamp((h-48)/30,0,1),sn=clamp((h-104)/10,0,1),sh=.95+clamp(h/5,0,1)*.18;
  pos[k]=x;pos[k+1]=h;pos[k+2]=z;for(let c=0;c<3;c++)col[k+c]=((((gr[c]*(1-w)+sa[c]*w)*sh)*(1-rk)+.48*rk)*(1-sn)+.95*sn)}
 // índice de triángulos: se salta la ciudad y las celdas que tapan un hueco (bocas de metro, ver TERR.cut)
 const g=new THREE.BufferGeometry(),build=holes=>{const idx=[];for(let j=0;j<n;j++)for(let i=0;i<n;i++){const x=T0+i*S,z=T0+j*S;if(inC(x,z)||holes.some(r=>x<r.x1-.01&&x+S>r.x0+.01&&z<r.z1-.01&&z+S>r.z0+.01))continue;const a=j*vs+i,b=a+1,c=a+vs,d=c+1;idx.push(a,c,b,b,c,d)}g.setIndex(idx)};
@@ -78,7 +79,7 @@ TERR.cut=build})();
 const SEA=mkPlane(-1600,1900,-1600,1900,0x2e78b8,-.4,'sea'),seaTex=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d');g.fillStyle='#2e78b8';g.fillRect(0,0,64,64);g.strokeStyle='#5fa3d6';g.lineWidth=2;for(const[x,y]of[[16,16],[48,40],[10,50]]){g.beginPath();g.arc(x,y,7,Math.PI*1.1,Math.PI*1.9);g.stroke()}const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(1/20,1/20);return t})();
 SEA.material=new THREE.MeshLambertMaterial({map:seaTex});
 // mar: olas con normales procedurales, color por profundidad, reflejo del cielo, brillo del sol y espuma en la costa
-(function(){const N=300,X0=-460,X1=750, // llega hasta la costa del barrio nuevo
+(function(){const N=400,X0=Math.min(LAND0,DB.x0-90)-40,X1=LAND1+20, // cubre todo el mundo (las dos islas y el borde de LAND0/LAND1), así hay color y espuma en todas las costas
  data=new Uint8Array(N*N);
  for(let j=0;j<N;j++)for(let i=0;i<N;i++)data[j*N+i]=Math.round(clamp((-.4-heightRaw(X0+(i+.5)*(X1-X0)/N,X0+(j+.5)*(X1-X0)/N))/2.2,0,1)*255);
  const dt=new THREE.DataTexture(data,N,N,THREE.LuminanceFormat);dt.minFilter=dt.magFilter=THREE.LinearFilter;dt.needsUpdate=true;
