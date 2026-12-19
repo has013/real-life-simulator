@@ -37,7 +37,8 @@ const GHOLE={city:[{x0:137,x1:141,z0:126,z1:130}],sea:[]},
  mkShapeG=(x0,x1,z0,z1,hs)=>{const sh=new THREE.Shape();sh.moveTo(x0,-z0);sh.lineTo(x1,-z0);sh.lineTo(x1,-z1);sh.lineTo(x0,-z1);sh.lineTo(x0,-z0);sh.holes.push(mkHole());
   hs.forEach(r=>{const hp=new THREE.Path();hp.moveTo(r.x0,-r.z0);hp.lineTo(r.x0,-r.z1);hp.lineTo(r.x1,-r.z1);hp.lineTo(r.x1,-r.z0);hp.closePath();sh.holes.push(hp)});return new THREE.ShapeGeometry(sh)};
 const mkPlane=(x0,x1,z0,z1,c,y,hk)=>{const m=new THREE.Mesh(mkShapeG(x0,x1,z0,z1,GHOLE[hk]||[]),mat(c));m.rotation.x=-Math.PI/2;m.position.y=y;m.userData.gh=[x0,x1,z0,z1,hk];scene.add(m);return m};
-function planeHoles(m){const u=m.userData.gh;m.geometry.dispose();m.geometry=mkShapeG(u[0],u[1],u[2],u[3],GHOLE[u[4]]||[])} // rehace un plano con los huecos actuales
+function planeHoles(m){if(m.userData.mar){m.geometry.dispose();m.geometry=seaGeo();return} // el mar se rehace con seaGeo (solo donde hay agua)
+ const u=m.userData.gh;m.geometry.dispose();m.geometry=mkShapeG(u[0],u[1],u[2],u[3],GHOLE[u[4]]||[])} // rehace un plano con los huecos actuales
 // caja con un hueco rectangular (se parte en hasta 4 cajas alrededor del hueco h)
 function boxHole(x,y,z,w,h,d,c,hl){const X0=x-w/2,X1=x+w/2,Z0=z-d/2,Z1=z+d/2,B=(a,b,e,f)=>{if(b-a>.01&&f-e>.01)L.push(box((a+b)/2,y,(e+f)/2,b-a,h,f-e,c,false))},L=[];
  B(X0,hl.x0,Z0,Z1);B(hl.x1,X1,Z0,Z1);B(hl.x0,hl.x1,Z0,hl.z0);B(hl.x0,hl.x1,hl.z1,Z1);return L}
@@ -52,7 +53,7 @@ for(let j=0;j<vs;j++)for(let i=0;i<vs;i++){const x=T0+i*S,z=T0+j*S,h=isl(x,z)<-4
 // índice de triángulos: se salta la ciudad y las celdas que tapan un hueco (bocas de metro, ver TERR.cut)
 const g=new THREE.BufferGeometry(),build=holes=>{const idx=[];for(let j=0;j<n;j++)for(let i=0;i<n;i++){const x=T0+i*S,z=T0+j*S;if(inC(x,z)||holes.some(r=>x<r.x1-.01&&x+S>r.x0+.01&&z<r.z1-.01&&z+S>r.z0+.01))continue;const a=j*vs+i,b=a+1,c=a+vs,d=c+1;idx.push(a,c,b,b,c,d)}g.setIndex(idx)};
 g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setAttribute('color',new THREE.BufferAttribute(col,3));build([]);g.computeVertexNormals();scene.add(new THREE.Mesh(g,Object.assign(new THREE.MeshLambertMaterial({vertexColors:true}),{defines:{TX:4}})));
-TERR.cut=build})();
+TERR.cut=build;TERR.g={T0,S,vs,pos}})(); // TERR.g: rejilla del terreno con sus alturas (la usa seaGeo)
 // ---- praderas: manchas de hierba muy fina y muy junta (geometría real, 1 dibujo por mancha) ----
 // Cada mata son 3 hojas finas. Se reparten en unas pocas manchas fuera de la ciudad, lejos de la autopista y de las zonas aplanadas.
 (function(){let sd=20240611;const R=()=>{sd=sd+0x6D2B79F5|0;let t=Math.imul(sd^sd>>>15,1|sd);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296},
@@ -78,6 +79,17 @@ TERR.cut=build})();
   im.position.set(cx,0,cz);im.frustumCulled=true;scene.add(im);made++}})();
 const SEA=mkPlane(-1600,1900,-1600,1900,0x2e78b8,-.4,'sea'),seaTex=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d');g.fillStyle='#2e78b8';g.fillRect(0,0,64,64);g.strokeStyle='#5fa3d6';g.lineWidth=2;for(const[x,y]of[[16,16],[48,40],[10,50]]){g.beginPath();g.arc(x,y,7,Math.PI*1.1,Math.PI*1.9);g.stroke()}const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(1/20,1/20);return t})();
 SEA.material=new THREE.MeshLambertMaterial({map:seaTex});
+// el mar solo se dibuja donde hay agua: dentro de la rejilla del terreno, las celdas de 4x4 m con algún punto por debajo de -0,3 m
+// (donde todo está más alto, el suelo tapa el agua y no hace falta); fuera de la rejilla, mar abierto. Las celdas seguidas de una fila se juntan en un solo rectángulo.
+// También se salta los huecos de GHOLE.sea (bocas de metro). Antes era un plano enorme que pasaba por debajo de las islas.
+function seaGeo(){const{T0,S,vs,pos}=TERR.g,n=vs-1,T1=T0+n*S,E0=-1600,E1=1900,P=[],I=[],hs=GHOLE.sea,h=k=>pos[k*3+1],
+  q=(x0,z0,x1,z1)=>{if(x1-x0<.01||z1-z0<.01)return;const b=P.length/3;P.push(x0,0,z0,x1,0,z0,x0,0,z1,x1,0,z1);I.push(b,b+2,b+1,b+1,b+2,b+3)};
+ q(E0,E0,E1,T0);q(E0,T1,E1,E1);q(E0,T0,T0,T1);q(T1,T0,E1,T1); // marco de mar abierto alrededor de la rejilla
+ for(let j=0;j<n;j++){const z=T0+j*S;let i0=-1;
+  for(let i=0;i<=n;i++){let ok=false;if(i<n){const a=j*vs+i,x=T0+i*S;ok=Math.min(h(a),h(a+1),h(a+vs),h(a+vs+1))<-.3&&!hs.some(r=>x<r.x1&&x+S>r.x0&&z<r.z1&&z+S>r.z0)}
+   if(ok&&i0<0)i0=i;else if(!ok&&i0>=0){q(T0+i0*S,z,T0+i*S,z+S);i0=-1}}}
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setIndex(I);g.computeVertexNormals();return g}
+SEA.geometry.dispose();SEA.geometry=seaGeo();SEA.rotation.x=0;SEA.userData.mar=1;
 // mar: olas con normales procedurales, color por profundidad, reflejo del cielo, brillo del sol y espuma en la costa
 (function(){const N=400,X0=Math.min(LAND0,DB.x0-90)-40,X1=LAND1+20, // cubre todo el mundo (las dos islas y el borde de LAND0/LAND1), así hay color y espuma en todas las costas
  data=new Uint8Array(N*N);
