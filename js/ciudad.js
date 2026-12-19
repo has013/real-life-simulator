@@ -65,7 +65,7 @@ TERR.cut=build;TERR.g={T0,S,vs,pos}})(); // TERR.g: rejilla del terreno con sus 
    const P=[[-wd/2,0,0],[wd/2,0,0],[lean*ca,hh,lean*sa]];P.forEach((q,i)=>{pos.push(q[0]*ca-q[2]*sa,q[1],q[0]*sa+q[2]*ca);nor.push(0,1,0);const t=q[1]/hh;col.push(.1+.4*t,.22+.42*t,.06+.14*t)})}
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3));g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));return g})(),
  mt=new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide}),
- dens=IS_TOUCH?4:7,NP=14,m4=new THREE.Matrix4(),q=new THREE.Quaternion(),up=new THREE.Vector3(0,1,0),c=new THREE.Color(),ok=(x,z)=>{const h=heightAt(x,z);return h>.3&&h<30&&heightAt0(x,z)===h&&isl(x,z)>14&&hwNear(x,z).d>16?h:-1};
+ dens=IS_TOUCH?4:7,NP=14,m4=new THREE.Matrix4(),q=new THREE.Quaternion(),up=new THREE.Vector3(0,1,0),c=new THREE.Color(),ok=(x,z)=>{const h=heightAt(x,z);return h>.3&&h<30&&heightAt0(x,z)===h&&isl(x,z)>14&&hwDist(x,z)>16?h:-1};
  let made=0;
  for(let tr=0;tr<900&&made<NP;tr++){
   const cx=-214+R()*(N*P+428),cz=-214+R()*(N*P+428),rad=8+R()*7;
@@ -225,16 +225,18 @@ function buildHighway(){
  const bk=()=>0;
  const wcol=(po,off,skip)=>{for(let i=0;i<po.length-1;i++){if(skip&&skip(i))continue;const a=po[i],b=po[i+1],na=nr(po,i),nb=nr(po,i+1),ax=a[0]+na[0]*off,az=a[1]+na[1]*off,bx=b[0]+nb[0]*off,bz=b[1]+nb[1]*off;WALLS.push({ax,az,bx,bz,ya:Yd(a),yb:Yd(b),x0:Math.min(ax,bx),x1:Math.max(ax,bx),z0:Math.min(az,bz),z1:Math.max(az,bz)})}};
  HW.polys.forEach(po=>{const kd=po.kind,ring=kd==='ring',skipL=ring?i=>nearP(po[i],HW.merge)||nearP(po[i+1],HW.merge):kd==='ramp'?i=>i<3||i>po.length-6:i=>i<1||i>po.length-3||nearP(po[i],HW.mouth,kd==='spur'?5:12)||nearP(po[i+1],HW.mouth,kd==='spur'?5:12); // en los puentes (spur) el hueco de las rampas es de 5 m: antes eran 12 y dejaba sin barandilla los lados del tablero
-  const skipR=ring?i=>nearP(po[i],HW.merge,28)||nearP(po[i+1],HW.merge,28):skipL,sk=(sd,off,base)=>i=>base(i)||(kd==='ramp'&&[i,i+1].some(j=>{const n=nr(po,j);return hwNear(po[j][0]+n[0]*off*sd,po[j][1]+n[1]*off*sd,HW.polys[0]).d<9.4}));
-  const hw=ring?7.8:4.2,ho=hw+.5;rib(A,po,-hw,hw,.08);rib(W,po,-(hw-.2),-(hw-.4),.11,sk(-1,hw-.2,skipL));rib(W,po,hw-.4,hw-.2,.11,sk(1,hw-.2,skipL));
-  if(ring){const dsh=i=>i%3!==0||skipL(i);rib(W,po,-4.3,-4.1,.11,dsh);rib(W,po,4.1,4.3,.11,dsh);rib(Y,po,-.75,-.55,.11);rib(Y,po,.55,.75,.11);rib(R,po,-.25,.25,1.05);wall(R,po,-.25,0,1.05);wall(R,po,.25,0,1.05);wcol(po,0,null)}else if(kd!=='ramp')rib(Y,po,-.08,.08,.11,i=>i%3!==0);
-  if(kd==='spur'){const dj=p=>HW.junc.reduce((m,j)=>Math.min(m,Math.hypot(p[0]-j[0],p[1]-j[1])),1e9),brg=i=>Math.min(dj(po[i]),dj(po[i+1]))<10.5,flat=i=>Yd(po[i])-po[i][2]<.08&&Yd(po[i+1])-po[i+1][2]<.08,nb=i=>!brg(i)||flat(i);
+  const skipR=ring?i=>nearP(po[i],HW.merge,28)||nearP(po[i+1],HW.merge,28):skipL,sk=(sd,off,base)=>i=>base(i)||(kd==='ramp'&&[i,i+1].some(j=>{const n=nr(po,j);return hwNear(po[j][0]+n[0]*off*sd,po[j][1]+n[1]*off*sd,HW.polys[0]).d<RWH+1.6}));
+  const hw=ring?RWH:4.2,ho=hw+.5;rib(A,po,-hw,hw,.08);rib(W,po,-(hw-.2),-(hw-.4),.11,sk(-1,hw-.2,skipL));rib(W,po,hw-.4,hw-.2,.11,sk(1,hw-.2,skipL));
+  if(ring){const dsh=i=>i%3!==0||skipL(i);for(const o of[4.6,8.2]){rib(W,po,-o-.1,-o+.1,.11,dsh);rib(W,po,o-.1,o+.1,.11,dsh)} // líneas entre los 3 carriles de cada sentido
+  rib(Y,po,-.75,-.55,.11);rib(Y,po,.55,.75,.11);rib(R,po,-.25,.25,1.05);wall(R,po,-.25,0,1.05);wall(R,po,.25,0,1.05);wcol(po,0,null)}else if(kd!=='ramp')rib(Y,po,-.08,.08,.11,i=>i%3!==0);
+  if(kd==='spur'){const dj=p=>HW.junc.reduce((m,j)=>Math.min(m,Math.hypot(p[0]-j[0],p[1]-j[1])),1e9),brg=i=>Math.min(dj(po[i]),dj(po[i+1]))<RWH+3,flat=i=>Yd(po[i])-po[i][2]<.08&&Yd(po[i+1])-po[i+1][2]<.08,nb=i=>!brg(i)||flat(i);
    rib(C,po,-4.9,4.9,.02,flat);rib(C,po,-4.9,4.9,-.5,nb);wall(C,po,-4.9,-.5,.02,nb);wall(C,po,4.9,-.5,.02,nb);
    for(let i=0;i<po.length-1;i++){if(brg(i)||flat(i))continue;const a=po[i],b=po[i+1],na=nr(po,i),nb2=nr(po,i+1);for(const sd of[-1,1]){const ax=a[0]+na[0]*4.9*sd,az=a[1]+na[1]*4.9*sd,bx=b[0]+nb2[0]*4.9*sd,bz=b[1]+nb2[1]*4.9*sd;quad(C,[[ax,Yd(a)+.02,az],[ax,a[2]-.7,az],[bx,Yd(b)+.02,bz],[bx,b[2]-.7,bz]])}}}
-  for(const sd of[-1,1]){const sk2=sk(sd,ho,skipR);wall(R,po,ho*sd,.35,.95,sk2);wcol(po,ho*sd,sk2);for(let i=0;i<po.length-1;i+=2){if(sk2(i))continue;const n=nr(po,i);posts.push([po[i][0]+n[0]*ho*sd,Yd(po[i]),po[i][1]+n[1]*ho*sd])}}
+  if(kd!=='calle')for(const sd of[-1,1]){const sk2=sk(sd,ho,skipR); // la calle a la estación de autobuses no lleva vallas
+   wall(R,po,ho*sd,.35,.95,sk2);wcol(po,ho*sd,sk2);for(let i=0;i<po.length-1;i+=2){if(sk2(i))continue;const n=nr(po,i);posts.push([po[i][0]+n[0]*ho*sd,Yd(po[i]),po[i][1]+n[1]*ho*sd])}}
   const step=ring||kd==='byp'?6:kd==='spur'?4:0;
   if(step)for(let i=ring?3:2;i<po.length-1;i+=step){const p=po[i];if(ring?(nearP(p,HW.merge)||nearP(p,HW.junc,38)):(nearP(p,HW.junc,16)||nearP(p,HW.mouth)))continue;
-   const n=nr(po,i),sd=(cnt++%2)?1:-1,off=ring?(bk(po,i)>.35?8.9:9.4):5.4,px=p[0]+n[0]*off*sd,pz=p[1]+n[1]*off*sd,dx=-n[0]*sd,dz=-n[1]*sd,y=Yd(p),ry=Math.atan2(dx,dz);
+   const n=nr(po,i),sd=(cnt++%2)?1:-1,off=ring?RWH+1.5:5.4,px=p[0]+n[0]*off*sd,pz=p[1]+n[1]*off*sd,dx=-n[0]*sd,dz=-n[1]*sd,y=Yd(p),ry=Math.atan2(dx,dz);
    M(.16,4.3,.16,0x3a3f44,px,y,pz);M(.12,.1,.95,0x3a3f44,px+dx*.45,y+4.2,pz+dz*.45,ry);M(.5,.12,.5,lampMat,px+dx*.9,y+4.1,pz+dz*.9,ry);
    LAMPS.push({x:px+dx*.9,y:y+4.1,z:pz+dz*.9});const pm=new THREE.Mesh(poolGeo,poolMat);pm.rotation.x=-Math.PI/2;pm.position.set(px+dx*.9,y+.15,pz+dz*.9);pm.userData.st=1;scene.add(pm)}});
  const mk=(o,c,po)=>{const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(o.p),3));g.setIndex(o.i);g.computeVertexNormals();const mt=new THREE.MeshLambertMaterial({color:c,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:po,polygonOffsetUnits:po});if(c===0x3b3b40)mt.defines={TX:3}; // asfalto de la autopista: misma textura que las calles, sin las rodadas de la cuadrícula
@@ -255,12 +257,13 @@ function hwPos(s,off,dir){const R=HWR;s=((s%R.L)+R.L)%R.L;let lo=0,hi=R.n-1;whil
   nx=lp(R.nm[i][0],R.nm[j][0]),nz=lp(R.nm[i][1],R.nm[j][1]),nl=Math.hypot(nx,nz)||1,tx=lp(R.tg[i][0],R.tg[j][0]),tz=lp(R.tg[i][1],R.tg[j][1]);
  return{x:lp(a[0],b[0])+nx/nl*off*dir,z:lp(a[1],b[1])+nz/nl*off*dir,y:lp(a[2],b[2]),h:Math.atan2(tx*dir,tz*dir)}} // la normal cae a la derecha del sentido de avance (se circula por la derecha)
 {const sd0=seed,L=HWR.L,COL=[0xc0392b,0x2980b9,0xf1c40f,0x27ae60,0xecf0f1,0x34495e,0xe67e22,0x8e44ad,0x16a085,0xbdc3c7,0xd35400,0x2c3e50];
- // 12 coches: 4 grupos (sentido × carril) de 3 coches; carril rápido (2,4 m) con deportivos y utilitarios, carril lento (6 m) con furgonetas y utilitarios. Posiciones y colores fijos (no se usa rnd)
- [[1,2.4],[-1,2.4],[1,6],[-1,6]].forEach((g,gi)=>{for(let k=0;k<3;k++){const fast=g[1]<4,t=fast?(k===1?'sport':'hatch'):(k===1?'van':'hatch'),sp=fast?(t==='sport'?34:28):(t==='van'?22:24),s0=L*(k/3+gi*.083+.013),p=hwPos(s0,g[1],g[0]);
-  const c=spawnCar(t,COL[gi*3+k],p.x,p.z,p.h,'ai',{y:p.y,hw:1,s:s0,dir:g[0],off:g[1],sp,spd:sp,axis:-1,line:-1});c.m.position.y=p.y}});
- // 4 camiones en el carril lento (6 m), 2 por sentido, a 18 (su máximo); posiciones y colores fijos, como los coches
- [[1,.35,0xf2f2ee],[1,.68,0xc0392b],[-1,.42,0x2980b9],[-1,.78,0xe67e22]].forEach(g=>{const s0=L*g[1],p=hwPos(s0,6,g[0]);
-  const c=spawnCar('truck',g[2],p.x,p.z,p.h,'ai',{y:p.y,hw:1,s:s0,dir:g[0],off:6,sp:18,spd:18,axis:-1,line:-1});c.m.position.y=p.y});
+ // 3 carriles por sentido (centros a 2,8 · 6,4 · 10 m del eje): 3 coches en cada uno (18) y 4 camiones en el de fuera. Posiciones y colores fijos (no se usa rnd)
+ const CAR=[[2.8,['sport','hatch','sport'],[34,28,34]],[6.4,['hatch','van','hatch'],[28,24,28]],[10,['van','hatch','van'],[22,24,22]]];
+ [1,-1].forEach((dir,di)=>CAR.forEach(([off,tp,vs],li)=>{for(let k=0;k<3;k++){const gi=di*3+li,s0=L*(k/3+gi*.055+.013),p=hwPos(s0,off,dir);
+  const c=spawnCar(tp[k],COL[(gi*3+k)%COL.length],p.x,p.z,p.h,'ai',{y:p.y,hw:1,s:s0,dir,off,sp:vs[k],spd:vs[k],axis:-1,line:-1});c.m.position.y=p.y}}));
+ // 4 camiones en el carril de fuera (10 m), 2 por sentido, a 18 (su máximo); posiciones y colores fijos, como los coches
+ [[1,.35,0xf2f2ee],[1,.68,0xc0392b],[-1,.42,0x2980b9],[-1,.78,0xe67e22]].forEach(g=>{const s0=L*g[1],p=hwPos(s0,10,g[0]);
+  const c=spawnCar('truck',g[2],p.x,p.z,p.h,'ai',{y:p.y,hw:1,s:s0,dir:g[0],off:10,sp:18,spd:18,axis:-1,line:-1});c.m.position.y=p.y});
  seed=sd0}
 
 // ---------- 5.1 Señales de tráfico (fase 1: sistema base; todavía sin reglas) ----------
@@ -299,7 +302,7 @@ const TLX=[[2,2],[2,3],[3,2],[3,3],[1,3],[3,1],[2,4]];
 try{const ring=HW.polys[0],bad=[...HW.junc,...HW.merge,...HW.mouth];
  for(let i=20;i<ring.length-2;i+=45){const p=ring[i],q=ring[i+1],tx=q[0]-p[0],tz=q[1]-p[1],l=Math.hypot(tx,tz)||1,nx=-tz/l,nz=tx/l;
   if(bad.some(j=>Math.hypot(p[0]-j[0],p[1]-j[1])<60)||bumpAt(p[0],p[1])>.35)continue;
-  for(const sd of[1,-1])addSign('l120',p[0]+nx*10.2*sd,p[1]+nz*10.2*sd,Math.atan2(-tx*sd,-tz*sd),{y:p[3]!==undefined?p[3]:p[2],h:3,s:1.6,col:false})}}catch(e){console.warn('señales autopista',e)}
+  for(const sd of[1,-1])addSign('l120',p[0]+nx*(RWH+2.4)*sd,p[1]+nz*(RWH+2.4)*sd,Math.atan2(-tx*sd,-tz*sd),{y:p[3]!==undefined?p[3]:p[2],h:3,s:1.6,col:false})}}catch(e){console.warn('señales autopista',e)}
 buildSigns();
 
 // ---------- 5.2 Semáforos (fase 3) ----------
