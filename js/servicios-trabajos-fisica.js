@@ -143,7 +143,7 @@ function pushOut(o,r){const nx=clamp(pl.x,o.x0,o.x1),nz=clamp(pl.z,o.z0,o.z1),dx
  else{const l=pl.x-o.x0,rg=o.x1-pl.x,t=pl.z-o.z0,b=o.z1-pl.z,m=Math.min(l,rg,t,b);
   if(m===l)pl.x=o.x0-r;else if(m===rg)pl.x=o.x1+r;else if(m===t)pl.z=o.z0-r;else pl.z=o.z1+r}}
 function blockHit(x,z,r,y){y=y||0;for(const o of colliders)if(o.car&&o.on&&y<o.y1&&y+1.6>(o.y0||0)&&x>o.x0-r&&x<o.x1+r&&z>o.z0-r&&z<o.z1+r)return true;return false}
-function inWater(x,z){return heightAt(x,z)<-.3&&groundH(x,z,py)<-.3}
+function inWater(x,z){return heightAt(x,z)<-.3&&groundH(x,z,py)<-.3&&esMar(x,z)} // esMar: el hueco de la autopista en los cruces está por debajo del mar, pero no es agua
 function stepFoot(dt){if(seat){if(K.KeyW||K.KeyA||K.KeyS||K.KeyD||K.ArrowUp||K.ArrowDown||K.ArrowLeft||K.ArrowRight||K.Space){seat=null;setSit(body,false)}else{body.position.set(seat.x,py,seat.z);animPerson(body,walk,0,dt);return}}
  const fw=(K.KeyW||K.ArrowUp?1:0)-(K.KeyS||K.ArrowDown?1:0),st=(K.KeyA||K.ArrowLeft?1:0)-(K.KeyD||K.ArrowRight?1:0);
  let mx=Math.sin(yaw)*fw+Math.cos(yaw)*st,mz=Math.cos(yaw)*fw-Math.sin(yaw)*st;const l=Math.hypot(mx,mz);
