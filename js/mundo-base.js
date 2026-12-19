@@ -25,7 +25,7 @@ function heightRaw(x,z){const e=Math.min(Math.max(-14-x,x-N*P,-14-z,z-N*P,0),dDB
  if(e>0){const n=Math.sin(x*.045+1.3)*Math.cos(z*.05+.4)*.6+Math.sin(x*.11+z*.07)*.3+Math.cos(z*.13-x*.03+2)*.15;h=5*(n*.5+.5)*ss(4,30,e)*(1-ss(40,58,e))}
  return h+mtn(x,z)-2.4*ss(58,90,66-ed)}
 // montaña (fase 4): cono suave con cima plana de RT m de radio y MH m de altura
-const MX=450,MZ=101,MR=130,MH=120,RT=24;
+const MX=450,MZ=101,MR=130,MH=100,RT=22;
 // distancia tierra adentro (>0 tierra, <0 mar): ciudad con 66 m de margen, montaña con 85 m, más ruido para una costa irregular
 // terreno extra para el aeropuerto (al sur del barrio): una lengua de tierra rectangular con 66 m de orilla alrededor
 const AP={x0:0,x1:330,z0:380,z1:440},ISLDZ=380,ISL={x:165,z:610+380,r:56},ISLC={x:315,z:610+380,r:260}; // ISL: ancla del pueblo pesquero (con su tamaño original) · ISLC: isla redonda grande (pueblo al oeste, aeródromo al este) · ISLDZ: lo que se ha alejado hacia el sur
@@ -40,8 +40,16 @@ function islV(x,z){const dc=Math.hypot(Math.max(-14-x,x-N*P,0),Math.max(-14-z,z-
  return Math.max(66-dc,MR+85-dm,66-da,ISLC.r-di,66-dDBe(x,z),islA(x,z))+islNz(x,z)}
 function islV0(x,z){return ISL.r-Math.hypot(x-ISL.x,z-ISL.z)+islNz(x,z-ISLDZ)} // contorno de la isla original: el pueblo conserva exactamente su trazado
 function isl(x,z){return islV(x,z)}
-function mtnH(r){return r>=MR?0:r<=RT?MH:MH*ssm(0,1,(MR-r)/(MR-RT))}
-function mtn(x,z){const d=Math.hypot(x-MX,z-MZ);if(d>=MR)return 0;const u=mtnH(d)/MH;return mtnH(d)*(1+Math.sin(x*.09+z*.05)*Math.cos(z*.08)*.16*u*(1-u)*4)}
+// montaña: la base cambia de radio según el ángulo (MRf, nunca más de MR), el perfil es cóncavo (suave abajo, empinado arriba),
+// tiene lomas y barrancos suaves (mtnNz) y un hombro al nordeste (MSH). La cima es una explanada de RT m (el mirador). Sin rnd(): todo son fórmulas fijas.
+const MSH={x:MX+58,z:MZ-48,r:34,h:26},MRf=a=>MR*(.88+.07*Math.sin(2*a+1)+.035*Math.sin(3*a+2.3)+.015*Math.sin(5*a+.7));
+function mtnH(r){return r>=MR?0:r<=RT?MH:MH*ssm(0,1,(MR-r)/(MR-RT))} // perfil redondo antiguo (ya no se usa para el terreno)
+function mtnNz(x,z){const h=(i,j)=>{const s=Math.sin(i*127.1+j*311.7)*43758.5453;return s-Math.floor(s)},v=(x,z)=>{const i=Math.floor(x),j=Math.floor(z),fx=x-i,fz=z-j,u=fx*fx*(3-2*fx),w=fz*fz*(3-2*fz);
+  return(h(i,j)*(1-u)+h(i+1,j)*u)*(1-w)+(h(i,j+1)*(1-u)+h(i+1,j+1)*u)*w};return(v(x*.022,z*.022)-.5)*2+(v(x*.05+7,z*.05+3)-.5)*.9+(v(x*.11+1,z*.11+9)-.5)*.35}
+function mtn(x,z){const dx=x-MX,dz=z-MZ,d=Math.hypot(dx,dz);if(d>=MR)return 0;if(d<=RT)return MH;const a=Math.atan2(dz,dx),Rb=MRf(a),u=(Rb-d)/(Rb-RT);if(u<=0)return 0;
+ const p=Math.pow(u,1.5)*ssm(0,.25,u),w=4*u*(1-u)*ssm(0,.4,u),q=Math.cos(5*a+.8*Math.sin(2*a+1)+.012*d),rg=1-2*Math.pow(Math.abs(q),.6),
+  sh=MSH.h*Math.exp(-((x-MSH.x)**2+(z-MSH.z)**2)/(2*MSH.r*MSH.r))*ssm(0,.3,u)*ssm(RT,RT+22,d);
+ return Math.max(0,MH*p+w*(10*rg+8*mtnNz(x,z))+sh)}
 // autopista: anillo con esquinas redondeadas a 30 m de la ciudad + 4 accesos por las calles del barrio.
 // En cada acceso la carretera pasa a nivel del suelo y la autopista se HUNDE (BR m) para pasar POR DEBAJO de ella; 4 rampas por acceso (2 por cada lado de la autopista, para entrar y salir en ambos sentidos)
 const CUTF=15,RDF0=10,RDF1=90,FL=.35,ESMAR=20; // en los cruces la carretera va plana a 0 m y la autopista baja hasta -BR m (a ±RDF0 m del cruce) y sube suave hasta ±RDF1 m. FL ya no se usa
@@ -79,17 +87,21 @@ function rayRing(ring,c0,s){let best=1e9;const n=ring.length;for(let i=0;i<n;i++
    rp.kind='ramp';HW.polys.push(rp);HW.merge.push(M);HW.mouth.push(P0)}}
  // la autopista se hunde BR m en cada cruce (a ±RDF0 m del cruce está al fondo y vuelve a subir poco a poco hasta ±RDF1 m, que queda antes de donde se incorporan las rampas)
  for(const p of ring){let dd=1e9;for(const j of HW.junc)dd=Math.min(dd,Math.hypot(p[0]-j[0],p[1]-j[1]));p[2]+=(-BR-p[2])*(1-ssm(RDF0,RDF1,dd))}})(); // en el cruce queda a -BR (BR m por debajo de la carretera, que va a 0)
-// carretera de montaña: sale de la autopista (por el sur de la montaña) y sube en espiral con pendiente constante hasta la cima
-(function(){const Hi=y=>{let a=RT,b=MR;for(let i=0;i<30;i++){const m=(a+b)/2;mtnH(m)>y?a=m:b=m}return(a+b)/2},ring=HW.polys[0],dl=rayRing(ring,[MX,MZ+MR],[0,1]),C=[MX,MZ+MR+dl],yS=ring.reduce((b,p)=>Math.hypot(p[0]-C[0],p[1]-C[1])<Math.hypot(b[0]-C[0],b[1]-C[1])?p:b)[2],pts=[[C[0],C[1],yS]],ds=6;let y=yS,th=Math.PI/2;pts[0]=[C[0],C[1]-9,yS];for(let t=9+ds;t<dl;t+=ds)pts.push([C[0],C[1]-t,yS]);HW.merge.push(C);HW.mouth.push(C);
- for(let k=0;k<500&&y<MH-.3;k++){const r=Hi(y)*(1+.05*Math.sin(th*5));pts.push([MX+Math.cos(th)*r,MZ+Math.sin(th)*r,y]);y+=ds*.14;th+=ds*.99/Math.max(r,8)}
- pts.push([MX+Math.cos(th)*(RT-2),MZ+Math.sin(th)*(RT-2),MH]);pts.kind='mroad';HW.polys.push(pts);HW.mt=pts})();
+// carretera de montaña: sale de la autopista (por el sur de la montaña) y sube en espiral con pendiente constante hasta la cima.
+// Va pegada a la ladera: en cada ángulo busca (Hi) el radio donde la montaña tiene la altura de la carretera. Solo se excava su ancho (mtH: hasta 7,5 m del eje)
+(function(){const Hi=(y,th)=>{let a=RT,b=MR;for(let i=0;i<30;i++){const m=(a+b)/2;mtn(MX+Math.cos(th)*m,MZ+Math.sin(th)*m)>y?a=m:b=m}return(a+b)/2},ring=HW.polys[0],dl=rayRing(ring,[MX,MZ+MR],[0,1]),C=[MX,MZ+MR+dl],yS=ring.reduce((b,p)=>Math.hypot(p[0]-C[0],p[1]-C[1])<Math.hypot(b[0]-C[0],b[1]-C[1])?p:b)[2],pts=[[C[0],C[1],yS]],ds=6;let y=yS,th=Math.PI/2;pts[0]=[C[0],C[1]-9,yS];for(let t=9+ds;t<dl;t+=ds)pts.push([C[0],C[1]-t,yS]);HW.merge.push(C);HW.mouth.push(C);
+ for(let k=0;k<500&&y<MH-.3;k++){const r=Hi(y,th);pts.push([MX+Math.cos(th)*r,MZ+Math.sin(th)*r,y]);y+=ds*.14;th+=ds*.99/Math.max(r,8)}
+ pts.push([MX+Math.cos(th)*(RT-2),MZ+Math.sin(th)*(RT-2),MH]);
+ {const o=pts.splice(0);o.forEach((p,i)=>{if(i){const q=o[i-1],n=Math.ceil(Math.hypot(p[0]-q[0],p[1]-q[1])/6);for(let k=1;k<n;k++)pts.push(q.map((v,c)=>v+(p[c]-v)*k/n))}pts.push(p)})} // tramos de 6 m como mucho (los árboles y rocas se apartan de cada punto)
+ pts.kind='mroad';HW.polys.push(pts);HW.mt=pts})();
 
-function mtH(x,z,r){const dx=x-MX,dz=z-MZ;if(!HW.mt||dx*dx+dz*dz>(MR+25)*(MR+25))return r;const q=hwNear(x,z,HW.mt);return q.d>=18?r:q.y+(r-q.y)*ssm(5,18,q.d)}
-function hwNear(x,z,only){let bd=1e9,by=0;for(const po of(only?[only]:HW.polys))for(let i=0;i<po.length-1;i++){const p=po[i],q=po[i+1],dx=q[0]-p[0],dz=q[1]-p[1],t=clamp(((x-p[0])*dx+(z-p[1])*dz)/(dx*dx+dz*dz),0,1),ex=p[0]+dx*t-x,ez=p[1]+dz*t-z,d=ex*ex+ez*ez;if(d<bd){bd=d;by=p[2]+(q[2]-p[2])*t}}return{d:Math.sqrt(bd),y:by}}
+function mtH(x,z,r){const dx=x-MX,dz=z-MZ;if(!HW.mt||dx*dx+dz*dz>(MR+45)*(MR+45))return r;if(Math.abs(dx)<8.5&&dz>-18.5&&dz<17.5)return r; // debajo del mirador y la tienda de la cima no se excava (queda plano a MH)
+ const q=hwNear(x,z,HW.mt);return q.d>=7.5?r:q.y+(r-q.y)*ssm(4.6,7.5,q.d)}
+function hwNear(x,z,only,nm){let bd=1e9,by=0;for(const po of(only?[only]:HW.polys)){if(nm&&po.kind==='mroad')continue;for(let i=0;i<po.length-1;i++){const p=po[i],q=po[i+1],dx=q[0]-p[0],dz=q[1]-p[1],t=clamp(((x-p[0])*dx+(z-p[1])*dz)/(dx*dx+dz*dz),0,1),ex=p[0]+dx*t-x,ez=p[1]+dz*t-z,d=ex*ex+ez*ez;if(d<bd){bd=d;by=p[2]+(q[2]-p[2])*t}}}return{d:Math.sqrt(bd),y:by}}
 function hwOn(x,z){return hwNear(x,z).d<4.6}
 // altura de la cubierta del puente (null si no hay puente en ese punto)
 function deckY(x,z){let nr=false;for(const j of HW.junc)if(Math.abs(x-j[0])<75&&Math.abs(z-j[1])<75){nr=true;break}if(!nr)return null;let bd=1e9,a=0,b=0;for(const po of HW.polys){if(po.kind!=='spur')continue;for(let i=0;i<po.length-1;i++){const p=po[i],q=po[i+1],dx=q[0]-p[0],dz=q[1]-p[1],t=clamp(((x-p[0])*dx+(z-p[1])*dz)/(dx*dx+dz*dz),0,1),ex=p[0]+dx*t-x,ez=p[1]+dz*t-z,d=ex*ex+ez*ez;if(d<bd){bd=d;a=p[2]+(q[2]-p[2])*t;b=p[3]+(q[3]-p[3])*t}}}if(bd>4.6*4.6||b-a<.05)return null;return b}
-function heightAt0(x,z){const e=Math.min(Math.max(-14-x,x-N*P,-14-z,z-N*P,0),dDB(x,z));if(e<=0)return 0;let r=heightRaw(x,z);if(x>=322)r=mtH(x,z,r);const q=hwNear(x,z);if(q.d>30)return r;return r+(q.y-r)*(1-ssm(14,30,q.d))}
+function heightAt0(x,z){const e=Math.min(Math.max(-14-x,x-N*P,-14-z,z-N*P,0),dDB(x,z));if(e<=0)return 0;let r=heightRaw(x,z);if(x>=322)r=mtH(x,z,r);const q=hwNear(x,z,null,1);if(q.d>30)return r;return r+(q.y-r)*(1-ssm(14,30,q.d))}
 // fábricas de las afueras (al este del barrio): el terreno se aplana debajo y delante de cada una
 const FACS=[{k:'ffood',x:300,z:42,w:34,d:22,roof:0x8a3b2b,ch:[-11,-5,1]},{k:'ffurn',x:300,z:200,w:34,d:22,roof:0x5d4037,ch:[-8,4]},{k:'fcloth',x:300,z:238,w:34,d:22,roof:0x5b3a7a,ch:[-8,4]}];
 const PORTH=1.5,PORTF=[[334,394,326,358],[384,394,358,400]],FLAT=[[55,147,322,350],[273,293.5,58,134]],inFac=(x,z,m)=>(x>262-m&&x<300+m&&z>56-m&&z<140+m)||FACS.some(s=>Math.abs(x-s.x)<s.w/2+6+m&&z>s.z-s.d/2-16-m&&z<s.z+s.d/2+4+m)||(x>20-m&&x<300+m&&z>318-m&&z<448+m)||(x>326-m&&x<440+m&&z>292-m&&z<404+m);
@@ -197,58 +209,7 @@ function box(x,y,z,w,h,d,c,solid,parent){
  if(parent)parent.add(m);else{scene.add(m);m.userData.st=1}
  if(solid)colliders.push({x0:x-w/2,x1:x+w/2,z0:z-d/2,z1:z+d/2,y0:y,y1:y+h,on:true});if(!parent&&y+h>G+.6&&(w>=.8||d>=.8||h>=2))HB.push({x0:x-w/2,x1:x+w/2,z0:z-d/2,z1:z+d/2,y0:y,y1:y+h});return m}
 function part(geo,c,x,y,z,parent){const m=new THREE.Mesh(geo,mat(c));m.position.set(x,y,z);parent.add(m);return m}
-const EMT=[],WINM=[],EMM=new Map(),GLASSW=[]; // GLASSW: fachadas transparentes que se encienden de noche
-// fachadas: cada casilla son 4x4 m (se dibuja en 128 unidades). st = tipo de ventana, 0 a 5; see = cristal transparente
-// TXS = resolución en píxeles de cada fachada (512 detallado; 256 si el móvil va justo de memoria)
-const TXS=512;
-function mkTex(wall,win,brick,st,see){const S=128,mk=px=>{const c=document.createElement('canvas');c.width=c.height=px;const g=c.getContext('2d');g.scale(px/S,px/S);return[c,g]},[c,g]=mk(TXS),[e,h]=mk(256),K=TXS/S,R=Math.random,
- F=(x,y,w,d,col)=>{g.fillStyle=col;g.fillRect(x,y,w,d)},
- WR=f=>{for(const ox of[-S,0,S])for(const oy of[-S,0,S]){g.save();g.translate(ox,oy);f();g.restore()}}, // se repite en los bordes para que encaje al enlosar
- VG=(x,y,w,d,c0,c1)=>{const q=g.createLinearGradient(0,y,0,y+d);q.addColorStop(0,c0);q.addColorStop(1,c1);F(x,y,w,d,q)};
- F(0,0,S,S,wall);
- if(brick){F(0,0,S,S,'#b9ac9a');const rh=S/21;for(let r=0;r<21;r++){const y=r*rh,o=r%2*8;for(let x=0;x<S;x+=16){const dark=R()<.07,col=dark?'rgba(45,20,10,':R()<.5?'rgba(0,0,0,':'rgba(255,200,150,',al=(dark?.3:0)+R()*.2+')';
-   for(const xx of[x+o,x+o-S]){F(xx+.7,y+.7,14.6,rh-1.4,wall);F(xx+.7,y+.7,14.6,rh-1.4,col+al);F(xx+.7,y+.7,14.6,.7,'rgba(255,255,255,.14)');F(xx+.7,y+rh-1.3,14.6,.6,'rgba(0,0,0,.22)')}}}}
- // manchas grandes de suciedad y desgaste
- for(let i=0;i<30;i++){const x=R()*S,y=R()*S,r=8+R()*24,w=R()<.55,al=.03+R()*.05;WR(()=>{const q=g.createRadialGradient(x,y,0,x,y,r);q.addColorStop(0,w?'rgba(40,35,30,'+al+')':'rgba(255,250,235,'+al+')');q.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=q;g.fillRect(x-r,y-r,r*2,r*2)})}
- // grano
- for(let i=0;i<3600;i++)F(R()*S,R()*S,.4+R()*.5,.4+R()*.5,'rgba('+(R()<.5?'0,0,0':'255,255,255')+','+(.03+R()*.08)+')');
- if(!brick){ // chorretones de lluvia y grietas finas
-  for(let i=0;i<7;i++){const x=R()*S,y=R()*S,w=.8+R()*2.4,d=24+R()*60;WR(()=>VG(x,y,w,d,'rgba(50,45,40,.1)','rgba(50,45,40,0)'))}
-  for(let i=0;i<2;i++){let x=R()*S,y=R()*S;g.strokeStyle='rgba(45,40,35,.38)';g.lineWidth=.35;WR(()=>{g.beginPath();g.moveTo(x,y);let px=x,py=y;for(let k=0;k<16;k++){px+=R()*4-2;py+=R()*3.5;g.lineTo(px,py)}g.stroke()})}}
- // ventana: [x,y,ancho,alto,hojas]
- const[x,y,w,d,n]=[[34,24,60,68,2],[38,24,52,70,2],[36,22,56,94,2],[10,32,108,56,4],[42,24,44,70,2],[24,22,80,76,3]][st],
-  frame=st===3?'#4a525a':st===4?'#7a5236':'#ece8de';
- if(st===1){F(x-8,y-12,w+16,8,'#d9cdb8');F(x-8,y-12,w+16,1,'rgba(255,255,255,.4)');F(x-8,y-5,w+16,1.5,'rgba(0,0,0,.28)');F(x+w/2-4,y-14,8,12,'#c4b69e')} // dintel de piedra
- if(st===5){g.fillStyle=frame;g.beginPath();g.moveTo(x-8,y-5);g.lineTo(x+w/2,y-18);g.lineTo(x+w+8,y-5);g.fill();g.fillStyle='rgba(0,0,0,.18)';g.fillRect(x-8,y-5,w+16,1.4)} // frontón
- // sombra suave del marco sobre la pared
- g.save();g.shadowColor='rgba(0,0,0,.5)';g.shadowBlur=3.5*K;g.shadowOffsetX=1*K;g.shadowOffsetY=1.6*K;F(x-4,y-4,w+8,d+8,frame);g.restore();
- g.strokeStyle='rgba(255,255,255,.55)';g.lineWidth=.7;g.beginPath();g.moveTo(x-4,y+d+4);g.lineTo(x-4,y-4);g.lineTo(x+w+4,y-4);g.stroke();
- g.strokeStyle='rgba(0,0,0,.4)';g.lineWidth=.7;g.strokeRect(x-.4,y-.4,w+.8,d+.8);
- const gr=g.createLinearGradient(0,y,0,y+d);gr.addColorStop(0,'#a9c3d6');gr.addColorStop(.6,win);gr.addColorStop(1,'#1c2936');
- if(see){g.clearRect(x,y,w,d);F(x,y,w,d,'rgba(150,200,230,.2)')}else{
-  F(x,y,w,d,gr);
-  const t=R(); // lo que se intuye dentro de la casa
-  if(t<.3){const cl=['#c9b79a','#9bb1a4','#c98f86','#d7d2c4'][R()*4|0],l=R()<.5,cw=w*(.28+R()*.2);VG(l?x:x+w-cw,y,cw,d,cl,'rgba(60,50,45,.85)');for(let k=0;k<cw;k+=3.5)F((l?x:x+w-cw)+k,y,.8,d,'rgba(0,0,0,.18)')}
-  else if(t<.55){const ph=d*(.25+R()*.5);F(x,y,w,ph,'#cfc8b8');for(let k=y+2;k<y+ph;k+=3.2)F(x,k,w,.9,'rgba(0,0,0,.25)');F(x,y+ph,w,1.6,'#a9a290')}
-  else if(t<.8){const q=g.createRadialGradient(x+w*.6,y+d*.6,2,x+w*.6,y+d*.6,w*.8);q.addColorStop(0,'rgba(255,225,170,.28)');q.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=q;g.fillRect(x,y,w,d)}
-  g.fillStyle=(q=>{q.addColorStop(0,'rgba(210,230,245,.3)');q.addColorStop(.55,'rgba(210,230,245,0)');return q})(g.createLinearGradient(0,y,0,y+d));g.fillRect(x,y,w,d); // reflejo del cielo
-  VG(x,y,w,9,'rgba(0,0,0,.45)','rgba(0,0,0,0)');const sl=g.createLinearGradient(x,0,x+7,0);sl.addColorStop(0,'rgba(0,0,0,.4)');sl.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=sl;g.fillRect(x,y,7,d); // fondo de la ventana
-  g.fillStyle='rgba(255,255,255,.2)';g.beginPath();g.moveTo(x+w*.5,y);g.lineTo(x+w*.85,y);g.lineTo(x+w*.15,y+d);g.lineTo(x,y+d);g.lineTo(x,y+d*.85);g.fill()}
- h.fillStyle='#000';h.fillRect(0,0,S,S);
- for(let i=0;i<n;i++){const px=x+i*w/n;if(R()<.65){h.fillStyle=R()<.5?'#ffd9a0':'#ffeccc';h.fillRect(px+1,y+1,w/n-2,d-2)}
-  if(i)F(px-1.5,y,3,d,frame)}
- if(st!==3)F(x,y+d*.3,w,2,frame);
- if(st===0){const ph=14+R()*10;F(x,y,w,ph,'#b9b2a2');for(let k=y+3;k<y+ph;k+=3)F(x,k,w,.8,'rgba(0,0,0,.3)');F(x,y+ph,w,1.2,'#8f897a');h.fillStyle='#000';h.fillRect(x,y,w,ph)} // persiana
- if(st===4)for(const sx of[x-22,x+w+4]){F(sx,y-2,18,d+4,'#4f7358');F(sx,y-2,18,1.2,'rgba(255,255,255,.25)');for(let k=y+2;k<y+d;k+=4)F(sx+2,k,14,1.4,'rgba(0,0,0,.35)')} // contraventanas
- if(st===2){F(x-14,y+d,w+28,6,'#b8b2a6');F(x-14,y+d,w+28,1,'rgba(255,255,255,.4)');VG(x-14,y+d+6,w+28,10,'rgba(0,0,0,.35)','rgba(0,0,0,0)'); // balcón
-  const bar='#2c3036';F(x-12,y+d-28,w+24,3,bar);for(let k=x-12;k<=x+w+11;k+=7){F(k,y+d-28,1.4,28,bar);h.fillStyle='#000';h.fillRect(k,y+d-28,1.4,28)}}
- else{F(x-8,y+d+4,w+16,5,'#d6d0c2');F(x-8,y+d+4,w+16,1,'rgba(255,255,255,.45)');VG(x-8,y+d+9,w+16,4,'rgba(0,0,0,.4)','rgba(0,0,0,0)');
-  for(const sx of[x-6,x+w+3]){const dl=10+R()*22;VG(sx,y+d+12,3.5,dl,'rgba(40,35,30,.16)','rgba(40,35,30,0)')}} // alféizar y chorretones
- // cornisa entre plantas: luz arriba, sombra debajo y sombra arrojada sobre la planta siguiente
- F(0,S-9,S,6,st===3?'#aab2ba':'#ddd6c6');F(0,S-9,S,1.2,'rgba(255,255,255,.55)');F(0,S-3,S,3,'rgba(0,0,0,.32)');VG(0,0,S,9,'rgba(0,0,0,.28)','rgba(0,0,0,0)');
- const t=new THREE.CanvasTexture(c),te=new THREE.CanvasTexture(e);for(const q of[t,te]){q.wrapS=q.wrapT=THREE.RepeatWrapping;q.anisotropy=4}EMT.push(te);EMM.set(c,te);return t}
-// TEX = cristal opaco (edificios macizos); TEXG = cristal transparente (edificios con interior)
-const TXC=[['#c9b79c','#3b556b'],['#b5654a','#2e3f52'],['#d8d2c4','#44627a'],['#8f9aa6','#26384a'],['#e0c27a','#3b556b'],['#a7b8a0','#2e4a5e']],TEX=TXC.map((a,i)=>mkTex(a[0],a[1],i===1,i)),TEXG=TXC.map((a,i)=>mkTex(a[0],a[1],i===1,i,true));
+// fachadas (texturas de las paredes de los edificios: mkTex, TEX, TEXG, GLASSW…): están en fachadas.js (se carga después de personajes.js).
 function sign(text,x,y,z,w,fz,col){const c=document.createElement('canvas');c.width=256;c.height=64;const g=c.getContext('2d');
  g.fillStyle=col;g.fillRect(0,0,256,64);g.fillStyle='#fff';g.font='bold 30px sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(text,128,34,244);
  const m=new THREE.Mesh(new THREE.PlaneGeometry(w,w/4),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c)}));
