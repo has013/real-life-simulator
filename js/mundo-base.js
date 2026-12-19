@@ -52,7 +52,7 @@ function mtn(x,z){const dx=x-MX,dz=z-MZ,d=Math.hypot(dx,dz);if(d>=MR)return 0;if
  return Math.max(0,MH*p+w*(10*rg+8*mtnNz(x,z))+sh)}
 // autopista: anillo con esquinas redondeadas a 30 m de la ciudad + 4 accesos por las calles del barrio.
 // En cada acceso la carretera pasa a nivel del suelo y la autopista se HUNDE (BR m) para pasar POR DEBAJO de ella; 4 rampas por acceso (2 por cada lado de la autopista, para entrar y salir en ambos sentidos)
-const CUTF=15,RDF0=10,RDF1=90,FL=.35,ESMAR=20; // en los cruces la carretera va plana a 0 m y la autopista baja hasta -BR m (a ±RDF0 m del cruce) y sube suave hasta ±RDF1 m. FL ya no se usa
+const RWH=12.4,CUTF=RWH+8,RDF0=10,RDF1=90,FL=.35,ESMAR=20; // RWH: media anchura del anillo (3 carriles por sentido de 3,6 m, mediana y arcén) // en los cruces la carretera va plana a 0 m y la autopista baja hasta -BR m (a ±RDF0 m del cruce) y sube suave hasta ±RDF1 m. FL ya no se usa
 // ESMAR: solo es mar de verdad donde isl < ESMAR (cerca de la costa); el hueco de la autopista queda por debajo de -0,4 pero no es mar (esMar)
 const esMar=(x,z)=>isl(x,z)<ESMAR;
 const ssm=(a,b,v)=>{v=clamp((v-a)/(b-a),0,1);return v*v*(3-2*v)},HW={polys:[],junc:[],merge:[],mouth:[]},BR=4.4,WALLS=[];
@@ -65,31 +65,43 @@ function rayRing(ring,c0,s){let best=1e9;const n=ring.length;for(let i=0;i<n;i++
  const base=[[-14,-14],[N*P,-14],[N*P,N*P],[-14,N*P],[DB.x0,DB.z0],[DB.x0,DB.z1]];for(let k=0;k<48;k++){const t=k/48*6.2832;base.push([MX+Math.cos(t)*MR,MZ+Math.sin(t)*MR])}
  const H=hull(base),raw=[],mm=f=>30+5*Math.sin(2*f+.8)+3*Math.sin(3*f+2.1);
  for(let i=0;i<H.length;i++){const p0=H[(i+H.length-1)%H.length],p1=H[i],p2=H[(i+1)%H.length],a0=Math.atan2(-(p1[0]-p0[0]),p1[1]-p0[1]),a1=Math.atan2(-(p2[0]-p1[0]),p2[1]-p1[1]),da=(a1-a0+6.2832)%6.2832,k=Math.max(1,Math.ceil(da/.12));for(let j=0;j<=k;j++){const f=a0+da*j/k;raw.push([p1[0]+Math.cos(f)*mm(f),p1[1]+Math.sin(f)*mm(f)])}}
- let L=0;const cl=[0];for(let i=0;i<raw.length;i++){const q=raw[(i+1)%raw.length];L+=Math.hypot(q[0]-raw[i][0],q[1]-raw[i][1]);cl.push(L)}
- let pts=[],ci=0;const K=Math.round(L/st);for(let i=0;i<K;i++){const t=L*i/K;while(cl[ci+1]<t)ci++;const p=raw[ci],q=raw[(ci+1)%raw.length],u=(t-cl[ci])/((cl[ci+1]-cl[ci])||1);pts.push([p[0]+(q[0]-p[0])*u,p[1]+(q[1]-p[1])*u])}
- for(let it=0;it<4;it++){const o=pts;pts=o.map((_,i)=>{let x=0,z=0;for(let k=-4;k<=4;k++){const q=o[(i+k+o.length)%o.length];x+=q[0];z+=q[1]}return[x/9,z/9]})}
+ const resamp=raw=>{let L=0;const cl=[0];for(let i=0;i<raw.length;i++){const q=raw[(i+1)%raw.length];L+=Math.hypot(q[0]-raw[i][0],q[1]-raw[i][1]);cl.push(L)}
+  const o=[];let ci=0;const K=Math.round(L/st);for(let i=0;i<K;i++){const t=L*i/K;while(cl[ci+1]<t)ci++;const p=raw[ci],q=raw[(ci+1)%raw.length],u=(t-cl[ci])/((cl[ci+1]-cl[ci])||1);o.push([p[0]+(q[0]-p[0])*u,p[1]+(q[1]-p[1])*u])}return o},
+  suav=(o,n,r)=>{for(let it=0;it<n;it++){const a=o;o=a.map((_,i)=>{let x=0,z=0;for(let k=-r;k<=r;k++){const q=a[(i+k+a.length)%a.length];x+=q[0];z+=q[1]}return[x/(2*r+1),z/(2*r+1)]})}return o};
+ let pts=suav(resamp(raw),4,4);
+ // autopista nueva (dibujada a mano): del anillo antiguo se queda el lado oeste y el sur (de A, al noroeste, pasando por las salidas oeste y sur, hasta B, al sur de la montaña);
+ // el resto se cambia por NUEVA, un óvalo más grande por el norte y el este (de A a B). Luego se aparta de NOPISAR (estación de autobuses y terrenos 10-14) y se suaviza.
+ {const NUEVA=[[-357,-11],[-330,-70],[-307,-116],[-265,-160],[-219,-195],[-150,-215],[-85,-224],[18,-237],[102,-238],[166,-238],[221,-238],[270,-236],[316,-235],[363,-233],[413,-230],[469,-226],[536,-219],[619,-206],[707,-173],[780,-150],[841,-130],[900,-95],[950,-44],[962,10],[956,70],[930,125],[890,172],[815,254],[760,280],[688,295],[620,300],[560,298],[506,306],[465,298],[420,272]],
+   NOPISAR=[[103,235,-165,-100],[320,356,200,236],[359,389,235,265],[494,518,262,286],[534,558,246,270],[574,598,218,242]],n=pts.length,
+   cerca=(x,z)=>{let b=0,bd=1e9;pts.forEach((p,i)=>{const d=Math.hypot(p[0]-x,p[1]-z);if(d<bd){bd=d;b=i}});return b},iA=cerca(...NUEVA[0]),iB=cerca(...NUEVA[NUEVA.length-1]),
+   arco=(a,b,dir)=>{const o=[];for(let i=a;;i=(i+dir+n)%n){o.push(pts[i]);if(i===b)break}return o};
+  let viejo=arco(iB,iA,1);if(!viejo.some(p=>Math.hypot(p[0]-101,p[1]-300)<30))viejo=arco(iB,iA,-1); // el arco de B a A que pasa por la salida sur
+  NUEVA[0]=pts[iA];NUEVA[NUEVA.length-1]=pts[iB];pts=suav(resamp(NUEVA.concat(viejo.slice(1,-1))),4,4);
+  const M=RWH+1.5,aparta=()=>{let mv=0;for(const p of pts)for(const r of NOPISAR){const dx=p[0]-clamp(p[0],r[0],r[1]),dz=p[1]-clamp(p[1],r[2],r[3]),d=Math.hypot(dx,dz);if(d<M&&d>1e-6){p[0]+=dx/d*(M-d);p[1]+=dz/d*(M-d);mv++}}return mv};
+  for(let it=0;it<10&&aparta();it++)pts=suav(pts,2,2);aparta()}
  let h=pts.map(p=>heightRaw(p[0],p[1]));
  for(let it=0;it<6;it++){const o=h;h=o.map((_,i)=>{let q=0;for(let k=-3;k<=3;k++)q+=o[(i+k+o.length)%o.length];return q/7})}
- const ring=pts.map((p,i)=>[p[0],p[1],h[i]]),SP=[[[DB.x0,155],[-1,0]],[[155,-14],[0,-1]],[[101,N*P],[0,1]]].map(([c0,s])=>{const d=rayRing(pts,c0,s);return[c0,[c0[0]+s[0]*d,c0[1]+s[1]*d],[c0[0]+s[0]*(d+26),c0[1]+s[1]*(d+26)]]});
+ const ring=pts.map((p,i)=>[p[0],p[1],h[i]]),SP=[[[DB.x0,155],[-1,0]],[[263,-14],[0,-1]],[[101,N*P],[0,1]]].map(([c0,s])=>{const d=rayRing(pts,c0,s);return[c0,[c0[0]+s[0]*d,c0[1]+s[1]*d],[c0[0]+s[0]*(d+36),c0[1]+s[1]*(d+36)]]}); // salidas: oeste, norte (por la calle del este de la ciudad, x=263, para no pasar por la estación de autobuses) y sur
  HW.junc.push(...SP.map(q=>q[1]));
  ring.push(ring[0].slice());ring.kind='ring';HW.polys.push(ring);
  const yAt=(x,z)=>{let d0=1e9,y=0;for(const p of ring){const d=Math.hypot(p[0]-x,p[1]-z);if(d<d0){d0=d;y=p[2]}}return y};
  for(const[c0,jn,en]of SP){const L1=Math.hypot(jn[0]-c0[0],jn[1]-c0[1]),L2=Math.hypot(en[0]-jn[0],en[1]-jn[1]),s=[(jn[0]-c0[0])/L1,(jn[1]-c0[1])/L1],yj0=yAt(jn[0],jn[1]),yj=0; // carretera plana a la altura de la ciudad (antes subía a FL+BR m y parecía un puente) · yj0: altura natural; yj: altura de la carretera en el cruce (sube lo justo para que quepa la autopista hundida debajo)
   const spY=d=>{if(d<=L1)return yj*ssm(0,L1-10,d);const x=c0[0]+s[0]*d,z=c0[1]+s[1]*d;return yj+(heightRaw(x,z)-yj)*ssm(10,L2,d-L1)};
   // paso inferior: la carretera (tablero p[3]=spY) sube lo justo en el cruce y el suelo de debajo p[2] baja BR m (cutD), donde pasa la autopista hundida (fondo >= FL); fuera del cruce p[2]=p[3] y no hay tablero. El tablero es plano ±10 m alrededor del cruce (ssm(0,L1-10,d) y ssm(10,L2,d-L1) en spY)
-  const CUT0=10,CUT1=CUTF,cutD=d=>BR*(1-ssm(CUT0,CUT1,Math.abs(d-L1))),spD=spY;
+  const CUT0=RWH+3,CUT1=CUTF,cutD=d=>BR*(1-ssm(CUT0,CUT1,Math.abs(d-L1))),spD=spY;
   const k=Math.round((L1+L2)/st),sp=[];for(let i=0;i<=k;i++){const d=(L1+L2)*i/k;sp.push([c0[0]+s[0]*d,c0[1]+s[1]*d,spY(d)-cutD(d),spD(d)])}sp.kind='spur';HW.polys.push(sp);
   const t=[-s[1],s[0]];
   for(const sg of[-1,1])for(const sl of[1,-1]){const cub=(p0,p1,p2,p3,n,first)=>{const o=[];for(let i=first?0:1;i<=n;i++){const u=i/n,q=1-u,w0=q*q*q,w1=3*q*q*u,w2=3*q*u*u,w3=u*u*u;o.push([w0*p0[0]+w1*p1[0]+w2*p2[0]+w3*p3[0],w0*p0[1]+w1*p1[1]+w2*p2[1]+w3*p3[1]])}return o};
-   // (l,q): l = distancia al eje de la autopista hacia la ciudad, q = distancia a lo largo de ella. La rampa va paralela a 10 m hasta salir de la zona del puente y entonces se incorpora
-   const EL=3.6,QE=96,l0=sl>0?19:-19,lq=[...cub([l0,0],[sl*16,0],[sl*15,34],[sl*15,54],15,true),...cub([sl*15,54],[sl*15,72],[sl*EL,76],[sl*EL,QE],12,false)],pt=(l,q)=>[jn[0]-s[0]*l+t[0]*sg*q,jn[1]-s[1]*l+t[1]*sg*q],y0=spD(sl>0?L1-19:L1+19),Mc=pt(0,QE),Mr=ring.reduce((b,p)=>Math.hypot(p[0]-Mc[0],p[1]-Mc[1])<Math.hypot(b[0]-Mc[0],b[1]-Mc[1])?p:b),M=[Mr[0],Mr[1]],y3=Mr[2],E=pt(sl*EL,QE),ux=E[0]-Mc[0],uz=E[1]-Mc[1],ul=Math.hypot(ux,uz)||1,dM=[M[0]+ux/ul*EL-E[0],M[1]+uz/ul*EL-E[1]],P0=pt(l0,0);
+   // (l,q): l = distancia al eje de la autopista hacia la ciudad, q = distancia a lo largo de ella. La rampa va paralela a RL m del eje (fuera del anillo, que mide RWH m de media anchura) y se incorpora en el carril de fuera (EL)
+   const EL=RWH-2.4,QE=110,RL=RWH+8.6,l0=sl>0?RL+4:-RL-4,lq=[...cub([l0,0],[sl*(RL+1),0],[sl*RL,34],[sl*RL,58],15,true),...cub([sl*RL,58],[sl*RL,80],[sl*EL,86],[sl*EL,QE],12,false)],pt=(l,q)=>[jn[0]-s[0]*l+t[0]*sg*q,jn[1]-s[1]*l+t[1]*sg*q],y0=spD(sl>0?L1-RL-4:L1+RL+4),Mc=pt(0,QE),Mr=ring.reduce((b,p)=>Math.hypot(p[0]-Mc[0],p[1]-Mc[1])<Math.hypot(b[0]-Mc[0],b[1]-Mc[1])?p:b),M=[Mr[0],Mr[1]],y3=Mr[2],E=pt(sl*EL,QE),ux=E[0]-Mc[0],uz=E[1]-Mc[1],ul=Math.hypot(ux,uz)||1,dM=[M[0]+ux/ul*EL-E[0],M[1]+uz/ul*EL-E[1]],P0=pt(l0,0);
    const rp=lq.map((v,i)=>{const p=pt(v[0],v[1]),w=ssm(.3,1,i/(lq.length-1));return[p[0]+dM[0]*w,p[1]+dM[1]*w,y0+(y3-y0)*ssm(0,1,i/(lq.length-1))]});
    rp.kind='ramp';HW.polys.push(rp);HW.merge.push(M);HW.mouth.push(P0)}}
+ {const c=[];for(let z=-14;z>=-100;z-=4)c.push([155,z,0]);c.kind='calle';HW.polys.push(c)} // calle normal de la ciudad a la estación de autobuses (llana, sin vallas)
  // la autopista se hunde BR m en cada cruce (a ±RDF0 m del cruce está al fondo y vuelve a subir poco a poco hasta ±RDF1 m, que queda antes de donde se incorporan las rampas)
  for(const p of ring){let dd=1e9;for(const j of HW.junc)dd=Math.min(dd,Math.hypot(p[0]-j[0],p[1]-j[1]));p[2]+=(-BR-p[2])*(1-ssm(RDF0,RDF1,dd))}})(); // en el cruce queda a -BR (BR m por debajo de la carretera, que va a 0)
 // carretera de montaña: sale de la autopista (por el sur de la montaña) y sube en espiral con pendiente constante hasta la cima.
 // Va pegada a la ladera: en cada ángulo busca (Hi) el radio donde la montaña tiene la altura de la carretera. Solo se excava su ancho (mtH: hasta 7,5 m del eje)
-(function(){const Hi=(y,th)=>{let a=RT,b=MR;for(let i=0;i<30;i++){const m=(a+b)/2;mtn(MX+Math.cos(th)*m,MZ+Math.sin(th)*m)>y?a=m:b=m}return(a+b)/2},ring=HW.polys[0],dl=rayRing(ring,[MX,MZ+MR],[0,1]),C=[MX,MZ+MR+dl],yS=ring.reduce((b,p)=>Math.hypot(p[0]-C[0],p[1]-C[1])<Math.hypot(b[0]-C[0],b[1]-C[1])?p:b)[2],pts=[[C[0],C[1],yS]],ds=6;let y=yS,th=Math.PI/2;pts[0]=[C[0],C[1]-9,yS];for(let t=9+ds;t<dl;t+=ds)pts.push([C[0],C[1]-t,yS]);HW.merge.push(C);HW.mouth.push(C);
+(function(){const Hi=(y,th)=>{let a=RT,b=MR;for(let i=0;i<30;i++){const m=(a+b)/2;mtn(MX+Math.cos(th)*m,MZ+Math.sin(th)*m)>y?a=m:b=m}return(a+b)/2},ring=HW.polys[0],dl=rayRing(ring,[MX,MZ+MR],[0,1]),C=[MX,MZ+MR+dl],yS=ring.reduce((b,p)=>Math.hypot(p[0]-C[0],p[1]-C[1])<Math.hypot(b[0]-C[0],b[1]-C[1])?p:b)[2],pts=[[C[0],C[1],yS]],ds=6;let y=yS,th=Math.PI/2;pts[0]=[C[0],C[1]-RWH-2,yS];for(let t=RWH+2+ds;t<dl;t+=ds)pts.push([C[0],C[1]-t,yS]);HW.merge.push(C);HW.mouth.push(C);
  for(let k=0;k<500&&y<MH-.3;k++){const r=Hi(y,th);pts.push([MX+Math.cos(th)*r,MZ+Math.sin(th)*r,y]);y+=ds*.14;th+=ds*.99/Math.max(r,8)}
  pts.push([MX+Math.cos(th)*(RT-2),MZ+Math.sin(th)*(RT-2),MH]);
  {const o=pts.splice(0);o.forEach((p,i)=>{if(i){const q=o[i-1],n=Math.ceil(Math.hypot(p[0]-q[0],p[1]-q[1])/6);for(let k=1;k<n;k++)pts.push(q.map((v,c)=>v+(p[c]-v)*k/n))}pts.push(p)})} // tramos de 6 m como mucho (los árboles y rocas se apartan de cada punto)
@@ -98,7 +110,9 @@ function rayRing(ring,c0,s){let best=1e9;const n=ring.length;for(let i=0;i<n;i++
 function mtH(x,z,r){const dx=x-MX,dz=z-MZ;if(!HW.mt||dx*dx+dz*dz>(MR+45)*(MR+45))return r;if(Math.abs(dx)<8.5&&dz>-18.5&&dz<17.5)return r; // debajo del mirador y la tienda de la cima no se excava (queda plano a MH)
  const q=hwNear(x,z,HW.mt);return q.d>=7.5?r:q.y+(r-q.y)*ssm(4.6,7.5,q.d)}
 function hwNear(x,z,only,nm){let bd=1e9,by=0;for(const po of(only?[only]:HW.polys)){if(nm&&po.kind==='mroad')continue;for(let i=0;i<po.length-1;i++){const p=po[i],q=po[i+1],dx=q[0]-p[0],dz=q[1]-p[1],t=clamp(((x-p[0])*dx+(z-p[1])*dz)/(dx*dx+dz*dz),0,1),ex=p[0]+dx*t-x,ez=p[1]+dz*t-z,d=ex*ex+ez*ez;if(d<bd){bd=d;by=p[2]+(q[2]-p[2])*t}}}return{d:Math.sqrt(bd),y:by}}
-function hwOn(x,z){return hwNear(x,z).d<4.6}
+function hwOn(x,z){return hwNear(x,z,HW.polys[0]).d<RWH+.2||hwNear(x,z).d<4.6}
+// distancia a la carretera más cercana como si todas midieran 4,2 m de media anchura (el anillo mide RWH): sirve para apartar árboles, hierba, etc.
+function hwDist(x,z){let b=1e9;for(const po of HW.polys){const d=hwNear(x,z,po).d-(po.kind==='ring'?RWH-4.2:0);if(d<b)b=d}return b}
 // altura de la cubierta del puente (null si no hay puente en ese punto)
 function deckY(x,z){let nr=false;for(const j of HW.junc)if(Math.abs(x-j[0])<75&&Math.abs(z-j[1])<75){nr=true;break}if(!nr)return null;let bd=1e9,a=0,b=0;for(const po of HW.polys){if(po.kind!=='spur')continue;for(let i=0;i<po.length-1;i++){const p=po[i],q=po[i+1],dx=q[0]-p[0],dz=q[1]-p[1],t=clamp(((x-p[0])*dx+(z-p[1])*dz)/(dx*dx+dz*dz),0,1),ex=p[0]+dx*t-x,ez=p[1]+dz*t-z,d=ex*ex+ez*ez;if(d<bd){bd=d;a=p[2]+(q[2]-p[2])*t;b=p[3]+(q[3]-p[3])*t}}}if(bd>4.6*4.6||b-a<.05)return null;return b}
 function heightAt0(x,z){const e=Math.min(Math.max(-14-x,x-N*P,-14-z,z-N*P,0),dDB(x,z));if(e<=0)return 0;let r=heightRaw(x,z);if(x>=322)r=mtH(x,z,r);const q=hwNear(x,z,null,1);if(q.d>30)return r;return r+(q.y-r)*(1-ssm(14,30,q.d))}
