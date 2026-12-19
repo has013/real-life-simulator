@@ -35,7 +35,7 @@
   out={t:[],b:[],g:[]};
  for(let k=0;k<26000&&(out.t.length<420||out.b.length<260||out.g.length<7000);k++){const x=LAND0+R()*(720-LAND0),z=LAND0+R()*(720-LAND0),u=R();
   if(x>-24&&x<294&&z>-24&&z<294||Math.hypot(x-MX,z-MZ)<MR+4||isl(x,z)<16||heightRaw(x,z)<.2||inFac(x,z,4))continue;
-  const kind=u<.07&&out.t.length<420?'t':u<.17&&out.b.length<260?'b':u<.2&&rocks.length<380?'r':out.g.length<7000?'g':null;if(!kind||hwNear(x,z).d<(kind==='g'?10:16))continue;
+  const kind=u<.07&&out.t.length<420?'t':u<.17&&out.b.length<260?'b':u<.2&&rocks.length<380?'r':out.g.length<7000?'g':null;if(!kind||hwDist(x,z)<(kind==='g'?10:16))continue; // hwDist: tiene en cuenta que el anillo de la autopista es más ancho
   const y=heightAt(x,z);if(kind==='r')rocks.push([x,y,z,1+R()*2.2,R()*6.28,.6+R()*.8]);else out[kind].push([x,y,z,.8+R()*.8,R()*6.28])}
  for(let k=0;k<5000&&out.g.length<9500;k++){const a=R()*6.283,r=16+Math.sqrt(R())*(MR-26),x=MX+Math.cos(a)*r,z=MZ+Math.sin(a)*r,h=heightAt(x,z);if(h<70&&rd(x,z)>6&&!inFac(x,z,4))out.g.push([x,h,z,.8+R()*.8,R()*6.28])}
  const place=q=>{d.position.set(q[0],q[1],q[2]);d.scale.set(q[3],q[3],q[3]);d.rotation.set(0,q[4],0)},wt=vm(.016),wg=vm(.14,THREE.DoubleSide);
