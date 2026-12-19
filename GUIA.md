@@ -61,13 +61,14 @@ Estás ayudando a un chaval que no programa a hacer su juego. Usa el plan gratui
 >
 > Aviso: `js/empleados.js` está **en el límite** (unos 44,9 KB). Antes del próximo cambio hay que sacar algo a otro fichero (lo más fácil: la búsqueda de camino, `camino`, o la app del móvil, `render` y los desplegables). Ya se sacaron a otros ficheros lo que ven los demás (`empleados-ver.js`) y los carriles (`empleados-carril.js`); si vuelve a crecer, lo siguiente que se puede sacar es la búsqueda de camino (`camino`).
 >
-> Aviso: `js/mundo-base.js` ya pasa de 45 KB (unos 57 KB). No lo amplíes: los coches de marca nuevos van en `js/coches.js`. Sus modelos antiguos de utilitario, deportivo, furgoneta, camión y moto (`carMesh`, `motoMesh`) siguen ahí pero ya **no se usan** (los sustituye `coches.js`); solo `bici` y `patinete` (`bikeMesh`) se siguen dibujando desde `mundo-base.js`. Si hay que tocar más cosas de coches antiguos, conviene mover también esa parte a `coches.js`.
+> Aviso: `js/mundo-base.js` está **en el límite** (unos 44,9 KB; los personajes ya se sacaron a `js/personajes.js`). No lo amplíes: los coches de marca nuevos van en `js/coches.js`. Sus modelos antiguos de utilitario, deportivo, furgoneta, camión y moto (`carMesh`, `motoMesh`) siguen ahí pero ya **no se usan** (los sustituye `coches.js`); solo `bici` y `patinete` (`bikeMesh`) se siguen dibujando desde `mundo-base.js`. Si hay que tocar más cosas de coches antiguos, conviene mover también esa parte a `coches.js`. Lo siguiente que se puede sacar para hacer sitio es esa parte de coches antiguos (`carMesh`, `motoMesh`) o las texturas de fachada (`mkTex`).
 
 | Fichero | Qué hay | Tócalo si quieres… |
 |---|---|---|
 | `index.html` | CSS (aspecto de HUD, ventanas, chat…), HTML (HUD, pantalla de inicio) y el cartel rojo de errores | cambiar colores o el aspecto de los menús, añadir algo al HUD |
 | `js/distancia.js` | distancia de dibujado: esconde (`visible=false`) los objetos lejanos y los vuelve a mostrar al acercarte (objeto `DIST`), en cuadrado y con el tamaño elegible en el móvil. Se carga **antes** de `mundo-base.js`, justo después de three.js | cambiar la distancia a la que desaparece el mapa (`DIST.R`) |
-| `js/mundo-base.js` | configuración, terreno, escena 3D, `box`, `mat`, `rnd`, personajes (incluye aspecto: `outfitOpts`, `lookOpts`, `person`, `refreshLook`) y los coches básicos (`SPEC`, `carMesh`, `spawnCar`) | cambiar personajes, peinados o coches, añadir un modelo de coche (hay: utilitario, deportivo, furgoneta, camión, moto, bici, patinete) |
+| `js/mundo-base.js` | configuración, terreno (forma de las islas: `islV`, `islA`; borde del mundo: `LAND0`, `LAND1`), escena 3D, `box`, `mat`, `rnd`, `refreshLook` y los coches básicos (`SPEC`, `carMesh`, `spawnCar`) | cambiar el terreno, la forma de las islas o el borde del mundo, la luz, añadir un vehículo de otro tipo |
+| `js/personajes.js` | personajes: modelo 3D (`person`), ropa y complementos (`CLOTH`), aspecto (`outfitOpts`, `lookOpts`, `redress`) y animación (`animPerson`). Se carga justo después de `mundo-base.js` (antes de `coches.js`) | cambiar personajes, ropa, peinados o cómo se mueven |
 | `js/coches.js` | coches de marca (Toiota, Volksvaguen, SIAT): tabla `CARX` (medidas, velocidad, depósito, precio, color, forma), `carMeshX` (modelo 3D de reserva), fichas `CARY` (incluye ya **Utilitario, Deportivo, Califurnia y la Furgo de transporte**), el **Camión de empresa** (`camion`, usa `carMeshTruck` y `SPEC.truck`), `carMeshMoto`, `carMeshTruck` y el `carMesh` que reparte cada vehículo a su modelo. Se carga justo después de `mundo-base.js` | añadir o cambiar un modelo de marca, sus precios o su aspecto |
 | `js/edificios.js` | edificios y comercios del barrio principal, `SHOPS` (datos de cada tienda), `IA`, fábricas, ropa, peluquería y estética (menú con pestañas, 4.3). De los bloques de pisos (`apt()`) solo queda el **exterior**; `addElev` (ascensor) también está aquí | añadir un tipo de tienda, cambiar edificios o interiores de casas, el menú de la peluquería |
 | `js/muebles.js` | interiores y muebles de las tiendas (`shopIn`), gimnasio (`gymIn`), peluquería (`hairIn`) y locales propios (`LTYPES`, `localIn`, y `signE`, el letrero de los locales propios). Se carga justo después de `edificios.js` | cambiar muebles o decoración de tiendas y negocios |
@@ -91,7 +92,7 @@ Estás ayudando a un chaval que no programa a hacer su juego. Usa el plan gratui
 | `js/interaccion-mapa-clima.js` | tecla E por dentro, cámara (también esquiva las casas construidas cuando vas en coche), mando automático de las puertas de garaje, minimapa (y el nombre de tus propiedades al pasar el cursor, `mapHover`), rutas, día/noche y clima | cámara, mapa, clima |
 | `js/multijugador.js` | conexión, chat, mensajes privados, transferencias, cuentas, llaves | chat, transferencias, cuentas (casi siempre con `server.js`) |
 | `js/bucle-mascotas-gobierno.js` | bucle principal (cada fotograma), mascotas, gobierno y elecciones, propiedades de otros jugadores | mascotas, gobierno, algo que pase en cada fotograma |
-| `js/mapa-satelite.js` | imagen «de satélite» del mundo (`satBuild`). No está en `index.html`: se carga solo la primera vez que se pide la vista satélite | cambiar colores o dibujo de la vista satélite |
+| `js/mapa-satelite.js` | imagen «de satélite» del mundo (`satBuild`). ⚠️ Pendiente de revisar tras ampliar el mundo (`LAND0` y `SC` han cambiado). No está en `index.html`: se carga solo la primera vez que se pide la vista satélite | cambiar colores o dibujo de la vista satélite |
 | `js/guardado-sonido-movil.js` | guardar y cargar partida, sonidos y radio, móvil del jugador dentro del juego (los coches guardan su carga de cajas, `cj`; apps propias: chat, mapa y opciones; la lista `OPTS` tiene Tono de cine, Sombras, Sonido, Calidad, **Zona visible** y Límite de FPS), arranque | sonidos, apps del móvil del juego, guardado |
 | `js/movil-apps.js` | apps del móvil del juego: banco, comida a domicilio (repartidor), taxi y gestoría (crear tu empresa, elegir su sede, ver sus sucursales y manejar la cuenta de la empresa). Lo carga `guardado-sonido-movil.js` y él carga `empleados.js` | cambiar o añadir apps del móvil |
 | `js/empleados.js` | app Empleados: contratar bots, ponerles tarea, furgoneta (carriles y frenado; la cargan y descargan caja a caja), uniforme (ropa y gorra blancas con el nombre de la empresa), compras en fábrica y sueldos; también envía tus empleados y furgonetas a los demás jugadores (`empMine`) y dibuja los de ellos (`empRemote`) | empleados de la empresa |
@@ -126,7 +127,7 @@ Estás ayudando a un chaval que no programa a hacer su juego. Usa el plan gratui
 |---|---|---|
 | `box(x,y,z,ancho,alto,fondo,color,choca)` | poner una caja 3D (paredes, muebles…) | mundo-base.js |
 | `mat(color)` | material de un color | mundo-base.js |
-| `person(colorCamiseta)` | crear un personaje 3D | mundo-base.js |
+| `person(colorCamiseta)` | crear un personaje 3D | personajes.js |
 | `IA(malla,'tipo')` + `IDEF.tipo={txt,act}` | objeto con E | edificios.js / mundo-base.js |
 | `SHOPS` | datos de cada tienda (nombre, colores, productos) | edificios.js |
 | `toast('texto')` | aviso corto en pantalla | tiendas-negocios.js |
@@ -198,7 +199,7 @@ Se hizo así (sirve de modelo para cualquier tipo de tienda nueva):
 
 - `muebles.js`: su interior `hairIn` (sillones con `IA(...,'hairchair')`). `edificios.js`: `SHOPS.hair` y el menú `hairMenu` con `IDEF.hairchair`. El horario `HRS.hair` se añade desde ahí al terminar de cargar (pendiente de moverlo a `tiendas-negocios.js`).
 - `ciudad.js`: la 2.ª tienda de moda del barrio (`petT`) es la peluquería.
-- `mundo-base.js`: `outfitOpts()` lee `flags.look` y `person()` dibuja peinados, piel, ojos, nariz, boca, pecas, sombra de ojos y barba. `lookOpts()` traduce `flags.look` a opciones.
+- `personajes.js` (antes en `mundo-base.js`): `outfitOpts()` lee `flags.look` y `person()` dibuja peinados, piel, ojos, nariz, boca, pecas, sombra de ojos y barba. `lookOpts()` traduce `flags.look` a opciones.
 - `multijugador.js` (`mpOpts`) y `server.js` (`cleanLook`): el aspecto viaja con el estado del jugador para que lo vean los demás. Si añades un campo nuevo a `flags.look`, hay que añadirlo en `lookOpts`, en el menú (`HLIST`/`HDEF`) y en `cleanLook`.
 
 ## Ejemplo real: esquinas de las paredes
@@ -226,9 +227,9 @@ Se hizo así (sirve de modelo para cualquier tipo de tienda nueva):
 - `carMeshY(t,col,o)` acepta un tercer parámetro opcional `o={ex:[...]}` que añade detalles a la ficha sin cambiarla. Detalle nuevo **`'closed'`** (furgón cerrado): los cristales de la cabina solo van desde `q.gz` hacia delante (`.35` por defecto) y por detrás se dibuja chapa pintada del color del coche; el pilar oscuro se pone en `gz`. La Califurnia del jugador no lo usa, así que no cambia. Lo usa la furgoneta de empresa de `empleados.js` (la ficha `transporte` ya lo lleva puesto en su `ex`).
 - Un vehículo nuevo con forma de turismo, SUV o furgoneta: añade una ficha en `CARY` (y, si es de marca, su línea en `CARX`).
 
-## Ejemplo real: animación de los personajes (`animPerson`, en `mundo-base.js`)
+## Ejemplo real: animación de los personajes (`animPerson`, ahora en `personajes.js`)
 
-- Es el paso 2 de la mejora de personajes (1 = estética y mover los personajes a `js/personajes.js`, 2 = animaciones, 3 = gestos). **Los pasos 1 y 3 aún no están hechos.** La firma no cambia: `animPerson(g,ph,amp,dt)` (`ph` fase del paso, `amp` 0-1 o más, `dt` segundos); los ficheros que la llaman no se han tocado.
+- Es el paso 2 de la mejora de personajes (1 = estética y mover los personajes a `js/personajes.js`, 2 = animaciones, 3 = gestos). **Ya están en `js/personajes.js`; la estética (resto del paso 1) y el paso 3 aún no están hechos.** La firma no cambia: `animPerson(g,ph,amp,dt)` (`ph` fase del paso, `amp` 0-1 o más, `dt` segundos); los ficheros que la llaman no se han tocado.
 - **Andar y correr:** la cadera se mueve poco (baja un poco al apoyar los dos pies, y se desplaza, inclina y gira apenas: `hips.position`, `hips.rotation`) y gira al contrario que los hombros (`hips.rotation.y` frente a `up.rotation.y`; la cabeza se mantiene estable). Con `amp` mayor que 1 el tronco se inclina más hacia delante. Para más o menos movimiento de cadera, cambia los números de esas líneas de `animPerson`.
 - **Pies:** cada pie es ahora una pieza aparte (`u.fP`, `u.fM`) con el eje en el tobillo, dentro del grupo de la rodilla (`kP`, `kM`). Quedan planos al apoyar, con la punta abajo al empujar. Los zapatos (`feet`) siguen igual de aspecto; la caña de las botas sigue en la pierna.
 - **Parpadeo:** la cabeza lleva dos párpados del color de la piel (`u.lids`, ocultos). `animPerson` los muestra ~0,13 s cada 3,7 s y, a veces, uno doble a los 5,9 s (cada personaje con su desfase `ph0`).
@@ -583,3 +584,13 @@ Reglas para estas fases:
 - `mapBg()` dibuja la imagen que se ve: el mapa de siempre (`stat`) más la tierra del oeste, la autopista y el barrio (lee `window.BARRIO`, de `barrio-nuevo.js`). Una calle nueva en `CALLES` sale sola en el mapa. `MX0` es el borde oeste del mapa y `MW` su ancho.
 - `stat` no cambia (las rutas lo usan para saber dónde hay agua).
 - Pendiente: vista satélite (`mapa-satelite.js`) y rutas hasta el barrio (ahora al tocarlo sale un aviso).
+
+## Ejemplo real: la isla A (la de la ciudad) más grande, ovalada y con fiordo
+
+- **`mundo-base.js`:** `islA(x,z)` es la forma nueva: una elipse (`ISLA={x:300,z:10,a:760,b:500}`: centro y semiejes en m, alargada hacia el este) menos el **fiordo del puerto** (`FIOR`: un tubo que va del puerto `x0,z0` al mar `x1,z1`, se ensancha de `w0` a `w1` m, y `k` redondea sus esquinas). `islV` coge el máximo con todo lo de antes, así que **solo añade tierra**: lo que era tierra sigue igual (comprobado punto a punto). La tierra nueva es llana (altura 0) y con hierba. Para cambiar la forma, toca los números de `ISLA` y `FIOR`.
+- **Borde del mundo:** `LAND0` pasa de −140 a **−680** (el mundo crece 540 m hacia el norte y hacia el oeste; `WLIM0`, `MS`, `MOFF` y `MC` se recalculan solos). `LAND1` (1300) no cambia.
+- **Isla B (pueblo pesquero) y casas:** no cambian. Las calles y casas de la isla B (`okCell`) salen exactamente igual, y ningún número de casa cambia. El puerto, sus barcos y el muelle siguen en el agua y el fiordo comunica con el mar abierto (comprobado). La autopista no se mueve; solo la punta de la carretera del norte sube 6 cm (antes acababa en la orilla).
+- **`ciudad.js`:** la malla del terreno ya llegaba a `LAND0` (crece sola). En mar abierto (`isl<-40`) la altura es siempre −2,4, así que se pone directamente sin llamar a `heightAt` (que es lenta). El mapa de profundidad del mar (color y espuma) cubre ahora todo el mundo (`X0`, `X1` según `LAND0`/`LAND1`, `N=400`).
+- **`mapa.js`:** `SC` (píxeles por metro del mapa) baja de 2 a **1,5**, porque con el mundo más grande la imagen del mapa ocuparía demasiada memoria en el móvil. El dibujo de `stat` se salta el mar abierto (`isl<-40`) para cargar más rápido. Las rutas (`navInit`) cubren el mundo nuevo solas.
+- **Cambia solo de aspecto:** los árboles, rocas y matas de hierba que se reparten por el mundo (`transporte.js` 8.1, `ciudad.js` praderas) cambian de sitio porque ahora hay más tierra. No usa `rnd()` ni `pick()`.
+- **Pendiente:** (1) vista satélite (`mapa-satelite.js`) con el mundo nuevo; (2) poner cosas en la tierra nueva (terrenos, barrios, carreteras); (3) que las rutas lleguen a la tierra nueva (ahora solo a pie, en línea recta). **Pendiente de comprobar en el juego:** que carga sin ir más lento, que el mapa del móvil se ve bien y que no hay escalones en la costa nueva.
